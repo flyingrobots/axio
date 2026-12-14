@@ -1,0 +1,614 @@
+{
+  "epistemic_labels": [
+    "observed_fact",
+    "derived_measurement",
+    "counterfactual_outcome",
+    "assumption",
+    "unresolved_uncertainty"
+  ],
+  "metrics": {
+    "m01_candidate_sole_blocker_rate": {
+      "epistemic_label": "derived_measurement",
+      "evaluable_other_ready_candidates": 12,
+      "rate": 0.8333,
+      "sole_blocker_candidate_ids": [
+        "axio-17-77a5a1fd",
+        "axio-6-88c58245",
+        "axio-6-9ccc7927",
+        "taskalisk-431-e232e2f0",
+        "taskalisk-522-2c5e7390",
+        "taskalisk-522-42325097",
+        "taskalisk-525-58a8a821",
+        "taskalisk-534-ada06fec",
+        "taskalisk-538-eefc7193",
+        "taskalisk-538-ffcb35e4"
+      ],
+      "sole_blocker_candidates": 10,
+      "uncensored_total_candidates": 23
+    },
+    "m02_candidate_incremental_wall_clock_wait": {
+      "counterfactual_time_saved_vs_p0": {
+        "p1": {
+          "count": 7,
+          "max_s": 666,
+          "median_s": 467.0,
+          "p75_s": 603.0,
+          "p90_s": 648.0,
+          "p95_s": 657.0,
+          "sum_s": 3329
+        },
+        "p2_10m": {
+          "count": 7,
+          "max_s": 71,
+          "median_s": 0.0,
+          "p75_s": 51.0,
+          "p90_s": 68.0,
+          "p95_s": 69.5,
+          "sum_s": 173
+        },
+        "p2_15m": {
+          "count": 7,
+          "max_s": 0,
+          "median_s": 0.0,
+          "p75_s": 0.0,
+          "p90_s": 0.0,
+          "p95_s": 0.0,
+          "sum_s": 0
+        },
+        "p2_30m": {
+          "count": 7,
+          "max_s": 0,
+          "median_s": 0.0,
+          "p75_s": 0.0,
+          "p90_s": 0.0,
+          "p95_s": 0.0,
+          "sum_s": 0
+        },
+        "p2_5m": {
+          "count": 7,
+          "max_s": 371,
+          "median_s": 270.0,
+          "p75_s": 351.0,
+          "p90_s": 368.0,
+          "p95_s": 369.5,
+          "sum_s": 1561
+        }
+      },
+      "epistemic_label": "counterfactual_outcome",
+      "p0_right_censored_lower_bounds": {
+        "distribution": {
+          "count": 5,
+          "max_s": 474,
+          "median_s": 198.0,
+          "p75_s": 346.0,
+          "p90_s": 422.8,
+          "p95_s": 448.4,
+          "sum_s": 1186
+        },
+        "epistemic_label": "unresolved_uncertainty",
+        "note": "Candidates where CodeRabbit was rate-limited or cancelled before completion; bounded below by t_merged_or_superseded - t_other_obligations_ready."
+      },
+      "uncensored_completed_candidates": {
+        "p0": {
+          "count": 7,
+          "max_s": 666,
+          "median_s": 467.0,
+          "p75_s": 603.0,
+          "p90_s": 648.0,
+          "p95_s": 657.0,
+          "sum_s": 3329
+        },
+        "p1": {
+          "count": 7,
+          "max_s": 0,
+          "median_s": 0.0,
+          "p75_s": 0.0,
+          "p90_s": 0.0,
+          "p95_s": 0.0,
+          "sum_s": 0
+        },
+        "p2_10m": {
+          "count": 7,
+          "max_s": 600,
+          "median_s": 396.0,
+          "p75_s": 585.0,
+          "p90_s": 600.0,
+          "p95_s": 600.0,
+          "sum_s": 3156
+        },
+        "p2_15m": {
+          "count": 7,
+          "max_s": 666,
+          "median_s": 467.0,
+          "p75_s": 603.0,
+          "p90_s": 648.0,
+          "p95_s": 657.0,
+          "sum_s": 3329
+        },
+        "p2_30m": {
+          "count": 7,
+          "max_s": 666,
+          "median_s": 467.0,
+          "p75_s": 603.0,
+          "p90_s": 648.0,
+          "p95_s": 657.0,
+          "sum_s": 3329
+        },
+        "p2_5m": {
+          "count": 7,
+          "max_s": 300,
+          "median_s": 300.0,
+          "p75_s": 300.0,
+          "p90_s": 300.0,
+          "p95_s": 300.0,
+          "sum_s": 1768
+        }
+      }
+    },
+    "m03_pr_cumulative_incremental_wall_clock_wait": {
+      "epistemic_label": "counterfactual_outcome",
+      "note": "Includes only PRs with >= 1 observed completed evaluable candidate; PRs with zero completed evaluable candidates are excluded and reported separately.",
+      "p0_right_censored_pr_lower_bounds": {
+        "count": 5,
+        "max_s": 474,
+        "median_s": 198.0,
+        "p75_s": 346.0,
+        "p90_s": 422.8,
+        "p95_s": 448.4,
+        "sum_s": 1186
+      },
+      "partially_censored_prs": [
+        "flyingrobots/axio#6",
+        "flyingrobots/taskalisk#522",
+        "flyingrobots/taskalisk#538"
+      ],
+      "uncensored_pr_sums_by_policy": {
+        "p0": {
+          "count": 7,
+          "max_s": 666,
+          "median_s": 467.0,
+          "p75_s": 603.0,
+          "p90_s": 648.0,
+          "p95_s": 657.0,
+          "sum_s": 3329
+        },
+        "p1": {
+          "count": 7,
+          "max_s": 0,
+          "median_s": 0.0,
+          "p75_s": 0.0,
+          "p90_s": 0.0,
+          "p95_s": 0.0,
+          "sum_s": 0
+        },
+        "p2_10m": {
+          "count": 7,
+          "max_s": 600,
+          "median_s": 396.0,
+          "p75_s": 585.0,
+          "p90_s": 600.0,
+          "p95_s": 600.0,
+          "sum_s": 3156
+        },
+        "p2_15m": {
+          "count": 7,
+          "max_s": 666,
+          "median_s": 467.0,
+          "p75_s": 603.0,
+          "p90_s": 648.0,
+          "p95_s": 657.0,
+          "sum_s": 3329
+        },
+        "p2_30m": {
+          "count": 7,
+          "max_s": 666,
+          "median_s": 467.0,
+          "p75_s": 603.0,
+          "p90_s": 648.0,
+          "p95_s": 657.0,
+          "sum_s": 3329
+        },
+        "p2_5m": {
+          "count": 7,
+          "max_s": 300,
+          "median_s": 300.0,
+          "p75_s": 300.0,
+          "p90_s": 300.0,
+          "p95_s": 300.0,
+          "sum_s": 1768
+        }
+      },
+      "unobserved_or_fully_censored_prs": [
+        "flyingrobots/axio#22",
+        "flyingrobots/axio#34",
+        "flyingrobots/axio#39",
+        "flyingrobots/axio#50",
+        "flyingrobots/taskalisk#426"
+      ]
+    },
+    "m04_active_engineering_vs_wall_clock": {
+      "epistemic_label": "observed_fact",
+      "evidenced_remediation_commit_events": 3,
+      "evidenced_thread_reply_events": 11,
+      "remediation_intervals_from_finding_to_fix": {
+        "count": 3,
+        "max_s": 1953,
+        "median_s": 427.0,
+        "p75_s": 1190.0,
+        "p90_s": 1647.8,
+        "p95_s": 1800.4,
+        "sum_s": 2503
+      },
+      "unobserved_context_switch_note": "Idle wall-clock wait is not equated to active engineering labor; off-GitHub engineering effort is unobserved."
+    },
+    "m05_org_throughput_and_rebase_cascade": {
+      "epistemic_label": "unresolved_uncertainty",
+      "note": "A 12-PR retrospective sample without queue-wide arrival logs cannot identify organizational throughput or rebase-cascade causality; prospective shadow instrumentation is required.",
+      "org_concurrency_observed": false,
+      "sampled_prs": 12
+    },
+    "m06_coderabbit_completion_and_availability": {
+      "availability_counts": {
+        "cancelled_by_supersession": 3,
+        "completed_clean": 2,
+        "completed_post_merge_with_findings": 3,
+        "completed_with_findings": 3,
+        "in_progress_at_merge_with_post_merge_findings": 2,
+        "rate_limited": 9,
+        "skipped": 1
+      },
+      "availability_rates": {
+        "cancelled_by_supersession": 0.1304,
+        "completed_clean": 0.087,
+        "completed_post_merge_with_findings": 0.1304,
+        "completed_with_findings": 0.1304,
+        "in_progress_at_merge_with_post_merge_findings": 0.087,
+        "rate_limited": 0.3913,
+        "skipped": 0.0435
+      },
+      "epistemic_label": "observed_fact",
+      "rate_limited_rate": 0.3913,
+      "skipped_rate": 0.0435,
+      "total_eligible_candidates": 23
+    },
+    "m07_coderabbit_review_latency": {
+      "completion_latency_from_eligible": {
+        "count": 10,
+        "max_s": 671,
+        "median_s": 499.0,
+        "p75_s": 656.25,
+        "p90_s": 666.5,
+        "p95_s": 668.75,
+        "sum_s": 5053
+      },
+      "epistemic_label": "derived_measurement",
+      "first_material_finding_latency_from_eligible": {
+        "count": 3,
+        "max_s": 655,
+        "median_s": 628.0,
+        "p75_s": 641.5,
+        "p90_s": 649.6,
+        "p95_s": 652.3,
+        "sum_s": 1907
+      },
+      "p2_window_completion_coverage": {
+        "p2_10m": {
+          "completed_after_window": 4,
+          "completed_within_window": 6,
+          "coverage_rate": 0.6,
+          "total_completed": 10,
+          "window_s": 600
+        },
+        "p2_15m": {
+          "completed_after_window": 0,
+          "completed_within_window": 10,
+          "coverage_rate": 1.0,
+          "total_completed": 10,
+          "window_s": 900
+        },
+        "p2_30m": {
+          "completed_after_window": 0,
+          "completed_within_window": 10,
+          "coverage_rate": 1.0,
+          "total_completed": 10,
+          "window_s": 1800
+        },
+        "p2_5m": {
+          "completed_after_window": 9,
+          "completed_within_window": 1,
+          "coverage_rate": 0.1,
+          "total_completed": 10,
+          "window_s": 300
+        }
+      }
+    },
+    "m08_finding_yield_by_category_and_severity": {
+      "by_category": {
+        "correctness_or_reliability_risk": 5,
+        "documentation_improvement": 17,
+        "duplicate_finding": 1,
+        "genuine_defect": 8,
+        "incorrect_or_inapplicable": 0,
+        "indeterminate": 1,
+        "maintainability_improvement": 2,
+        "style_or_preference": 0
+      },
+      "by_disposition": {
+        "fixed_before_merge": 6,
+        "superseded": 2,
+        "unresolved": 26
+      },
+      "by_severity": {
+        "critical": 0,
+        "high": 3,
+        "low": 20,
+        "medium": 10,
+        "none": 1
+      },
+      "candidates_with_any_finding": 8,
+      "candidates_with_any_finding_rate": 0.3478,
+      "epistemic_label": "derived_measurement",
+      "prs_with_any_finding": 7,
+      "prs_with_any_finding_rate": 0.5833,
+      "total_findings": 34
+    },
+    "m09_exclusive_material_finding_rate": {
+      "candidate_exclusive_material_rate": 0.1304,
+      "candidates_with_exclusive_material_finding": 3,
+      "candidates_with_material_finding": 3,
+      "epistemic_label": "derived_measurement",
+      "exclusive_material_defects": 11,
+      "exclusive_material_findings": 11,
+      "pr_exclusive_material_rate": 0.25,
+      "prs_with_exclusive_material_finding": 3,
+      "prs_with_material_finding": 3,
+      "shared_material_findings_caught_independently": 2,
+      "total_material_findings": 13,
+      "unique_material_defects": 13
+    },
+    "m10_counterfactual_eligibility_shift_rate": {
+      "by_policy": {
+        "p1": {
+          "at_other_ready_evaluable_candidates": 12,
+          "at_other_ready_shift_rate": 0.8333,
+          "at_other_ready_shifted_candidates": 10,
+          "at_terminal_shift_rate": 0.2609,
+          "at_terminal_shifted_candidates": 6,
+          "at_terminal_total_candidates": 23,
+          "shifted_prs_count": 7,
+          "shifted_prs_rate": 0.5833
+        },
+        "p2_10m": {
+          "at_other_ready_evaluable_candidates": 12,
+          "at_other_ready_shift_rate": 0.0,
+          "at_other_ready_shifted_candidates": 0,
+          "at_terminal_shift_rate": 0.1304,
+          "at_terminal_shifted_candidates": 3,
+          "at_terminal_total_candidates": 23,
+          "shifted_prs_count": 3,
+          "shifted_prs_rate": 0.25
+        },
+        "p2_15m": {
+          "at_other_ready_evaluable_candidates": 12,
+          "at_other_ready_shift_rate": 0.0,
+          "at_other_ready_shifted_candidates": 0,
+          "at_terminal_shift_rate": 0.0,
+          "at_terminal_shifted_candidates": 0,
+          "at_terminal_total_candidates": 23,
+          "shifted_prs_count": 0,
+          "shifted_prs_rate": 0.0
+        },
+        "p2_30m": {
+          "at_other_ready_evaluable_candidates": 12,
+          "at_other_ready_shift_rate": 0.0,
+          "at_other_ready_shifted_candidates": 0,
+          "at_terminal_shift_rate": 0.0,
+          "at_terminal_shifted_candidates": 0,
+          "at_terminal_total_candidates": 23,
+          "shifted_prs_count": 0,
+          "shifted_prs_rate": 0.0
+        },
+        "p2_5m": {
+          "at_other_ready_evaluable_candidates": 12,
+          "at_other_ready_shift_rate": 0.1667,
+          "at_other_ready_shifted_candidates": 2,
+          "at_terminal_shift_rate": 0.1739,
+          "at_terminal_shifted_candidates": 4,
+          "at_terminal_total_candidates": 23,
+          "shifted_prs_count": 4,
+          "shifted_prs_rate": 0.3333
+        }
+      },
+      "epistemic_label": "counterfactual_outcome"
+    },
+    "m11_counterfactual_missed_material_finding_risk": {
+      "by_policy": {
+        "p1": {
+          "all_material_escape_candidates": 2,
+          "exclusive_material_escape_candidate_rate": 0.087,
+          "exclusive_material_escape_candidates": 2,
+          "exclusive_material_escape_pr_rate": 0.1667,
+          "exclusive_material_escape_prs": 2,
+          "exclusive_material_escaped_candidate_ids": [
+            "taskalisk-431-e232e2f0",
+            "taskalisk-525-58a8a821"
+          ],
+          "exclusive_material_escaped_defects_count": 9,
+          "indeterminate_non_cr_readiness_candidate_ids": [
+            "axio-34-84d81ade"
+          ],
+          "indeterminate_non_cr_readiness_candidates": 1,
+          "indeterminate_non_cr_readiness_defects_count": 2,
+          "indeterminate_non_cr_readiness_prs": 1,
+          "optimistic_upper_bound_including_indeterminate_candidates": 3,
+          "optimistic_upper_bound_including_indeterminate_defects_count": 11
+        },
+        "p2_10m": {
+          "all_material_escape_candidates": 2,
+          "exclusive_material_escape_candidate_rate": 0.087,
+          "exclusive_material_escape_candidates": 2,
+          "exclusive_material_escape_pr_rate": 0.1667,
+          "exclusive_material_escape_prs": 2,
+          "exclusive_material_escaped_candidate_ids": [
+            "taskalisk-431-e232e2f0",
+            "taskalisk-525-58a8a821"
+          ],
+          "exclusive_material_escaped_defects_count": 9,
+          "indeterminate_non_cr_readiness_candidate_ids": [
+            "axio-34-84d81ade"
+          ],
+          "indeterminate_non_cr_readiness_candidates": 1,
+          "indeterminate_non_cr_readiness_defects_count": 2,
+          "indeterminate_non_cr_readiness_prs": 1,
+          "optimistic_upper_bound_including_indeterminate_candidates": 3,
+          "optimistic_upper_bound_including_indeterminate_defects_count": 11
+        },
+        "p2_15m": {
+          "all_material_escape_candidates": 0,
+          "exclusive_material_escape_candidate_rate": 0.0,
+          "exclusive_material_escape_candidates": 0,
+          "exclusive_material_escape_pr_rate": 0.0,
+          "exclusive_material_escape_prs": 0,
+          "exclusive_material_escaped_candidate_ids": [],
+          "exclusive_material_escaped_defects_count": 0,
+          "indeterminate_non_cr_readiness_candidate_ids": [],
+          "indeterminate_non_cr_readiness_candidates": 0,
+          "indeterminate_non_cr_readiness_defects_count": 0,
+          "indeterminate_non_cr_readiness_prs": 0,
+          "optimistic_upper_bound_including_indeterminate_candidates": 0,
+          "optimistic_upper_bound_including_indeterminate_defects_count": 0
+        },
+        "p2_30m": {
+          "all_material_escape_candidates": 0,
+          "exclusive_material_escape_candidate_rate": 0.0,
+          "exclusive_material_escape_candidates": 0,
+          "exclusive_material_escape_pr_rate": 0.0,
+          "exclusive_material_escape_prs": 0,
+          "exclusive_material_escaped_candidate_ids": [],
+          "exclusive_material_escaped_defects_count": 0,
+          "indeterminate_non_cr_readiness_candidate_ids": [],
+          "indeterminate_non_cr_readiness_candidates": 0,
+          "indeterminate_non_cr_readiness_defects_count": 0,
+          "indeterminate_non_cr_readiness_prs": 0,
+          "optimistic_upper_bound_including_indeterminate_candidates": 0,
+          "optimistic_upper_bound_including_indeterminate_defects_count": 0
+        },
+        "p2_5m": {
+          "all_material_escape_candidates": 2,
+          "exclusive_material_escape_candidate_rate": 0.087,
+          "exclusive_material_escape_candidates": 2,
+          "exclusive_material_escape_pr_rate": 0.1667,
+          "exclusive_material_escape_prs": 2,
+          "exclusive_material_escaped_candidate_ids": [
+            "taskalisk-431-e232e2f0",
+            "taskalisk-525-58a8a821"
+          ],
+          "exclusive_material_escaped_defects_count": 9,
+          "indeterminate_non_cr_readiness_candidate_ids": [
+            "axio-34-84d81ade"
+          ],
+          "indeterminate_non_cr_readiness_candidates": 1,
+          "indeterminate_non_cr_readiness_defects_count": 2,
+          "indeterminate_non_cr_readiness_prs": 1,
+          "optimistic_upper_bound_including_indeterminate_candidates": 3,
+          "optimistic_upper_bound_including_indeterminate_defects_count": 11
+        }
+      },
+      "epistemic_label": "counterfactual_outcome",
+      "modeling_premise": "assumption: immediate merge upon reaching ordinary_eligibility == true (upper bound on escape risk)"
+    },
+    "m12_remediation_and_false_positive_overhead": {
+      "epistemic_label": "derived_measurement",
+      "incorrect_or_inapplicable_count": 0,
+      "overhead_findings_total": 0,
+      "overhead_rate_of_all_findings": 0.0,
+      "overhead_triggered_commits": 0,
+      "style_or_preference_count": 0
+    }
+  },
+  "missing_and_censored": {
+    "blind_attribution_preserved_count": 0,
+    "epistemic_label": "unresolved_uncertainty",
+    "indeterminate_findings_count": 1,
+    "missing_timestamp_counts": {
+      "t_candidate_created": 0,
+      "t_ci_completed": 2,
+      "t_coderabbit_completed": 12,
+      "t_coderabbit_eligible": 0,
+      "t_coderabbit_first_finding": 20,
+      "t_coderabbit_started": 0,
+      "t_findings_resolved": 23,
+      "t_merged_or_superseded": 0,
+      "t_other_reviews_ready": 10
+    },
+    "review_thread_resolved_at_available": false,
+    "unobserved_integration_sha_candidates": 11
+  },
+  "sample_stage": "initial_feasibility_sample_not_30_day_pilot",
+  "sample_summary": {
+    "adjudicated_findings": 34,
+    "eligible_candidates": 23,
+    "epistemic_label": "observed_fact",
+    "github_ruleset_coderabbit_required_prs": 0,
+    "pull_requests": 12,
+    "retained_bundles": 240,
+    "retained_receipts": 240
+  },
+  "schema": "axio.experiment.coderabbit.feasibility-metrics/1",
+  "strata": {
+    "by_pr_size": {
+      "large": {
+        "candidates": 18,
+        "completed_or_post_merge_candidates": 6,
+        "exclusive_material_findings": 11,
+        "prs": 8,
+        "rate_limited_candidates": 8,
+        "skipped_candidates": 1,
+        "sole_blocker_candidates": 6,
+        "total_findings": 28
+      },
+      "medium": {
+        "candidates": 4,
+        "completed_or_post_merge_candidates": 3,
+        "exclusive_material_findings": 0,
+        "prs": 3,
+        "rate_limited_candidates": 1,
+        "skipped_candidates": 0,
+        "sole_blocker_candidates": 3,
+        "total_findings": 6
+      },
+      "small": {
+        "candidates": 1,
+        "completed_or_post_merge_candidates": 1,
+        "exclusive_material_findings": 0,
+        "prs": 1,
+        "rate_limited_candidates": 0,
+        "skipped_candidates": 0,
+        "sole_blocker_candidates": 1,
+        "total_findings": 0
+      }
+    },
+    "by_repository": {
+      "flyingrobots/axio": {
+        "candidates": 13,
+        "completed_or_post_merge_candidates": 4,
+        "exclusive_material_findings": 2,
+        "prs": 6,
+        "rate_limited_candidates": 6,
+        "skipped_candidates": 0,
+        "sole_blocker_candidates": 3,
+        "total_findings": 9
+      },
+      "flyingrobots/taskalisk": {
+        "candidates": 10,
+        "completed_or_post_merge_candidates": 6,
+        "exclusive_material_findings": 9,
+        "prs": 6,
+        "rate_limited_candidates": 3,
+        "skipped_candidates": 1,
+        "sole_blocker_candidates": 7,
+        "total_findings": 25
+      }
+    }
+  }
+}

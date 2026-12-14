@@ -1,0 +1,143 @@
+{
+  "schema": "axio.merge.input/1",
+  "subject": {
+    "id": "sub:flyingrobots/taskalisk#431@e232e2f0@8f27d150",
+    "repository": "flyingrobots/taskalisk",
+    "pull_request": 431,
+    "target": "main",
+    "base": "f33f142309ed16e8a7ea0089521b0a72e42fdb38",
+    "head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+    "integration": "8f27d1504bbd6423167f91e1a3c6cf9b4133782a"
+  },
+  "context": {
+    "evaluation_tick": 1797047666,
+    "window_start_tick": 1797047023,
+    "window_end_tick": 1797047666,
+    "trusted_producers": {
+      "ci": [
+        "github-actions"
+      ],
+      "review": [
+        "baker-street"
+      ],
+      "conversations_resolved": [
+        "github-threads"
+      ],
+      "coderabbit_review": [
+        "coderabbit-bot"
+      ],
+      "coderabbit_findings_clear": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_5m": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_10m": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_15m": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_30m": [
+        "axio-replay-adapter"
+      ]
+    },
+    "trusted_grant_issuers": []
+  },
+  "policy": {
+    "id": "coderabbit-exp/p1-advisory/v1",
+    "semantics": "axio.merge.eval/1",
+    "required": [
+      "ci",
+      "review",
+      "conversations_resolved",
+      "coderabbit_findings_clear"
+    ],
+    "dependencies": {},
+    "exception_allowed": false,
+    "nonwaivable": [
+      "ci",
+      "review",
+      "conversations_resolved",
+      "coderabbit_findings_clear"
+    ],
+    "obligation_specs": {
+      "coderabbit_findings_clear": {
+        "positive_outcomes": [
+          "no_adverse_findings_observed",
+          "all_findings_resolved"
+        ],
+        "adverse_outcomes": [
+          "unresolved_material_finding"
+        ]
+      }
+    }
+  },
+  "observations": [
+    {
+      "identity": "obs-taskalisk-431-e232e2f0-ci-1",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 431,
+      "target": "main",
+      "base": "f33f142309ed16e8a7ea0089521b0a72e42fdb38",
+      "head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+      "integration": "8f27d1504bbd6423167f91e1a3c6cf9b4133782a",
+      "attempt": 1,
+      "tick": 1797047420,
+      "occurrence_tick": 1797047420,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "obs-taskalisk-431-e232e2f0-rev-1",
+      "obligation": "review",
+      "producer": "baker-street",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 431,
+      "target": "main",
+      "base": "f33f142309ed16e8a7ea0089521b0a72e42fdb38",
+      "head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+      "integration": "8f27d1504bbd6423167f91e1a3c6cf9b4133782a",
+      "attempt": 1,
+      "tick": 1797047644,
+      "occurrence_tick": 1797047644,
+      "collection": "complete",
+      "outcome": "approved"
+    },
+    {
+      "identity": "obs-taskalisk-431-e232e2f0-conv-1",
+      "obligation": "conversations_resolved",
+      "producer": "github-threads",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 431,
+      "target": "main",
+      "base": "f33f142309ed16e8a7ea0089521b0a72e42fdb38",
+      "head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+      "integration": "8f27d1504bbd6423167f91e1a3c6cf9b4133782a",
+      "attempt": 1,
+      "tick": 1797047666,
+      "occurrence_tick": 1797047666,
+      "collection": "complete",
+      "outcome": "resolved"
+    },
+    {
+      "identity": "obs-taskalisk-431-e232e2f0-cr-clear-1",
+      "obligation": "coderabbit_findings_clear",
+      "producer": "axio-replay-adapter",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 431,
+      "target": "main",
+      "base": "f33f142309ed16e8a7ea0089521b0a72e42fdb38",
+      "head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+      "integration": "8f27d1504bbd6423167f91e1a3c6cf9b4133782a",
+      "attempt": 1,
+      "tick": 1797047666,
+      "occurrence_tick": 1797047666,
+      "collection": "complete",
+      "outcome": "no_adverse_findings_observed"
+    }
+  ],
+  "grant": null
+}
