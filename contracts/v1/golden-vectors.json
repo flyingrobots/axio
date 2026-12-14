@@ -826,6 +826,194 @@
       },
       "canonical_json": "{\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"occurrence_tick\":95,\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95},{\"attempt\":1,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"r2\",\"integration\":\"I2\",\"obligation\":\"review\",\"outcome\":\"approved\",\"producer\":\"reviewer\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":98}]}",
       "sha256": "fbbecac0c3b28084640210f57d20a23545602f6658008daf1b363a49a4d8200a"
+    },
+    {
+      "id": "merge-input-newer-incomplete-attempt",
+      "description": "Valid MergeInput where a newer trusted, fresh, subject-bound incomplete CI attempt (c3, attempt 3) supersedes an older complete pass (c2, attempt 2).",
+      "schema_file": "merge-input.schema.json",
+      "document": {
+        "schema": "axio.merge.input/1",
+        "subject": {
+          "id": "S-pos-1",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 7,
+          "target": "main",
+          "base": "B2",
+          "head": "H2",
+          "integration": "I2"
+        },
+        "context": {
+          "evaluation_tick": 100,
+          "window_start_tick": 80,
+          "window_end_tick": 100,
+          "trusted_producers": {
+            "ci": [
+              "runner"
+            ],
+            "review": [
+              "reviewer"
+            ]
+          },
+          "trusted_grant_issuers": [
+            "owner"
+          ]
+        },
+        "policy": {
+          "id": "standard",
+          "semantics": "axio.merge.eval/1",
+          "required": [
+            "ci",
+            "review"
+          ],
+          "dependencies": {},
+          "exception_allowed": false,
+          "nonwaivable": [
+            "ci"
+          ]
+        },
+        "observations": [
+          {
+            "identity": "c2",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 2,
+            "tick": 95,
+            "collection": "complete",
+            "outcome": "pass"
+          },
+          {
+            "identity": "r2",
+            "obligation": "review",
+            "producer": "reviewer",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 1,
+            "tick": 98,
+            "collection": "complete",
+            "outcome": "approved"
+          },
+          {
+            "identity": "c3",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 3,
+            "tick": 99,
+            "collection": "incomplete",
+            "outcome": "failure"
+          }
+        ],
+        "grant": null
+      },
+      "canonical_json": "{\"context\":{\"evaluation_tick\":100,\"trusted_grant_issuers\":[\"owner\"],\"trusted_producers\":{\"ci\":[\"runner\"],\"review\":[\"reviewer\"]},\"window_end_tick\":100,\"window_start_tick\":80},\"grant\":null,\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95},{\"attempt\":1,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"r2\",\"integration\":\"I2\",\"obligation\":\"review\",\"outcome\":\"approved\",\"producer\":\"reviewer\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":98},{\"attempt\":3,\"base\":\"B2\",\"collection\":\"incomplete\",\"head\":\"H2\",\"identity\":\"c3\",\"integration\":\"I2\",\"obligation\":\"ci\",\"outcome\":\"failure\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":99}],\"policy\":{\"dependencies\":{},\"exception_allowed\":false,\"id\":\"standard\",\"nonwaivable\":[\"ci\"],\"required\":[\"ci\",\"review\"],\"semantics\":\"axio.merge.eval/1\"},\"schema\":\"axio.merge.input/1\",\"subject\":{\"base\":\"B2\",\"head\":\"H2\",\"id\":\"S-pos-1\",\"integration\":\"I2\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\"}}",
+      "sha256": "64c85e004a38c88864ce26204ab26e4b5b1fe3456863a542db7fc6f191d11bdb"
+    },
+    {
+      "id": "evidence-manifest-newer-incomplete-attempt",
+      "description": "Exact evidence_manifest_digest preimage {\"observations\": [c2, c3, r2]} matching newer-incomplete-attempt-receipt.",
+      "schema_file": null,
+      "document": {
+        "observations": [
+          {
+            "identity": "c2",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 2,
+            "tick": 95,
+            "collection": "complete",
+            "outcome": "pass"
+          },
+          {
+            "identity": "c3",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 3,
+            "tick": 99,
+            "collection": "incomplete",
+            "outcome": "failure"
+          },
+          {
+            "identity": "r2",
+            "obligation": "review",
+            "producer": "reviewer",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 1,
+            "tick": 98,
+            "collection": "complete",
+            "outcome": "approved"
+          }
+        ]
+      },
+      "canonical_json": "{\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95},{\"attempt\":3,\"base\":\"B2\",\"collection\":\"incomplete\",\"head\":\"H2\",\"identity\":\"c3\",\"integration\":\"I2\",\"obligation\":\"ci\",\"outcome\":\"failure\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":99},{\"attempt\":1,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"r2\",\"integration\":\"I2\",\"obligation\":\"review\",\"outcome\":\"approved\",\"producer\":\"reviewer\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":98}]}",
+      "sha256": "8d9c9bf64450658880471a92b526a897747e7c81029cba26584430fe3f0ed295"
+    },
+    {
+      "id": "newer-incomplete-attempt-receipt",
+      "description": "Ineligible merge receipt where newer incomplete attempt c3 supersedes c2, yielding ci=unknown (evidence.missing, evidence=[]) rather than resurrecting attempt 2.",
+      "schema_file": "receipt.schema.json",
+      "document": {
+        "schema": "axio.merge.receipt/1",
+        "profile": "merge/1",
+        "evaluator_semantics": "axio.merge.eval/1",
+        "result_kind": "receipt",
+        "subject_id": "S-pos-1",
+        "policy_id": "standard",
+        "policy_digest": "75cf29f5e1614eacda3059ad18c4801510a72c3428208fd1a78663d174d1d438",
+        "evidence_manifest_digest": "8d9c9bf64450658880471a92b526a897747e7c81029cba26584430fe3f0ed295",
+        "ordinary_eligibility": false,
+        "effective_eligibility": false,
+        "obligations": [
+          {
+            "id": "ci",
+            "state": "unknown",
+            "reason": "evidence.missing",
+            "evidence": []
+          },
+          {
+            "id": "review",
+            "state": "met",
+            "reason": "evidence.satisfied",
+            "evidence": [
+              "r2"
+            ]
+          }
+        ],
+        "exception": null
+      },
+      "canonical_json": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.merge.eval/1\",\"evidence_manifest_digest\":\"8d9c9bf64450658880471a92b526a897747e7c81029cba26584430fe3f0ed295\",\"exception\":null,\"obligations\":[{\"evidence\":[],\"id\":\"ci\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":false,\"policy_digest\":\"75cf29f5e1614eacda3059ad18c4801510a72c3428208fd1a78663d174d1d438\",\"policy_id\":\"standard\",\"profile\":\"merge/1\",\"result_kind\":\"receipt\",\"schema\":\"axio.merge.receipt/1\",\"subject_id\":\"S-pos-1\"}",
+      "sha256": "0823a509d29c559314e6231f709427d4da1a9dc639e00afb410acc17b6afb141"
     }
   ]
 }

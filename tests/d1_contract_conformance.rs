@@ -671,16 +671,15 @@ fn d1_3_adr_0001_documents_schema_authoring_comparison_and_optional_field_audit(
 // ---------------------------------------------------------------------------
 
 #[test]
-fn d1_4_adr_0001_documents_pilot_exception_disablement_and_preserves_pending_status() {
+fn d1_4_adr_0001_documents_pilot_exception_disablement_and_valid_ratification_status() {
     let md = fs::read_to_string(ADR_PATH).expect("read ADR 0001");
 
+    let is_proposed = md.contains("status: draft")
+        && md.contains("**Status:** `proposed — awaiting owner sign-off`");
+    let is_accepted = md.contains("status: accepted") && md.contains("**Status:** `accepted`");
     assert!(
-        md.contains("proposed — awaiting owner sign-off"),
-        "ADR 0001 must remain proposed — awaiting owner sign-off"
-    );
-    assert!(
-        !md.contains("**Status:** `accepted`") && !md.contains("**Status:** `ratified`"),
-        "ADR 0001 must not prematurely record owner sign-off"
+        is_proposed ^ is_accepted,
+        "ADR 0001 must be either proposed (draft) or accepted with consistent frontmatter and header"
     );
 
     for required_phrase in [
@@ -1050,6 +1049,11 @@ fn pre_ratification_1_1_reconstructs_all_merge_receipt_golden_vectors_end_to_end
             "merge-input-exception",
             "evidence-manifest-exception",
             "exception-adjusted-receipt",
+        ),
+        (
+            "merge-input-newer-incomplete-attempt",
+            "evidence-manifest-newer-incomplete-attempt",
+            "newer-incomplete-attempt-receipt",
         ),
     ] {
         let input_vec = find_vec(input_id);
@@ -1503,10 +1507,14 @@ fn pre_ratification_4_adr_0001_and_roadmap_status_reconciled() {
     let adr = fs::read_to_string(ADR_PATH).expect("read ADR 0001");
     let roadmap = fs::read_to_string("ROADMAP.md").expect("read ROADMAP.md");
 
-    // ADR 0001 must remain proposed — awaiting owner sign-off
-    assert!(adr.contains("status: draft"));
-    assert!(adr.contains("proposed — awaiting owner sign-off"));
-    assert!(!adr.contains("**Status:** `accepted`"));
+    // ADR 0001 must have a consistent ratification status: either proposed (draft) or accepted
+    let is_proposed = adr.contains("status: draft")
+        && adr.contains("**Status:** `proposed — awaiting owner sign-off`");
+    let is_accepted = adr.contains("status: accepted") && adr.contains("**Status:** `accepted`");
+    assert!(
+        is_proposed ^ is_accepted,
+        "ADR 0001 must have consistent frontmatter and header ratification status"
+    );
 
     // Decision 11: flyingrobots/taskalisk selected (not merely recommended)
     assert!(

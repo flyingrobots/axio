@@ -491,7 +491,6 @@ def _evaluate_merge_input_independent(
             and obs["integration"] == subject["integration"]
             and obs["producer"] in allowed_producers
             and win_start <= int(obs["tick"]) <= win_end  # type: ignore[arg-type]
-            and obs["collection"] == "complete"
         ]
         if not applicable:
             outcomes.append(
@@ -500,9 +499,12 @@ def _evaluate_merge_input_independent(
             continue
         max_attempt = max(int(obs["attempt"]) for obs in applicable)  # type: ignore[arg-type]
         ev_ids: set[str] = set()
-        has_pos = has_adv = has_unrec = False
+        has_pos = has_adv = has_unrec = has_incomplete = False
         for obs in applicable:
             if int(obs["attempt"]) == max_attempt:  # type: ignore[arg-type]
+                if obs["collection"] == "incomplete":
+                    has_incomplete = True
+                    continue
                 out_str = str(obs["outcome"])
                 if out_str in pos_set:
                     ev_ids.add(str(obs["identity"]))
@@ -512,7 +514,10 @@ def _evaluate_merge_input_independent(
                     has_adv = True
                 else:
                     has_unrec = True
-        if has_pos and has_adv:
+        if has_incomplete:
+            ev_ids.clear()
+            state, reason = "unknown", "evidence.missing"
+        elif has_pos and has_adv:
             state, reason = "unknown", "evidence.contradiction"
         elif has_pos and not has_adv and not has_unrec:
             state, reason = "met", "evidence.satisfied"
@@ -598,6 +603,11 @@ def _reconstruct_and_verify_receipt_vectors(
         ("merge-input-valid", "evidence-manifest", "positive-merge-receipt"),
         ("merge-input-negative", "evidence-manifest-negative", "negative-merge-receipt"),
         ("merge-input-exception", "evidence-manifest-exception", "exception-adjusted-receipt"),
+        (
+            "merge-input-newer-incomplete-attempt",
+            "evidence-manifest-newer-incomplete-attempt",
+            "newer-incomplete-attempt-receipt",
+        ),
     )
     for input_id, manifest_id, receipt_id in receipt_triples:
         for req_id in (input_id, manifest_id, receipt_id):

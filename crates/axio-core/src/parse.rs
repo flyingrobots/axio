@@ -237,7 +237,16 @@ impl<'de> Visitor<'de> for StrictJsonVisitor<'_> {
     }
 }
 
-pub(crate) fn parse_strict_json_value(bytes: &[u8]) -> Result<Value, InputError> {
+/// Parse a raw UTF-8 JSON document under strict v1 decoding rules:
+/// raw byte cap (`MAX_INPUT_BYTES`), valid UTF-8, duplicate object-key rejection at
+/// every nesting depth, IEEE-754 exact safe integer bounds (`±(2^53 - 1)`), and
+/// rejection of floating-point numbers and trailing tokens.
+///
+/// # Errors
+///
+/// Returns [`InputError`] if the payload violates any strict decoding or pre-parse
+/// resource limit rule.
+pub fn parse_strict_json_value(bytes: &[u8]) -> Result<Value, InputError> {
     if bytes.len() > MAX_INPUT_BYTES {
         return Err(InputError::InputTooLarge {
             actual: bytes.len(),
@@ -539,4 +548,22 @@ pub fn parse_and_validate_input(bytes: &[u8]) -> Result<MergeInput, InputError> 
         })?;
     validate_input_structure(&input)?;
     Ok(input)
+}
+
+/// Parse and strictly validate a standalone v1 [`Policy`] JSON document.
+///
+/// Enforces the shared strict JSON decoder (`MAX_INPUT_BYTES`, UTF-8, duplicate-key
+/// rejection at every nesting depth including `dependencies` and `obligation_specs`,
+/// IEEE-754 safe integers, and no floats) as well as structural policy bounds.
+///
+/// # Errors
+///
+/// Returns [`InputError`] if decoding or structural validation fails.
+pub fn parse_and_validate_policy(bytes: &[u8]) -> Result<Policy, InputError> {
+    let value = parse_strict_json_value(bytes)?;
+    let policy: Policy = serde_json::from_value(value).map_err(|err| InputError::Validation {
+        message: err.to_string(),
+    })?;
+    validate_policy_structure(&policy)?;
+    Ok(policy)
 }

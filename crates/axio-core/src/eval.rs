@@ -286,7 +286,6 @@ fn is_applicable(
         && subject_matches(obs, subject)
         && producer_trusted(obligation_id, &obs.producer, context)
         && is_fresh(obs.tick, context)
-        && obs.collection == CollectionState::Complete
 }
 
 fn evaluate_obligation(
@@ -294,8 +293,9 @@ fn evaluate_obligation(
     registry: &ObligationRegistry,
     input: &MergeInput,
 ) -> ObligationOutcome {
-    // Retain every applicable observation (including unrecognized outcomes) before
-    // computing `max_attempt` so a newer unrecognized attempt supersedes an older success.
+    // Retain every applicable observation (including incomplete collections and
+    // unrecognized outcomes) before computing `max_attempt` so a newer incomplete
+    // or unrecognized attempt supersedes an older complete attempt.
     let applicable: Vec<(&Observation, Option<OutcomePolarity>)> = input
         .observations
         .iter()
@@ -316,8 +316,13 @@ fn evaluate_obligation(
     let mut has_positive = false;
     let mut has_adverse = false;
     let mut has_unrecognized = false;
+    let mut has_incomplete = false;
     for (obs, polarity) in applicable {
         if obs.attempt == max_attempt {
+            if obs.collection == CollectionState::Incomplete {
+                has_incomplete = true;
+                continue;
+            }
             match polarity {
                 Some(OutcomePolarity::Positive) => {
                     evidence_set.insert(obs.identity.clone());
@@ -334,13 +339,18 @@ fn evaluate_obligation(
         }
     }
 
-    let (state, reason) = match (has_positive, has_adverse, has_unrecognized) {
-        (true, true, _) => (ObligationState::Unknown, "evidence.contradiction"),
-        (true, false, false) => (ObligationState::Met, "evidence.satisfied"),
-        (false, true, false) => (ObligationState::Failed, "evidence.adverse"),
-        _ => {
-            evidence_set.clear();
-            (ObligationState::Unknown, "evidence.missing")
+    let (state, reason) = if has_incomplete {
+        evidence_set.clear();
+        (ObligationState::Unknown, "evidence.missing")
+    } else {
+        match (has_positive, has_adverse, has_unrecognized) {
+            (true, true, _) => (ObligationState::Unknown, "evidence.contradiction"),
+            (true, false, false) => (ObligationState::Met, "evidence.satisfied"),
+            (false, true, false) => (ObligationState::Failed, "evidence.adverse"),
+            _ => {
+                evidence_set.clear();
+                (ObligationState::Unknown, "evidence.missing")
+            }
         }
     };
 
