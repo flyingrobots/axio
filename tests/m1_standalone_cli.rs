@@ -787,6 +787,52 @@ fn diff_policy_error_usage_and_io_exit_codes() {
 }
 
 #[test]
+fn diff_policy_batch_exits_2_on_errored_baseline_bundle() {
+    let tmp = TempDir::new().unwrap();
+    let batch_dir = tmp.path().join("bundles");
+    fs::create_dir_all(&batch_dir).unwrap();
+    let policy_path = tmp.path().join("policy-standard.json");
+    fs::write(
+        &policy_path,
+        serde_json::to_vec(&sample_standard_policy()).unwrap(),
+    )
+    .unwrap();
+
+    fs::write(
+        batch_dir.join("01-valid.json"),
+        serde_json::to_vec(&sample_eligible_bundle()).unwrap(),
+    )
+    .unwrap();
+
+    // Baseline bundle with a cyclic policy dependency produces EvaluationOutcome::Error
+    // on `from_outcome` even though `to_outcome` under `policy-standard.json` is valid.
+    let mut cyclic = sample_eligible_bundle();
+    cyclic["policy"]["dependencies"] = json!({"ci": ["review"], "review": ["ci"]});
+    fs::write(
+        batch_dir.join("02-cyclic.json"),
+        serde_json::to_vec(&cyclic).unwrap(),
+    )
+    .unwrap();
+
+    let out = axio_clean(tmp.path())
+        .args([
+            "diff-policy",
+            "--batch",
+            batch_dir.to_str().unwrap(),
+            "--to-policy",
+            policy_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2), "{out:?}");
+    let err = parse_stderr_json(&out);
+    assert_eq!(err["schema"], ERROR_SCHEMA);
+    assert_eq!(err["error_category"], "invalid-policy");
+    assert_eq!(err["reason"], "policy.dependency_cycle");
+    validate_against_schema("contracts/v1/evaluation-error.schema.json", &err);
+}
+
+#[test]
 fn clean_environment_quickstart_demo_runs_offline() {
     let example_dir = Path::new("examples/ci-for-ci-policy");
     assert!(

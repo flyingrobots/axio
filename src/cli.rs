@@ -953,16 +953,15 @@ fn run_diff_policy_batch(dir_path: &Path, to_policy: &Policy, human: bool) -> Ex
         );
     };
 
-    if report.counterfactual_error_count > 0
-        && let Some(EvaluationOutcome::Error(err)) =
-            report
-                .reports
-                .iter()
-                .find_map(|item| match &item.to_outcome {
-                    err @ EvaluationOutcome::Error(_) => Some(err),
-                    EvaluationOutcome::Receipt(_) => None,
-                })
-    {
+    if let Some(err) = report.reports.iter().find_map(|item| {
+        if let EvaluationOutcome::Error(err) = &item.to_outcome {
+            Some(err)
+        } else if let EvaluationOutcome::Error(err) = &item.from_outcome {
+            Some(err)
+        } else {
+            None
+        }
+    }) {
         return emit_eval_error(err, human);
     }
 
