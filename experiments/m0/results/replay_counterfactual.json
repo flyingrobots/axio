@@ -1,0 +1,322 @@
+{
+  "schema": "axio.m0.2.replay_counterfactual/1",
+  "fixture_digests": {
+    "docs/m0/cases.csv": "81bf20d20a4b3186d57144720ebea90258e70f80f2f5d94d2cbef0632764290c",
+    "docs/m0/evidence.csv": "4188eea728138f98a215648ce207076e85b4264fd2d4790859cbf81006c89859",
+    "docs/m0/grants.csv": "a679d96075a1879423423ee76afec1039c9523a3101dccf3b907a058a998434f",
+    "docs/m0/policies.csv": "9dea5896ac5934224a716f71175e051238164dca6a0308f0792223a902445930",
+    "docs/m0/provider.json": "fe1a2ca88da5bba9061fc59d71362c137ca2ac3206b61701f8381436bc510b46"
+  },
+  "offline_replay": {
+    "python-baseline": {
+      "cases": [
+        {
+          "case_id": "success",
+          "expected_receipt_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "{\"actual_sha256\":\"f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00\",\"expected_sha256\":\"f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00\",\"match\":true}",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": "{\"actual_sha256\":\"f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00\",\"expected_sha256\":\"5eba7145600aafc0c2757c081e53ba852ecdd9781f9e61532bedaeae0ca56f9c\",\"match\":false}"
+        },
+        {
+          "case_id": "ci-failure",
+          "expected_receipt_sha256": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "{\"actual_sha256\":\"3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490\",\"expected_sha256\":\"3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490\",\"match\":true}",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": "{\"actual_sha256\":\"3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490\",\"expected_sha256\":\"4900376c6fc5e0f28a153f7939f9c9aa790b6ca86436726cbc6576c520798719\",\"match\":false}"
+        },
+        {
+          "case_id": "missing-review",
+          "expected_receipt_sha256": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "{\"actual_sha256\":\"fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9\",\"expected_sha256\":\"fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9\",\"match\":true}",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": "{\"actual_sha256\":\"fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9\",\"expected_sha256\":\"913fe15fe2e1c5ae1d74ed4c014d2f30a290ed295a92739ee51201edfc82b618\",\"match\":false}"
+        },
+        {
+          "case_id": "exception",
+          "expected_receipt_sha256": "a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "{\"actual_sha256\":\"a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f\",\"expected_sha256\":\"a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f\",\"match\":true}",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": "{\"actual_sha256\":\"a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f\",\"expected_sha256\":\"196a536594b68669e733b4b05f50c7ee0d1723615e0fdfb140c176b0db74b66f\",\"match\":false}"
+        }
+      ]
+    },
+    "regorus-rego": {
+      "cases": [
+        {
+          "case_id": "success",
+          "expected_receipt_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": ""
+        },
+        {
+          "case_id": "ci-failure",
+          "expected_receipt_sha256": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": ""
+        },
+        {
+          "case_id": "missing-review",
+          "expected_receipt_sha256": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": ""
+        },
+        {
+          "case_id": "exception",
+          "expected_receipt_sha256": "a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": ""
+        }
+      ]
+    },
+    "rust-dedicated": {
+      "cases": [
+        {
+          "case_id": "success",
+          "expected_receipt_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "{\"verified\":true,\"expected_digest\":\"f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00\",\"actual_digest\":\"f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00\",\"expected_byte_len\":379,\"actual_byte_len\":379}",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": "{\"verified\":false,\"expected_digest\":\"5eba7145600aafc0c2757c081e53ba852ecdd9781f9e61532bedaeae0ca56f9c\",\"actual_digest\":\"f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00\",\"expected_byte_len\":380,\"actual_byte_len\":379}"
+        },
+        {
+          "case_id": "ci-failure",
+          "expected_receipt_sha256": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "{\"verified\":true,\"expected_digest\":\"3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490\",\"actual_digest\":\"3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490\",\"expected_byte_len\":381,\"actual_byte_len\":381}",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": "{\"verified\":false,\"expected_digest\":\"4900376c6fc5e0f28a153f7939f9c9aa790b6ca86436726cbc6576c520798719\",\"actual_digest\":\"3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490\",\"expected_byte_len\":380,\"actual_byte_len\":381}"
+        },
+        {
+          "case_id": "missing-review",
+          "expected_receipt_sha256": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "{\"verified\":true,\"expected_digest\":\"fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9\",\"actual_digest\":\"fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9\",\"expected_byte_len\":379,\"actual_byte_len\":379}",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": "{\"verified\":false,\"expected_digest\":\"913fe15fe2e1c5ae1d74ed4c014d2f30a290ed295a92739ee51201edfc82b618\",\"actual_digest\":\"fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9\",\"expected_byte_len\":378,\"actual_byte_len\":379}"
+        },
+        {
+          "case_id": "exception",
+          "expected_receipt_sha256": "a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f",
+          "exact_verify_exit_code": 0,
+          "exact_verify_passed": true,
+          "exact_verify_stdout": "{\"verified\":true,\"expected_digest\":\"a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f\",\"actual_digest\":\"a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f\",\"expected_byte_len\":540,\"actual_byte_len\":540}",
+          "mutated_verify_exit_code": 1,
+          "mutated_verify_refused": true,
+          "mutated_verify_stdout": "{\"verified\":false,\"expected_digest\":\"196a536594b68669e733b4b05f50c7ee0d1723615e0fdfb140c176b0db74b66f\",\"actual_digest\":\"a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f\",\"expected_byte_len\":541,\"actual_byte_len\":540}"
+        }
+      ]
+    }
+  },
+  "counterfactual_diff_policy": {
+    "from_case": "minimal",
+    "from_policy": "ci-only",
+    "to_case": "missing-review",
+    "to_policy": "standard",
+    "identical_evidence_verified": true,
+    "by_candidate": {
+      "python-baseline": {
+        "exit_code": 0,
+        "original_receipt_sha256_before": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+        "original_receipt_sha256_after": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+        "original_receipt_preserved": true,
+        "added_obligations": [
+          "review"
+        ],
+        "missing_evidence_obligations": [
+          "review"
+        ],
+        "raw_stdout": {
+          "added_obligations": [
+            "review"
+          ],
+          "changed_obligations": [],
+          "from_effective_eligibility": true,
+          "missing_evidence": [
+            "review"
+          ],
+          "removed_obligations": [],
+          "to_effective_eligibility": false
+        }
+      },
+      "regorus-rego": {
+        "exit_code": 0,
+        "original_receipt_sha256_before": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+        "original_receipt_sha256_after": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+        "original_receipt_preserved": true,
+        "added_obligations": [
+          "review"
+        ],
+        "missing_evidence_obligations": [
+          "review"
+        ],
+        "raw_stdout": {
+          "added_obligations": [
+            "review"
+          ],
+          "counterfactual_receipt": {
+            "effective_eligibility": false,
+            "evaluator_semantics": "axio.m0.2.eval/1",
+            "exception": null,
+            "obligations": [
+              {
+                "evidence": [
+                  "c2"
+                ],
+                "id": "ci",
+                "reason": "evidence.satisfied",
+                "state": "met"
+              },
+              {
+                "evidence": [],
+                "id": "review",
+                "reason": "evidence.missing",
+                "state": "unknown"
+              }
+            ],
+            "ordinary_eligibility": false,
+            "policy_id": "standard",
+            "result_kind": "receipt",
+            "schema": "axio.m0.2.receipt/1",
+            "subject_id": "S"
+          },
+          "effective_eligibility_changed": true,
+          "from_policy_id": "ci-only",
+          "missing_evidence_obligations": [
+            "review"
+          ],
+          "ordinary_eligibility_changed": true,
+          "original_receipt": {
+            "effective_eligibility": true,
+            "evaluator_semantics": "axio.m0.2.eval/1",
+            "exception": null,
+            "obligations": [
+              {
+                "evidence": [
+                  "c2"
+                ],
+                "id": "ci",
+                "reason": "evidence.satisfied",
+                "state": "met"
+              }
+            ],
+            "ordinary_eligibility": true,
+            "policy_id": "ci-only",
+            "result_kind": "receipt",
+            "schema": "axio.m0.2.receipt/1",
+            "subject_id": "S"
+          },
+          "removed_obligations": [],
+          "schema": "axio.m0.2.diff/1",
+          "to_policy_id": "standard"
+        }
+      },
+      "rust-dedicated": {
+        "exit_code": 0,
+        "original_receipt_sha256_before": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+        "original_receipt_sha256_after": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+        "original_receipt_preserved": true,
+        "added_obligations": [
+          "review"
+        ],
+        "missing_evidence_obligations": [
+          "review"
+        ],
+        "raw_stdout": {
+          "from_policy_id": "ci-only",
+          "to_policy_id": "standard",
+          "from_digest": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+          "to_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "from_outcome": {
+            "schema": "axio.m0.2.receipt/1",
+            "result_kind": "receipt",
+            "evaluator_semantics": "axio.m0.2.eval/1",
+            "policy_id": "ci-only",
+            "subject_id": "S",
+            "obligations": [
+              {
+                "id": "ci",
+                "state": "met",
+                "reason": "evidence.satisfied",
+                "evidence": [
+                  "c2"
+                ]
+              }
+            ],
+            "ordinary_eligibility": true,
+            "effective_eligibility": true,
+            "exception": null
+          },
+          "to_outcome": {
+            "schema": "axio.m0.2.receipt/1",
+            "result_kind": "receipt",
+            "evaluator_semantics": "axio.m0.2.eval/1",
+            "policy_id": "standard",
+            "subject_id": "S",
+            "obligations": [
+              {
+                "id": "ci",
+                "state": "met",
+                "reason": "evidence.satisfied",
+                "evidence": [
+                  "c2"
+                ]
+              },
+              {
+                "id": "review",
+                "state": "unknown",
+                "reason": "evidence.missing",
+                "evidence": []
+              }
+            ],
+            "ordinary_eligibility": false,
+            "effective_eligibility": false,
+            "exception": null
+          },
+          "added_obligations": [
+            "review"
+          ],
+          "removed_obligations": [],
+          "missing_evidence_obligations": [
+            "review"
+          ],
+          "ordinary_eligibility_changed": true,
+          "effective_eligibility_changed": true
+        }
+      }
+    }
+  }
+}
