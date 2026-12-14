@@ -10,10 +10,10 @@ This roadmap separates code that exists and passes offline tests from guarantees
 
 | Milestone | Implemented capabilities | Demonstrated guarantees | Outstanding evidence | Authorized deployment |
 | --- | --- | --- | --- | --- |
-| **M0** | Frozen 18-case corpus, three-candidate comparison harness (`python-baseline`, `regorus-rego`, `rust-dedicated`), normative v1 GraphQL SDL + JSON Schema 2020-12 contracts, proposed [ADR 0001](docs/adr/0001-m0-3-minimum-contract.md) | 18/18 three-way byte-identical RFC 8785 receipts, 0 false positives, 4/4 exact and 4/4 mutated replay refusal, macOS `arm64` + offline Linux Docker digest parity | ADR 0001 final owner ratification; cross-arch `x86_64`/`arm64` native verification | Offline evaluation only; **no production enforcement**; **no live publication** |
+| **M0** | Frozen 18-case corpus, three-candidate comparison harness (`python-baseline`, `regorus-rego`, `rust-dedicated`), normative v1 GraphQL SDL + JSON Schema 2020-12 contracts + `obligation-registry.json`, proposed [ADR 0001](docs/adr/0001-m0-3-minimum-contract.md) | 18/18 three-way byte-identical RFC 8785 receipts, 0 false positives, 4/4 exact and 4/4 mutated replay refusal, offline Docker `linux/arm64` + `linux/amd64` emulation parity (`experiments/cross-arch/results.json`), native GitHub Actions `ubuntu-latest` (`x86_64`) / `macos-latest` (`arm64`) workflow (`.github/workflows/cross-arch-conformance.yml`) | ADR 0001 final owner ratification; retained native dual-hardware CI run logs distinct from local Docker emulation | Offline evaluation only; **no production enforcement**; **no live publication** |
 | **M1** | Pure Rust `axio-core` evaluator, standalone CLI (`evaluate`, `verify`, `explain`, `diff-policy`), single and batch counterfactual policy diff, in-toto Statement v1 envelope, [standalone quickstart](docs/quickstart.md) | Deterministic offline evaluation, byte-for-byte replay verification, redacted/incomplete bundle refusal, clean-environment quickstart tests | D2 Stage A–C real-world Taskalisk shadow pilot; CodeRabbit counterfactual policy experiment | Offline evaluation and read-only shadow pilot only; **no production enforcement**; **no live publication** |
 | **M2a / M2b** | Read-only [Taskalisk shadow adapter and consumer](docs/integration/taskalisk-shadow.md), [`github-merge-v1` provider profile](docs/profiles/github-merge-v1.md), adversarial conformance tests, fail-closed `EnforcedGateGuard`, authorized rollback audit, [Wesley CLI upstream handoff](docs/integration/wesley-cli-handoff.md) | Offline shadow isolation (`authorizes_merge: false`), pagination/supersession/TOCTOU refusal, privilege-isolation and authorized rollback tests | D2 Stage A–C real-world Taskalisk shadow pilot; 30-day live shadow evidence; separate owner promotion ADR | Read-only shadow pilot only; **no production enforcement**; **no live publication** |
-| **M3** | Release acceptance evaluator (`evaluate-release`), exact-byte artifact verifier (`verify-release`), publication reconciliation (`reconcile-release`), in-toto release statements | Offline exact-byte artifact digest verification, path-escape refusal, strict separation of eligibility, authorization, and observed publication | Real release rehearsal on an identified artifact set; cross-arch `x86_64`/`arm64` verification; separate owner release authorization | Offline evaluation only; **no production enforcement**; **no live publication** |
+| **M3** | Release acceptance evaluator (`evaluate-release`), exact-byte artifact verifier (`verify-release`), publication reconciliation (`reconcile-release`), in-toto release statements, real-binary release rehearsal (`scripts/release-rehearsal.sh`) | Offline exact-byte artifact digest verification, 1-byte tampering and path-escape refusal, real compiled-binary release rehearsal with zero publication, offline Docker `linux/arm64`/`linux/amd64` emulation parity + native GitHub Actions `ubuntu-latest`/`macos-latest` workflow | Retained native dual-hardware CI run logs; separate owner release authorization | Offline evaluation only; **no production enforcement**; **no live publication** |
 
 _Table 1. Four-state status separation across M0–M3. Only offline evaluation and read-only shadow pilot are currently authorized; no production enforcement and no live publication are authorized._
 
@@ -80,17 +80,17 @@ Investigate in-toto and established provenance/attestation formats as reuse cand
 
 | Decision | Evidence required | Current status |
 | --- | --- | --- |
-| Evaluator backend | Comparative working implementations | Open; Rust is a hypothesis |
-| Schema authoring | Independent representation/validation experiment | Open; SDL preferred |
-| Wire representation | Independent implementation and validation | Open; readable JSON preferred |
-| Canonical encoding | Cross-implementation golden byte/digest vectors | Open |
-| Subject/evidence/predicate semantics | Representative merge requirements; explicit invalid/unestablished outcomes | Open |
-| Trust and admission | Threat model, producer identity, authenticity and policy authority assumptions | Open |
-| Resource limits | Representative and adversarial workloads | Open |
-| CLI contracts | Machine-readable success, negative decision, failure, replay and compare behavior | Open |
-| Exception model | Scope, nonwaivable integrity, negative fixtures and applicable authority | Semantics required; issuance remains open |
-| Provider profile | Documented observations and enforcement limitations | Assumptions only; demonstration in M2 |
-| Pilot repository | Owner confirmation and preservation of existing enforcement | Taskalisk recommended, not selected |
+| Evaluator backend | Comparative working implementations | Proposed in ADR 0001 (`axio-core`); awaiting owner sign-off |
+| Schema authoring | Independent representation/validation experiment | Proposed in ADR 0001 (GraphQL SDL + JSON Schema 2020-12 + drift detection); awaiting owner sign-off |
+| Wire representation | Independent implementation and validation | Proposed in ADR 0001 (UTF-8 JSON); awaiting owner sign-off |
+| Canonical encoding | Cross-implementation golden byte/digest vectors | Proposed in ADR 0001 (RFC 8785 JCS + safe integers); awaiting owner sign-off |
+| Subject/evidence/predicate semantics | Representative merge requirements; explicit invalid/unestablished outcomes | Proposed in ADR 0001 (`obligation-registry.json` + 4-valued states); awaiting owner sign-off |
+| Trust and admission | Threat model, producer identity, authenticity and policy authority assumptions | Proposed in ADR 0001 (injected context + in-toto v1); awaiting owner sign-off |
+| Resource limits | Representative and adversarial workloads | Proposed in ADR 0001 (`16 MiB`, `64`, `4096`, `32`); awaiting owner sign-off |
+| CLI contracts | Machine-readable success, negative decision, failure, replay and compare behavior | Proposed in ADR 0001 (JSON Lines + `--human`, exit `0`–`4`); awaiting owner sign-off |
+| Exception model | Scope, nonwaivable integrity, negative fixtures and applicable authority | Core semantics proposed in ADR 0001; disabled in live pilot; issuance remains open |
+| Provider profile | Documented observations and enforcement limitations | Offline M2b adversarial conformance implemented; live enforcement unauthorized |
+| Pilot repository | Owner confirmation and preservation of existing enforcement | `flyingrobots/taskalisk` **selected** (settled decision); existing protections preserved |
 
 Record decisions individually. Canonical identity binds normative semantics as well as schemas. Include exact numerics, duplicate handling, string rules, ordering, domain separation, stable diagnostics and version refusal. Do not accidentally make an error a valid negative receipt or vice versa. Retain the distinction between original obligation outcomes and exception-adjusted eligibility.
 

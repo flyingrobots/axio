@@ -38,6 +38,11 @@ enum ObligationState {
   na
 }
 
+enum AdverseObligationState {
+  failed
+  unknown
+}
+
 enum CollectionState {
   complete
   incomplete
@@ -128,7 +133,7 @@ type ValidityInterval {
 type AppliedException {
   grant_issuer: String!
   obligation: String!
-  original_state: ObligationState!
+  original_state: AdverseObligationState!
   reason: String!
   remediation: String!
   validity_interval: ValidityInterval!

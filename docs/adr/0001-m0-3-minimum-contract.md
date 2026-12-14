@@ -32,12 +32,12 @@ All three M0.2 evaluator candidates (`python-baseline`, `regorus-rego`, and `rus
 | 7 | Resource limits | Explicit `16 MiB` input cap, `64` obligations, `4096` observations, `32` dependency depth | Closes unexercised-bounds caveat observed on `rust-dedicated` and `regorus-rego` in M0.2 |
 | 8 | CLI contract | Machine JSON Lines + `--human`, distinct exit codes (`0`, `1`, `2`, `3`, `4`) | Separates success, negative/mismatch/discrepancy (`1` on `stdout`), eval error (`2` on `stderr`), usage (`3`), and I/O (`4`) |
 | 9 | Exception model | Preserves original adverse outcome and remediation; nonwaivable integrity refusal; disabled in initial live pilot | Verified across M0.2 `exception` and `nonwaivable` fixtures (`4/4` replay); operational issuance deferred until pre-enforcement prerequisites are met |
-| 10 | Provider profile | Documented GitHub merge profile assumptions (demonstration deferred to M2b) | `provider.json` prior-head refusal boundary separates eligibility, authorization, and execution |
-| 11 | Pilot repository | `flyingrobots/taskalisk` recommended; existing protections preserved | Shadow-first adoption under [Axio-x-Taskalisk ADR](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) |
+| 10 | Provider profile | Documented GitHub merge profile assumptions (offline M2b adversarial conformance implemented; live enforcement unauthorized) | `provider.json` prior-head refusal boundary separates eligibility, authorization, and execution |
+| 11 | Pilot repository | `flyingrobots/taskalisk` **selected** (settled decision); existing protections preserved | Shadow-first adoption under [Axio-x-Taskalisk ADR](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) |
 
 _Table 1.1. Summary of all eleven proposed M0.3 contract decisions and their M0.2 evidence anchors._
 
-Each decision is recorded individually in Section 2 so the owner can ratify, amend, or reject any item independently before M1 implementation.
+Each decision is recorded individually in Section 2 so the owner can ratify, amend, or reject any item independently before formal M0.3 ratification (M1–M3 offline capabilities are implemented against this proposed baseline while remaining unratified for enforcement).
 
 ## 2. Contract decisions
 
@@ -65,7 +65,7 @@ Per Founding Design §20, Table 2.0 compares the preferred GraphQL SDL candidate
 
 _Table 2.0. Founding Design §20 schema-authoring comparison against v1 contract requirements._
 
-**Contract ownership and drift prevention:** The Draft 2020-12 JSON Schemas own normative wire validation (`additionalProperties: false`, required keys, explicit nullability, and IEEE-754 safe integer bounds), while `contracts/v1/axio-v1.graphql` owns the human-oriented structural summary. Automated field-level drift detection in both Rust (`tests/d1_contract_conformance.rs`) and the standalone Python 3 validator (`contracts/v1/validate_independent.py`) parses every `input`, `type`, and `enum` in `axio-v1.graphql` and fails immediately on any missing field, extra field, nullability mismatch, or enum discrepancy across all normative schemas.
+**Contract ownership and drift prevention:** The Draft 2020-12 JSON Schemas own normative wire validation (`additionalProperties: false`, required keys, explicit nullability, exact 64-character SHA-256 bounds, and IEEE-754 safe integer bounds), while `contracts/v1/axio-v1.graphql` owns the human-oriented structural summary. Because GraphQL SDL cannot alone distinguish optional-absent, optional-nullable, and required-nullable wire fields, automated field-level drift detection in both Rust (`tests/d1_contract_conformance.rs`) and the standalone Python 3 validator (`contracts/v1/validate_independent.py`) pairs SDL parsing of every `input`, `type`, and `enum` with an explicit tested wire-presence and nullability contract map, failing immediately on any missing field, extra field, required-vs-optional presence drift, nullability drift, or enum discrepancy (`ObligationState`, `AdverseObligationState`, `CollectionState`) across all mapped normative schemas.
 
 Independent implementers can validate all v1 documents using standard JSON Schema 2020-12 tooling without installing Rust or Wesley.
 
@@ -83,7 +83,7 @@ Canonical identity binds every normative component necessary to interpret a rece
 
 ### Decision 5: Subject, evidence, and predicate semantics — exact merge subject, bounded obligation registry, 4-valued states
 
-Axio evaluates an exact opaque merge subject (`id`, `repository`, `pull_request`, `target`, `base`, `head`, `integration`) against explicit observations bound to that exact subject, attempt, tick, producer, and collection completeness. Each required obligation evaluates to one of four closed states: `met`, `failed`, `unknown`, or `na`. To resolve the closed-enum extensibility friction identified as M0.2 counter-evidence (`experiments/m0/REPORT.md` §6), v1 introduces a bounded, data-driven `obligation_specs` map on `Policy` mapping obligation IDs to explicit `{positive_outcomes, adverse_outcomes}` string sets—allowing new repository obligations without recompiling `axio-core` and without introducing a Turing-complete or ad hoc expression language. Contradictory observations, untrusted producers, stale ticks outside `[window_start_tick, window_end_tick]`, subject mismatches, and incomplete collections never silently produce `met`.
+Axio evaluates an exact opaque merge subject (`id`, `repository`, `pull_request`, `target`, `base`, `head`, `integration`) against explicit observations bound to that exact subject, attempt, tick, producer, and collection completeness. Each required obligation evaluates to one of four closed states: `met`, `failed`, `unknown`, or `na`. To resolve the closed-enum extensibility friction identified as M0.2 counter-evidence (`experiments/m0/REPORT.md` §6), v1 publishes a normative language-independent built-in obligation registry ([contracts/v1/obligation-registry.json](../../contracts/v1/obligation-registry.json)) bound to `evaluator_semantics` (`axio.merge.eval/1` and `axio.release.eval/1`) alongside a bounded, data-driven `obligation_specs` map on `Policy` mapping obligation IDs to explicit `{positive_outcomes, adverse_outcomes}` string sets—allowing new repository obligations without recompiling `axio-core` and without introducing a Turing-complete or ad hoc expression language. Contradictory observations, untrusted producers, stale ticks outside `[window_start_tick, window_end_tick]`, subject mismatches, and incomplete collections never silently produce `met`.
 
 Evaluation errors (`result_kind: "evaluation_error"`) remain strictly distinct from valid negative receipts (`result_kind: "receipt"`, `effective_eligibility: false`).
 
@@ -126,7 +126,7 @@ Machine consumers parse the structured JSON contract and exit code together with
 
 ### Decision 9: Exception model — preserved adverse outcome, nonwaivable integrity refusal, and pilot disablement
 
-An authorized `ExceptionGrant` (issued by a member of `context.trusted_grant_issuers`, matching exact `policy`, `subject`, and `obligation`, and valid for `first_tick <= evaluation_tick <= last_tick`) may adjust `effective_eligibility` to `true` only when `policy.exception_allowed` is `true` and the target obligation is not listed in `policy.nonwaivable`. When an exception applies, the receipt MUST preserve `ordinary_eligibility: false`, preserve the obligation's original adverse state (`failed` or `unknown`) inside `obligations`, and record the full `AppliedException` (`grant_issuer`, `obligation`, `original_state`, `reason`, `remediation`, `validity_interval`). Grants targeting a `nonwaivable` obligation, an unauthorized issuer, a mismatched subject/policy, or an expired tick interval are refused without altering eligibility.
+An authorized `ExceptionGrant` (issued by a member of `context.trusted_grant_issuers`, matching exact `policy`, `subject`, and `obligation`, and valid for `first_tick <= evaluation_tick <= last_tick`) may adjust `effective_eligibility` to `true` only when `policy.exception_allowed` is `true` and the target obligation is not listed in `policy.nonwaivable`. When an exception applies, the receipt MUST preserve `ordinary_eligibility: false`, preserve the obligation's original adverse state (`failed` or `unknown`) inside `obligations`, and record the full `AppliedException` (`grant_issuer`, `obligation`, `original_state` restricted to `AdverseObligationState` (`failed` or `unknown`) and matching the preserved obligation state, `reason`, `remediation`, `validity_interval`). Grants targeting a `nonwaivable` obligation, an unauthorized issuer, a mismatched subject/policy, or an expired tick interval are refused without altering eligibility.
 
 **Initial live pilot policy:** Operational exception issuance and consumption are **disabled during the initial live pilot** (`flyingrobots/taskalisk` shadow pilot: pilot policies keep `exception_allowed: false` and `trusted_grant_issuers: []`, while core exception semantics and conformance tests remain verified offline). Before operational exceptions may be enabled for any enforcement profile, all of the following pre-enforcement prerequisites MUST be designed, implemented, and verified:
 
@@ -138,21 +138,25 @@ An authorized `ExceptionGrant` (issued by a member of `context.trusted_grant_iss
 
 Exceptions remain auditable overrides on top of unmodified factual outcomes rather than silent erasures of failed obligations.
 
-### Decision 10: Provider profile — GitHub merge profile assumptions (demonstration in M2b)
+### Decision 10: Provider profile — GitHub merge profile assumptions and offline M2b conformance
 
-The v1 contract models provider-agnostic exact-subject observations while documenting GitHub merge-profile assumptions for M1 collection and M2b adversarial hardening. As demonstrated by the unscored `docs/m0/provider.json` refusal boundary in `experiments/m0/REPORT.md` §5, Axio's eligibility receipt (`effective_eligibility: true`), independent merge authorization, and GitHub forge execution (`merged: false` on `prior-head-change-request`) are three separate facts. Collection completeness (`collection` state), pagination exhaustion, check-run/review supersession across force-pushes, and branch-protection race windows remain explicit adapter responsibilities that are assumed in M1 and adversarially verified in M2b before any enforcement profile can be proposed.
+The v1 contract models provider-agnostic exact-subject observations while documenting GitHub merge-profile assumptions ([docs/profiles/github-merge-v1.md](../profiles/github-merge-v1.md)). As demonstrated by the unscored `docs/m0/provider.json` refusal boundary in `experiments/m0/REPORT.md` §5, Axio's eligibility receipt (`effective_eligibility: true`), independent merge authorization, and GitHub forge execution (`merged: false` on `prior-head-change-request`) are three separate facts. Collection completeness (`collection` state), pagination exhaustion, check-run/review supersession across force-pushes, and branch-protection race windows remain explicit adapter responsibilities that are verified offline in the M2b adversarial conformance suite (`tests/m2b_provider_conformance.rs`); live enforcement still requires retained live shadow evidence and a separate owner promotion ADR.
 
 No production GitHub enforcement or required-check replacement is authorized by this ADR.
 
-### Decision 11: Pilot repository — `flyingrobots/taskalisk` recommended with existing protections preserved
+### Decision 11: Pilot repository — `flyingrobots/taskalisk` selected with existing protections preserved
 
-`flyingrobots/taskalisk` is recommended as the M1/M2a shadow-pilot repository, subject to owner confirmation. Consistent with [Axio-x-Taskalisk ADR](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) and [ROADMAP.md](../../ROADMAP.md), the pilot runs strictly in shadow mode with all existing branch protections and legacy admission gates preserved unchanged; Taskalisk consumes Axio outputs through replaceable adapters where `authorizes_merge` remains `false` under Axio receipts.
+`flyingrobots/taskalisk` is **selected** as the shadow-pilot repository (settled decision). Consistent with [Axio-x-Taskalisk ADR](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) and [ROADMAP.md](../../ROADMAP.md), the pilot runs strictly in shadow mode with all existing branch protections and legacy admission gates preserved unchanged; Taskalisk consumes Axio outputs through replaceable adapters where `authorizes_merge` remains `false` under Axio receipts.
 
 Real pilot evidence from `flyingrobots/taskalisk` will inform any future promotion ADR without risking live merge safety.
 
 ## 3. Unresolved items and caveats
 
-Three M0.2 caveats remain open for M1/M2b tracking rather than hidden behind this ADR: cross-architecture (`x86_64` vs. `arm64`) byte parity has not yet been measured on dual hardware (`experiments/m0/REPORT.md` Table 3.1), exception grant issuance/signing authority workflows remain open for M1/M2b, and OS-level `rlimit` enforcement remains an operational deployment concern outside the pure Rust core.
+Three caveats remain explicitly tracked rather than hidden behind this ADR:
+
+1. **Cross-architecture parity and M3 release rehearsal (`#44`):** Offline Docker `linux/arm64` and `linux/amd64` canonical receipt digest parity (`3/3` merge and release inputs byte-identical under `--network=none`) is retained in `experiments/cross-arch/results.json`, and `.github/workflows/cross-arch-conformance.yml` exercises native GitHub Actions `ubuntu-latest` (`x86_64`) and `macos-latest` (`arm64`) parity plus real-binary M3 release rehearsal (`scripts/release-rehearsal.sh`). The emulation vs. native-hardware distinction is preserved explicitly: the local retained `experiments/cross-arch/results.json` run used Docker emulation for `linux/amd64` on an `arm64` host, whereas native dual-hardware verification runs on GitHub Actions `ubuntu-latest` (`x86_64`) and `macos-latest` (`arm64`).
+2. **Exception grant issuance and signing authority:** Operational exception issuance, cryptographic grant signing, and revocation workflows remain open pre-enforcement prerequisites before exceptions may be enabled on any enforcement profile.
+3. **OS-level `rlimit` enforcement:** Process memory and CPU limits remain an operational deployment concern outside the pure Rust core.
 
 Recording these open items explicitly preserves the evidence discipline required by [ROADMAP.md](../../ROADMAP.md).
 

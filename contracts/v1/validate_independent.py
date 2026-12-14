@@ -28,6 +28,17 @@ SCHEMA_FILENAMES = (
 )
 VECTORS_FILENAME = "golden-vectors.json"
 GRAPHQL_SDL_FILENAME = "axio-v1.graphql"
+OBLIGATION_REGISTRY_FILENAME = "obligation-registry.json"
+SHA256_RE = re.compile(r"\A[0-9a-f]{64}\Z")
+
+
+def _is_valid_sha256(val: object) -> bool:
+    return (
+        isinstance(val, str)
+        and len(val) == 64
+        and "\n" not in val
+        and SHA256_RE.fullmatch(val) is not None
+    )
 
 
 class ContractValidationError(ValueError):
@@ -259,9 +270,16 @@ def _validate_against_schema(
         min_len = schema.get("minLength")
         if isinstance(min_len, int) and len(value) < min_len:
             raise ContractValidationError(f"{pointer}: string length {len(value)} < minLength {min_len}")
+        max_len = schema.get("maxLength")
+        if isinstance(max_len, int) and len(value) > max_len:
+            raise ContractValidationError(f"{pointer}: string length {len(value)} > maxLength {max_len}")
         pattern = schema.get("pattern")
-        if isinstance(pattern, str) and re.search(pattern, value) is None:
-            raise ContractValidationError(f"{pointer}: string {value!r} does not match pattern {pattern!r}")
+        if isinstance(pattern, str):
+            # In Python `re`, `$` matches before a trailing `\n`, whereas ECMA-262 / JSON Schema
+            # `$` matches only at end-of-string. Replace unescaped trailing `$` with `\Z`.
+            py_pattern = re.sub(r"(?<!\\)\$", r"\\Z", pattern)
+            if re.search(py_pattern, value) is None:
+                raise ContractValidationError(f"{pointer}: string {value!r} does not match pattern {pattern!r}")
 
     if isinstance(value, list):
         min_items = schema.get("minItems")
@@ -356,8 +374,8 @@ def _validate_golden_vectors(
             raise ContractValidationError(f"vector {vector_id!r} missing document")
         if not isinstance(expected_canonical, str):
             raise ContractValidationError(f"vector {vector_id!r} missing string canonical_json")
-        if not isinstance(expected_sha256, str) or len(expected_sha256) != 64:
-            raise ContractValidationError(f"vector {vector_id!r} missing 64-hex sha256")
+        if not _is_valid_sha256(expected_sha256):
+            raise ContractValidationError(f"vector {vector_id!r} missing valid 64-hex sha256")
 
         actual_canonical = canonicalize_jcs(entry["document"])
         if actual_canonical != expected_canonical:
@@ -382,7 +400,273 @@ def _validate_golden_vectors(
             schema_doc = schemas[schema_file]
             _validate_against_schema(entry["document"], schema_doc, schema_doc, f"{vector_id}")
 
+    _reconstruct_and_verify_receipt_vectors(contracts_dir, vectors)
+    _validate_negative_conformance_cases(schemas, vectors)
     return len(vectors)
+
+
+def _utf16_key(text: str) -> bytes:
+    return text.encode("utf-16-be")
+
+
+def _obs_sort_key(obs: dict[str, object]) -> tuple[object, ...]:
+    occ = obs.get("occurrence_tick")
+    occ_rank = (0, 0) if "occurrence_tick" not in obs else ((1, 0) if occ is None else (2, int(occ)))  # type: ignore[arg-type]
+    return (
+        _utf16_key(str(obs["identity"])),
+        _utf16_key(str(obs["obligation"])),
+        _utf16_key(str(obs["producer"])),
+        int(obs["attempt"]),  # type: ignore[arg-type]
+        int(obs["tick"]),  # type: ignore[arg-type]
+        _utf16_key(str(obs["head"])),
+        _utf16_key(str(obs["integration"])),
+        _utf16_key(str(obs["collection"])),
+        _utf16_key(str(obs["outcome"])),
+        _utf16_key(str(obs["repository"])),
+        int(obs["pull_request"]),  # type: ignore[arg-type]
+        _utf16_key(str(obs["target"])),
+        _utf16_key(str(obs["base"])),
+        occ_rank,
+    )
+
+
+def _evaluate_merge_input_independent(
+    merge_input: dict[str, object],
+    builtin_merge_specs: dict[str, dict[str, list[str]]],
+) -> dict[str, object]:
+    """Independent Python 3 stdlib v1 merge evaluator for golden receipt reconstruction."""
+    subject = merge_input["subject"]
+    context = merge_input["context"]
+    policy = merge_input["policy"]
+    observations = merge_input["observations"]
+    grant = merge_input["grant"]
+    assert isinstance(subject, dict) and isinstance(context, dict) and isinstance(policy, dict)
+    assert isinstance(observations, list)
+
+    specs: dict[str, dict[str, list[str]]] = {k: v for k, v in builtin_merge_specs.items()}
+    declared_specs = policy.get("obligation_specs")
+    if isinstance(declared_specs, dict):
+        for k, v in declared_specs.items():
+            specs[str(k)] = v  # type: ignore[assignment]
+
+    required_set: set[str] = set(policy["required"])  # type: ignore[arg-type]
+    deps = policy["dependencies"]
+    assert isinstance(deps, dict)
+    worklist = list(required_set)
+    while worklist:
+        cur = worklist.pop()
+        for prereq in deps.get(cur, []):
+            if prereq not in required_set:
+                required_set.add(prereq)
+                worklist.append(prereq)
+    ordered_required = sorted(required_set, key=_utf16_key)
+
+    policy_digest = hashlib.sha256(canonicalize_jcs(policy).encode("utf-8")).hexdigest()
+    sorted_obs = sorted(observations, key=_obs_sort_key)
+    evidence_manifest_digest = hashlib.sha256(
+        canonicalize_jcs({"observations": sorted_obs}).encode("utf-8")
+    ).hexdigest()
+
+    trusted_producers = context["trusted_producers"]
+    assert isinstance(trusted_producers, dict)
+    win_start = int(context["window_start_tick"])  # type: ignore[arg-type]
+    win_end = int(context["window_end_tick"])  # type: ignore[arg-type]
+
+    outcomes: list[dict[str, object]] = []
+    for ob_id in ordered_required:
+        spec = specs[ob_id]
+        pos_set = set(spec["positive_outcomes"])
+        adv_set = set(spec["adverse_outcomes"])
+        allowed_producers = set(trusted_producers.get(ob_id, []))
+        applicable = [
+            obs
+            for obs in observations
+            if isinstance(obs, dict)
+            and obs["obligation"] == ob_id
+            and obs["repository"] == subject["repository"]
+            and obs["pull_request"] == subject["pull_request"]
+            and obs["target"] == subject["target"]
+            and obs["base"] == subject["base"]
+            and obs["head"] == subject["head"]
+            and obs["integration"] == subject["integration"]
+            and obs["producer"] in allowed_producers
+            and win_start <= int(obs["tick"]) <= win_end  # type: ignore[arg-type]
+            and obs["collection"] == "complete"
+        ]
+        if not applicable:
+            outcomes.append(
+                {"id": ob_id, "state": "unknown", "reason": "evidence.missing", "evidence": []}
+            )
+            continue
+        max_attempt = max(int(obs["attempt"]) for obs in applicable)  # type: ignore[arg-type]
+        ev_ids: set[str] = set()
+        has_pos = has_adv = has_unrec = False
+        for obs in applicable:
+            if int(obs["attempt"]) == max_attempt:  # type: ignore[arg-type]
+                out_str = str(obs["outcome"])
+                if out_str in pos_set:
+                    ev_ids.add(str(obs["identity"]))
+                    has_pos = True
+                elif out_str in adv_set:
+                    ev_ids.add(str(obs["identity"]))
+                    has_adv = True
+                else:
+                    has_unrec = True
+        if has_pos and has_adv:
+            state, reason = "unknown", "evidence.contradiction"
+        elif has_pos and not has_adv and not has_unrec:
+            state, reason = "met", "evidence.satisfied"
+        elif has_adv and not has_pos and not has_unrec:
+            state, reason = "failed", "evidence.adverse"
+        else:
+            ev_ids.clear()
+            state, reason = "unknown", "evidence.missing"
+        outcomes.append(
+            {
+                "id": ob_id,
+                "state": state,
+                "reason": reason,
+                "evidence": sorted(ev_ids, key=_utf16_key),
+            }
+        )
+
+    ordinary = bool(outcomes) and all(o["state"] in ("met", "na") for o in outcomes)
+    applied_exc: dict[str, object] | None = None
+    if policy["exception_allowed"] is True and isinstance(grant, dict):
+        nonwaivable = set(policy["nonwaivable"])  # type: ignore[arg-type]
+        trusted_issuers = set(context["trusted_grant_issuers"])  # type: ignore[arg-type]
+        eval_tick = int(context["evaluation_tick"])  # type: ignore[arg-type]
+        if (
+            grant["obligation"] not in nonwaivable
+            and grant["issuer"] in trusted_issuers
+            and grant["policy"] == policy["id"]
+            and grant["subject"] == subject["id"]
+            and int(grant["first_tick"]) <= eval_tick <= int(grant["last_tick"])  # type: ignore[arg-type]
+        ):
+            target = next((o for o in outcomes if o["id"] == grant["obligation"]), None)
+            if target is not None and target["state"] in ("failed", "unknown"):
+                applied_exc = {
+                    "grant_issuer": grant["issuer"],
+                    "obligation": grant["obligation"],
+                    "original_state": target["state"],
+                    "reason": grant["reason"],
+                    "remediation": grant["remediation"],
+                    "validity_interval": {
+                        "first_tick": grant["first_tick"],
+                        "last_tick": grant["last_tick"],
+                    },
+                }
+
+    effective = ordinary or (
+        applied_exc is not None
+        and all(
+            o["state"] in ("met", "na") or o["id"] == applied_exc["obligation"]
+            for o in outcomes
+        )
+    )
+
+    return {
+        "schema": "axio.merge.receipt/1",
+        "profile": "merge/1",
+        "evaluator_semantics": "axio.merge.eval/1",
+        "result_kind": "receipt",
+        "subject_id": subject["id"],
+        "policy_id": policy["id"],
+        "policy_digest": policy_digest,
+        "evidence_manifest_digest": evidence_manifest_digest,
+        "ordinary_eligibility": ordinary,
+        "effective_eligibility": effective,
+        "obligations": outcomes,
+        "exception": applied_exc,
+    }
+
+
+def _reconstruct_and_verify_receipt_vectors(
+    contracts_dir: Path,
+    vectors: list[object],
+) -> None:
+    reg_path = contracts_dir / OBLIGATION_REGISTRY_FILENAME
+    if not reg_path.is_file():
+        raise ContractValidationError(f"missing required registry file: {OBLIGATION_REGISTRY_FILENAME}")
+    reg = _load_strict_json(reg_path)
+    if not isinstance(reg, dict) or reg.get("schema") != "axio.obligation_registry/1":
+        raise ContractValidationError(f"{OBLIGATION_REGISTRY_FILENAME} has invalid schema")
+    merge_builtins = reg["evaluator_semantics"]["axio.merge.eval/1"]["builtin_obligations"]  # type: ignore[index]
+
+    by_id = {v["id"]: v for v in vectors if isinstance(v, dict) and isinstance(v.get("id"), str)}
+    receipt_triples = (
+        ("merge-input-valid", "evidence-manifest", "positive-merge-receipt"),
+        ("merge-input-negative", "evidence-manifest-negative", "negative-merge-receipt"),
+        ("merge-input-exception", "evidence-manifest-exception", "exception-adjusted-receipt"),
+    )
+    for input_id, manifest_id, receipt_id in receipt_triples:
+        for req_id in (input_id, manifest_id, receipt_id):
+            if req_id not in by_id:
+                raise ContractValidationError(f"missing required golden vector for reconstruction: {req_id!r}")
+        reconstructed = _evaluate_merge_input_independent(by_id[input_id]["document"], merge_builtins)  # type: ignore[arg-type]
+        if reconstructed["evidence_manifest_digest"] != by_id[manifest_id]["sha256"]:
+            raise ContractValidationError(
+                f"{receipt_id} evidence_manifest_digest mismatch against {manifest_id}"
+            )
+        reconstructed_jcs = canonicalize_jcs(reconstructed)
+        if reconstructed_jcs != by_id[receipt_id]["canonical_json"]:
+            raise ContractValidationError(
+                f"{receipt_id} independent reconstruction canonical bytes mismatch:\n"
+                f"  expected: {by_id[receipt_id]['canonical_json']}\n"
+                f"  actual:   {reconstructed_jcs}"
+            )
+        reconstructed_sha = hashlib.sha256(reconstructed_jcs.encode("utf-8")).hexdigest()
+        if reconstructed_sha != by_id[receipt_id]["sha256"]:
+            raise ContractValidationError(
+                f"{receipt_id} independent reconstruction sha256 mismatch"
+            )
+
+
+def _validate_negative_conformance_cases(
+    schemas: dict[str, dict[str, object]],
+    vectors: list[object],
+) -> None:
+    by_id = {v["id"]: v for v in vectors if isinstance(v, dict) and isinstance(v.get("id"), str)}
+    receipt_schema = schemas["receipt.schema.json"]
+    in_toto_schema = schemas["in-toto-decision.schema.json"]
+
+    # Negative case 1: AppliedException.original_state must reject "met" and "na"
+    base_exc = json.loads(json.dumps(by_id["exception-adjusted-receipt"]["document"]))
+    for bad_state in ("met", "na"):
+        mut = json.loads(json.dumps(base_exc))
+        mut["exception"]["original_state"] = bad_state
+        try:
+            _validate_against_schema(mut, receipt_schema, receipt_schema, "neg-orig-state")
+        except ContractValidationError:
+            pass
+        else:
+            raise ContractValidationError(
+                f"receipt.schema.json failed to reject AppliedException.original_state={bad_state!r}"
+            )
+
+        mut_it = json.loads(json.dumps(by_id["in-toto-merge-decision"]["document"]))
+        mut_it["predicate"]["decision"]["receipt"] = mut
+        try:
+            _validate_against_schema(mut_it, in_toto_schema, in_toto_schema, "neg-in-toto-orig-state")
+        except ContractValidationError:
+            pass
+        else:
+            raise ContractValidationError(
+                f"in-toto-decision.schema.json failed to reject AppliedException.original_state={bad_state!r}"
+            )
+
+    # Negative case 2: SHA-256 digest with trailing newline must be rejected
+    trailing_nl = ("a" * 64) + "\n"
+    mut_nl = json.loads(json.dumps(by_id["positive-merge-receipt"]["document"]))
+    mut_nl["policy_digest"] = trailing_nl
+    try:
+        _validate_against_schema(mut_nl, receipt_schema, receipt_schema, "neg-trailing-nl")
+    except ContractValidationError:
+        pass
+    else:
+        raise ContractValidationError(
+            "receipt.schema.json failed to reject 64-hex sha256 digest with trailing newline"
+        )
 
 
 def _parse_graphql_sdl(
@@ -531,6 +815,18 @@ def _validate_sdl_schema_drift(
             f"SDL object type drift: missing={missing}, unmapped_extra={extra}"
         )
 
+    # Explicit wire-presence and nullability contract for every non-`!` GraphQL SDL field.
+    # GraphQL SDL cannot distinguish optional-absent vs optional-nullable vs required-nullable,
+    # so this contract map enforces exact (is_required, allows_null) parity across all mapped schemas.
+    sdl_optional_field_contract: dict[tuple[str, str], tuple[bool, bool]] = {
+        ("Observation", "occurrence_tick"): (False, True),   # optional_nullable
+        ("MergeInput", "grant"): (True, True),               # required_nullable
+        ("MergeReceipt", "exception"): (True, True),         # required_nullable
+        ("EvaluationError", "subject_id"): (True, True),     # required_nullable
+        ("EvaluationError", "policy_id"): (True, True),      # required_nullable
+        ("Policy", "obligation_specs"): (False, False),      # optional_non_null
+    }
+
     for type_name, targets in type_mappings.items():
         sdl_fields = object_types[type_name]
         for label, schema_node in targets:
@@ -553,16 +849,51 @@ def _validate_sdl_schema_drift(
             for field_name, is_non_null in sdl_fields.items():
                 allows_null = _schema_property_allows_null(props[field_name])
                 is_required = field_name in required_set
-                if is_non_null and (not is_required or allows_null):
-                    raise ContractValidationError(
-                        f"SDL<->JSON Schema nullability drift on {type_name}.{field_name} ({label}): "
-                        f"SDL is non-null (!) but schema has required={is_required}, allows_null={allows_null}"
-                    )
-                if not is_non_null and (is_required and not allows_null):
-                    raise ContractValidationError(
-                        f"SDL<->JSON Schema nullability drift on {type_name}.{field_name} ({label}): "
-                        f"SDL is nullable/optional but schema requires non-null"
-                    )
+                field_key = (type_name, field_name)
+                if is_non_null:
+                    if field_key in sdl_optional_field_contract:
+                        raise ContractValidationError(
+                            f"SDL<->JSON Schema contract drift on {type_name}.{field_name} ({label}): "
+                            f"non-null (!) field must not appear in optional-field contract map"
+                        )
+                    if not is_required or allows_null:
+                        raise ContractValidationError(
+                            f"SDL<->JSON Schema nullability drift on {type_name}.{field_name} ({label}): "
+                            f"SDL is non-null (!) but schema has required={is_required}, allows_null={allows_null}"
+                        )
+                else:
+                    if field_key not in sdl_optional_field_contract:
+                        raise ContractValidationError(
+                            f"SDL<->JSON Schema optionality contract missing for {type_name}.{field_name} ({label})"
+                        )
+                    expected_required, expected_allows_null = sdl_optional_field_contract[field_key]
+                    if (is_required, allows_null) != (expected_required, expected_allows_null):
+                        raise ContractValidationError(
+                            f"SDL<->JSON Schema presence/nullability drift on {type_name}.{field_name} ({label}): "
+                            f"expected required={expected_required}, allows_null={expected_allows_null}; "
+                            f"got required={is_required}, allows_null={allows_null}"
+                        )
+
+    # Also enforce exact presence/nullability on non-SDL optional/nullable wire fields
+    release_pub = schemas["release-publication.schema.json"]
+    extra_wire_contracts: list[tuple[str, dict[str, object], str, bool, bool]] = [
+        ("release-input.schema.json", release_input, "grant", True, True),
+        ("release-receipt.schema.json", release_receipt, "exception", True, True),
+        ("release-input.schema.json/$defs/release_observation", _def(release_input, "release_observation"), "attestation_uri", False, False),
+        ("release-input.schema.json/$defs/release_observation", _def(release_input, "release_observation"), "predicate_type", False, False),
+        ("release-publication.schema.json", release_pub, "detail", False, False),
+    ]
+    for label, schema_node, field_name, exp_req, exp_null in extra_wire_contracts:
+        props = schema_node.get("properties")
+        req_set = set(schema_node.get("required") or [])  # type: ignore[arg-type]
+        if not isinstance(props, dict) or field_name not in props:
+            raise ContractValidationError(f"{label}: missing expected property {field_name!r}")
+        got = (field_name in req_set, _schema_property_allows_null(props[field_name]))
+        if got != (exp_req, exp_null):
+            raise ContractValidationError(
+                f"Wire presence/nullability drift on {label}.{field_name}: "
+                f"expected required={exp_req}, allows_null={exp_null}; got required={got[0]}, allows_null={got[1]}"
+            )
 
     obs_props = _def(merge_input, "observation").get("properties")
     collection_schema = obs_props["collection"] if isinstance(obs_props, dict) else {}
@@ -571,6 +902,11 @@ def _validate_sdl_schema_drift(
             ("receipt.schema.json/$defs/obligation_state", _def(receipt, "obligation_state").get("enum")),
             ("in-toto-decision.schema.json/$defs/obligation_state", _def(in_toto, "obligation_state").get("enum")),
             ("release-receipt.schema.json/$defs/obligation_state", _def(release_receipt, "obligation_state").get("enum")),
+        ],
+        "AdverseObligationState": [
+            ("receipt.schema.json/$defs/adverse_obligation_state", _def(receipt, "adverse_obligation_state").get("enum")),
+            ("in-toto-decision.schema.json/$defs/adverse_obligation_state", _def(in_toto, "adverse_obligation_state").get("enum")),
+            ("release-receipt.schema.json/$defs/adverse_obligation_state", _def(release_receipt, "adverse_obligation_state").get("enum")),
         ],
         "CollectionState": [
             (

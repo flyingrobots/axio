@@ -5,8 +5,8 @@
 
 use axio_core::{
     BatchPolicyDiffReport, ERROR_SCHEMA, EVALUATOR_SEMANTICS, EvaluationError, EvaluationOutcome,
-    INPUT_SCHEMA, MAX_INPUT_BYTES, MERGE_PROFILE, MergeInput, MergeReceipt, Policy,
-    PolicyDiffReport, PublicationReconciliation, RECEIPT_SCHEMA, RELEASE_ERROR_SCHEMA,
+    INPUT_SCHEMA, MAX_INPUT_BYTES, MERGE_PROFILE, MergeInput, MergeReceipt, ObligationState,
+    Policy, PolicyDiffReport, PublicationReconciliation, RECEIPT_SCHEMA, RELEASE_ERROR_SCHEMA,
     RELEASE_EVALUATOR_SEMANTICS, RESULT_KIND_ERROR, RESULT_KIND_RECEIPT, ReceiptExplanation,
     ReleaseEvaluationOutcome, ReleaseReceipt, ReleaseVerificationError, ReleaseVerificationReport,
     VerificationError, VerificationReport, build_in_toto_decision_statement,
@@ -673,6 +673,26 @@ fn parse_receipt_bytes(bytes: &[u8]) -> Result<MergeReceipt, (&'static str, &'st
         || receipt.result_kind != RESULT_KIND_RECEIPT
     {
         return Err(("unsupported-schema", "receipt.unsupported_schema"));
+    }
+    if !axio_core::is_valid_sha256_hex(&receipt.policy_digest)
+        || !axio_core::is_valid_sha256_hex(&receipt.evidence_manifest_digest)
+    {
+        return Err(("invalid-input", "receipt.invalid_digest"));
+    }
+    if let Some(ref exc) = receipt.exception {
+        if !matches!(
+            exc.original_state,
+            ObligationState::Failed | ObligationState::Unknown
+        ) {
+            return Err(("invalid-input", "receipt.invalid_exception_state"));
+        }
+        let matches_preserved = receipt
+            .obligations
+            .iter()
+            .any(|ob| ob.id == exc.obligation && ob.state == exc.original_state);
+        if !matches_preserved {
+            return Err(("invalid-input", "receipt.exception_state_mismatch"));
+        }
     }
     Ok(receipt)
 }

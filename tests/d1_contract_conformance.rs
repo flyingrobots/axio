@@ -12,7 +12,8 @@
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
-    reason = "test code fails loudly"
+    clippy::too_many_lines,
+    reason = "test code fails loudly and runs multi-step conformance checks"
 )]
 
 use axio_core::{
@@ -703,13 +704,25 @@ fn d1_3_rust_sdl_field_level_drift_detector_matches_all_normative_schemas() {
     let merge_input = load_json("contracts/v1/merge-input.schema.json");
     let receipt = load_json("contracts/v1/receipt.schema.json");
     let eval_error = load_json("contracts/v1/evaluation-error.schema.json");
+    let in_toto = load_json("contracts/v1/in-toto-decision.schema.json");
+    let release_input = load_json("contracts/v1/release-input.schema.json");
+    let release_receipt = load_json("contracts/v1/release-receipt.schema.json");
 
-    // Parse GraphQL `input Name { ... }` and `type Name { ... }` blocks
-    let mut sdl_types: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let mut current: Option<String> = None;
+    // Parse GraphQL `input Name { ... }`, `type Name { ... }`, and `enum Name { ... }` blocks
+    let mut sdl_types: BTreeMap<String, BTreeMap<String, bool>> = BTreeMap::new();
+    let mut sdl_enums: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut current_obj: Option<String> = None;
+    let mut current_enum: Option<String> = None;
+    let mut in_doc = false;
     for raw_line in sdl.lines() {
         let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
+        if line.starts_with("\"\"\"") {
+            if line == "\"\"\"" || line.matches("\"\"\"").count() == 1 {
+                in_doc = !in_doc;
+            }
+            continue;
+        }
+        if in_doc || line.is_empty() || line.starts_with('#') {
             continue;
         }
         if let Some(rest) = line
@@ -719,39 +732,141 @@ fn d1_3_rust_sdl_field_level_drift_detector_matches_all_normative_schemas() {
         {
             let name = name.trim().to_owned();
             sdl_types.entry(name.clone()).or_default();
-            current = Some(name);
+            current_obj = Some(name);
+            current_enum = None;
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("enum ")
+            && let Some((name, _)) = rest.split_once('{')
+        {
+            let name = name.trim().to_owned();
+            sdl_enums.entry(name.clone()).or_default();
+            current_enum = Some(name);
+            current_obj = None;
             continue;
         }
         if line == "}" {
-            current = None;
+            current_obj = None;
+            current_enum = None;
             continue;
         }
-        if let Some(ref ty) = current
-            && let Some((field, _)) = line.split_once(':')
+        if let Some(ref ty) = current_obj
+            && let Some((field, ty_expr)) = line.split_once(':')
         {
             sdl_types
                 .get_mut(ty)
                 .unwrap()
-                .insert(field.trim().to_owned());
+                .insert(field.trim().to_owned(), ty_expr.trim().ends_with('!'));
+        } else if let Some(ref en) = current_enum {
+            sdl_enums.get_mut(en).unwrap().push(line.to_owned());
         }
     }
 
-    let mappings: [(&str, &Value); 12] = [
-        ("Subject", &merge_input["$defs"]["subject"]),
+    let schema_allows_null = |prop: &Value| -> bool {
+        if prop.get("type").and_then(Value::as_str) == Some("null") {
+            return true;
+        }
+        prop.get("oneOf")
+            .and_then(Value::as_array)
+            .is_some_and(|arr| {
+                arr.iter()
+                    .any(|b| b.get("type").and_then(Value::as_str) == Some("null"))
+            })
+    };
+
+    // Explicit wire-presence and nullability contract for non-`!` SDL fields:
+    // (type_name, field_name) -> (expected_required, expected_allows_null)
+    let optional_contract: BTreeMap<(&str, &str), (bool, bool)> = BTreeMap::from([
+        (("Observation", "occurrence_tick"), (false, true)),
+        (("MergeInput", "grant"), (true, true)),
+        (("MergeReceipt", "exception"), (true, true)),
+        (("EvaluationError", "subject_id"), (true, true)),
+        (("EvaluationError", "policy_id"), (true, true)),
+        (("Policy", "obligation_specs"), (false, false)),
+    ]);
+
+    let mappings: [(&str, Vec<(&str, &Value)>); 12] = [
+        (
+            "Subject",
+            vec![("merge-input", &merge_input["$defs"]["subject"])],
+        ),
         (
             "EvaluationContext",
-            &merge_input["$defs"]["evaluation_context"],
+            vec![
+                ("merge-input", &merge_input["$defs"]["evaluation_context"]),
+                (
+                    "release-input",
+                    &release_input["$defs"]["evaluation_context"],
+                ),
+            ],
         ),
-        ("ObligationSpec", &merge_input["$defs"]["obligation_spec"]),
-        ("Policy", &merge_input["$defs"]["policy"]),
-        ("Observation", &merge_input["$defs"]["observation"]),
-        ("ExceptionGrant", &merge_input["$defs"]["exception_grant"]),
-        ("MergeInput", &merge_input),
-        ("ObligationOutcome", &receipt["$defs"]["obligation_outcome"]),
-        ("ValidityInterval", &receipt["$defs"]["validity_interval"]),
-        ("AppliedException", &receipt["$defs"]["applied_exception"]),
-        ("MergeReceipt", &receipt),
-        ("EvaluationError", &eval_error),
+        (
+            "ObligationSpec",
+            vec![
+                ("merge-input", &merge_input["$defs"]["obligation_spec"]),
+                ("release-input", &release_input["$defs"]["obligation_spec"]),
+            ],
+        ),
+        (
+            "Policy",
+            vec![
+                ("merge-input", &merge_input["$defs"]["policy"]),
+                ("release-input", &release_input["$defs"]["policy"]),
+            ],
+        ),
+        (
+            "Observation",
+            vec![("merge-input", &merge_input["$defs"]["observation"])],
+        ),
+        (
+            "ExceptionGrant",
+            vec![
+                ("merge-input", &merge_input["$defs"]["exception_grant"]),
+                ("release-input", &release_input["$defs"]["exception_grant"]),
+            ],
+        ),
+        ("MergeInput", vec![("merge-input", &merge_input)]),
+        (
+            "ObligationOutcome",
+            vec![
+                ("receipt", &receipt["$defs"]["obligation_outcome"]),
+                ("in-toto", &in_toto["$defs"]["obligation_outcome"]),
+                (
+                    "release-receipt",
+                    &release_receipt["$defs"]["obligation_outcome"],
+                ),
+            ],
+        ),
+        (
+            "ValidityInterval",
+            vec![
+                ("receipt", &receipt["$defs"]["validity_interval"]),
+                ("in-toto", &in_toto["$defs"]["validity_interval"]),
+                (
+                    "release-receipt",
+                    &release_receipt["$defs"]["validity_interval"],
+                ),
+            ],
+        ),
+        (
+            "AppliedException",
+            vec![
+                ("receipt", &receipt["$defs"]["applied_exception"]),
+                ("in-toto", &in_toto["$defs"]["applied_exception"]),
+                (
+                    "release-receipt",
+                    &release_receipt["$defs"]["applied_exception"],
+                ),
+            ],
+        ),
+        (
+            "MergeReceipt",
+            vec![
+                ("receipt", &receipt),
+                ("in-toto", &in_toto["$defs"]["merge_receipt"]),
+            ],
+        ),
+        ("EvaluationError", vec![("evaluation-error", &eval_error)]),
     ];
 
     assert_eq!(
@@ -760,18 +875,87 @@ fn d1_3_rust_sdl_field_level_drift_detector_matches_all_normative_schemas() {
         "every GraphQL input/type in axio-v1.graphql must be mapped to a JSON Schema"
     );
 
-    for (ty, schema_node) in mappings {
+    for (ty, targets) in mappings {
         let sdl_fields = sdl_types.get(ty).expect("mapped SDL type");
-        let schema_fields: BTreeSet<String> = schema_node["properties"]
-            .as_object()
-            .expect("schema properties object")
-            .keys()
-            .cloned()
-            .collect();
-        assert_eq!(
-            sdl_fields, &schema_fields,
-            "SDL type {ty} fields drifted from JSON Schema properties"
-        );
+        let sdl_names: BTreeSet<String> = sdl_fields.keys().cloned().collect();
+        for (label, schema_node) in targets {
+            let props = schema_node["properties"]
+                .as_object()
+                .expect("schema properties object");
+            let schema_names: BTreeSet<String> = props.keys().cloned().collect();
+            assert_eq!(
+                sdl_names, schema_names,
+                "SDL type {ty} ({label}) fields drifted from JSON Schema properties"
+            );
+            let req_set: BTreeSet<&str> = schema_node
+                .get("required")
+                .and_then(Value::as_array)
+                .map_or_default(|arr| arr.iter().filter_map(Value::as_str).collect());
+            for (field, &is_non_null) in sdl_fields {
+                let is_req = req_set.contains(field.as_str());
+                let allows_null = schema_allows_null(&props[field]);
+                if is_non_null {
+                    assert!(
+                        !optional_contract.contains_key(&(ty, field.as_str())),
+                        "non-null SDL field {ty}.{field} must not be in optional_contract"
+                    );
+                    assert!(
+                        is_req && !allows_null,
+                        "SDL non-null field {ty}.{field} ({label}) drifted: required={is_req}, allows_null={allows_null}"
+                    );
+                } else {
+                    let &(exp_req, exp_null) = optional_contract
+                        .get(&(ty, field.as_str()))
+                        .unwrap_or_else(|| {
+                            panic!("missing optional_contract entry for {ty}.{field}")
+                        });
+                    assert_eq!(
+                        (is_req, allows_null),
+                        (exp_req, exp_null),
+                        "SDL optional/nullable field {ty}.{field} ({label}) drifted"
+                    );
+                }
+            }
+        }
+    }
+
+    // Verify all GraphQL enums match normative JSON Schema enums
+    assert_eq!(sdl_enums.len(), 3, "expected 3 SDL enums");
+    for (enum_name, targets) in [
+        (
+            "ObligationState",
+            vec![
+                &receipt["$defs"]["obligation_state"]["enum"],
+                &in_toto["$defs"]["obligation_state"]["enum"],
+                &release_receipt["$defs"]["obligation_state"]["enum"],
+            ],
+        ),
+        (
+            "AdverseObligationState",
+            vec![
+                &receipt["$defs"]["adverse_obligation_state"]["enum"],
+                &in_toto["$defs"]["adverse_obligation_state"]["enum"],
+                &release_receipt["$defs"]["adverse_obligation_state"]["enum"],
+            ],
+        ),
+        (
+            "CollectionState",
+            vec![&merge_input["$defs"]["observation"]["properties"]["collection"]["enum"]],
+        ),
+    ] {
+        let sdl_vals = sdl_enums.get(enum_name).expect("mapped SDL enum");
+        for schema_enum in targets {
+            let schema_vals: Vec<String> = schema_enum
+                .as_array()
+                .expect("schema enum array")
+                .iter()
+                .map(|v| v.as_str().expect("enum str").to_owned())
+                .collect();
+            assert_eq!(
+                sdl_vals, &schema_vals,
+                "SDL enum {enum_name} drifted from JSON Schema"
+            );
+        }
     }
 }
 
@@ -1152,57 +1336,70 @@ fn pre_ratification_1_4_normative_obligation_registry_matches_axio_core_and_docs
         .expect("release builtin_obligations");
 
     // Verify 1-to-1 match with axio-core ObligationRegistry (merge)
-    let core_merge = axio_core::ObligationRegistry::from_policy_specs(None).unwrap();
-    for expected_id in [
-        "ci",
-        "review",
-        "conversations_resolved",
-        "attestation_present",
-    ] {
-        assert!(
-            merge_builtins.contains_key(expected_id),
-            "obligation-registry.json missing merge built-in {expected_id:?}"
-        );
-        assert!(core_merge.contains(expected_id));
-        let entry = &merge_builtins[expected_id];
-        for pos in entry["positive_outcomes"].as_array().unwrap() {
-            assert_eq!(
-                core_merge.classify(expected_id, pos.as_str().unwrap()),
-                Some(axio_core::OutcomePolarity::Positive),
-                "merge built-in {expected_id} positive outcome mismatch: {pos}"
-            );
-        }
-        for adv in entry["adverse_outcomes"].as_array().unwrap() {
-            assert_eq!(
-                core_merge.classify(expected_id, adv.as_str().unwrap()),
-                Some(axio_core::OutcomePolarity::Adverse),
-                "merge built-in {expected_id} adverse outcome mismatch: {adv}"
-            );
-        }
-    }
+    let core_merge_specs = axio_core::ObligationRegistry::builtin_specs();
     assert_eq!(
         merge_builtins.len(),
-        4,
-        "merge built-in obligations must match axio-core 1-to-1"
+        core_merge_specs.len(),
+        "merge built-in obligations count must match axio-core 1-to-1"
     );
-
-    // Verify 1-to-1 match with axio-core release built-ins
-    for expected_id in [
-        "slsa_provenance",
-        "build_reproducible",
-        "security_scan",
-        "release_approval",
-    ] {
-        assert!(
-            release_builtins.contains_key(expected_id),
-            "obligation-registry.json missing release built-in {expected_id:?}"
+    for (expected_id, core_spec) in &core_merge_specs {
+        let entry = merge_builtins.get(expected_id).unwrap_or_else(|| {
+            panic!("obligation-registry.json missing merge built-in {expected_id:?}")
+        });
+        let reg_pos: Vec<String> = entry["positive_outcomes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_owned())
+            .collect();
+        let reg_adv: Vec<String> = entry["adverse_outcomes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(
+            reg_pos, core_spec.positive_outcomes,
+            "merge built-in {expected_id} positive_outcomes must match axio-core 1-to-1"
+        );
+        assert_eq!(
+            reg_adv, core_spec.adverse_outcomes,
+            "merge built-in {expected_id} adverse_outcomes must match axio-core 1-to-1"
         );
     }
+
+    // Verify 1-to-1 match with axio-core release built-ins
+    let core_release_specs = axio_core::builtin_release_obligation_specs();
     assert_eq!(
         release_builtins.len(),
-        4,
-        "release built-in obligations must match axio-core 1-to-1"
+        core_release_specs.len(),
+        "release built-in obligations count must match axio-core 1-to-1"
     );
+    for (expected_id, core_spec) in &core_release_specs {
+        let entry = release_builtins.get(expected_id).unwrap_or_else(|| {
+            panic!("obligation-registry.json missing release built-in {expected_id:?}")
+        });
+        let reg_pos: Vec<String> = entry["positive_outcomes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_owned())
+            .collect();
+        let reg_adv: Vec<String> = entry["adverse_outcomes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(
+            reg_pos, core_spec.positive_outcomes,
+            "release built-in {expected_id} positive_outcomes must match axio-core 1-to-1"
+        );
+        assert_eq!(
+            reg_adv, core_spec.adverse_outcomes,
+            "release built-in {expected_id} adverse_outcomes must match axio-core 1-to-1"
+        );
+    }
 
     // Verify normative docs reference obligation-registry.json
     let readme = fs::read_to_string(CONTRACTS_README_PATH).unwrap();

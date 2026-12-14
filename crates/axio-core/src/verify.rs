@@ -5,10 +5,11 @@
 
 use crate::{
     EVALUATOR_SEMANTICS, MERGE_PROFILE, RECEIPT_SCHEMA, RESULT_KIND_RECEIPT,
-    contract::{EvaluationOutcome, MergeReceipt, VerificationReport},
+    contract::{EvaluationOutcome, MergeReceipt, ObligationState, VerificationReport},
     eval::evaluate,
     jcs::{JcsError, encode_canonical_jcs, sha256_hex},
     parse::{InputError, parse_and_validate_input, parse_strict_json_value},
+    release::is_valid_sha256_hex,
 };
 use thiserror::Error;
 
@@ -40,6 +41,51 @@ fn validate_receipt_envelope(receipt: &MergeReceipt) -> Result<(), VerificationE
             message: "receipt domain-separation fields do not match normative v1 contract"
                 .to_owned(),
         });
+    }
+    if !is_valid_sha256_hex(&receipt.policy_digest)
+        || !is_valid_sha256_hex(&receipt.evidence_manifest_digest)
+    {
+        return Err(VerificationError::InvalidReceipt {
+            message: "receipt digest fields must be 64 lowercase hex characters".to_owned(),
+        });
+    }
+    if let Some(ref exc) = receipt.exception {
+        if !matches!(
+            exc.original_state,
+            ObligationState::Failed | ObligationState::Unknown
+        ) {
+            return Err(VerificationError::InvalidReceipt {
+                message: format!(
+                    "exception.original_state must be failed or unknown, got {}",
+                    exc.original_state.as_str()
+                ),
+            });
+        }
+        let matching = receipt
+            .obligations
+            .iter()
+            .find(|ob| ob.id == exc.obligation);
+        match matching {
+            Some(ob) if ob.state == exc.original_state => {}
+            Some(ob) => {
+                return Err(VerificationError::InvalidReceipt {
+                    message: format!(
+                        "exception.original_state ({}) does not match preserved obligation {:?} state ({})",
+                        exc.original_state.as_str(),
+                        exc.obligation,
+                        ob.state.as_str()
+                    ),
+                });
+            }
+            None => {
+                return Err(VerificationError::InvalidReceipt {
+                    message: format!(
+                        "exception targets obligation {:?} not present in receipt.obligations",
+                        exc.obligation
+                    ),
+                });
+            }
+        }
     }
     Ok(())
 }

@@ -52,10 +52,11 @@ pub use release::{
     RELEASE_RECEIPT_SCHEMA, RELEASE_RECONCILIATION_SCHEMA, ReleaseArtifact,
     ReleaseEvaluationOutcome, ReleaseInput, ReleaseObservation, ReleaseReceipt,
     ReleaseReceiptPredicate, ReleaseSubject, ReleaseVerificationError, ReleaseVerificationReport,
-    build_in_toto_release_statement, compute_artifact_manifest_digest, evaluate_release,
-    is_valid_sha256_hex, parse_and_validate_release_input, parse_observed_publication,
-    parse_publication_authorization, parse_release_receipt, reconcile_publication,
-    validate_artifact_name, verify_release_bytes, verify_release_digests,
+    build_in_toto_release_statement, builtin_release_obligation_specs,
+    compute_artifact_manifest_digest, evaluate_release, is_valid_sha256_hex,
+    parse_and_validate_release_input, parse_observed_publication, parse_publication_authorization,
+    parse_release_receipt, reconcile_publication, validate_artifact_name, verify_release_bytes,
+    verify_release_digests,
 };
 pub use verify::{VerificationError, verify_receipt};
 

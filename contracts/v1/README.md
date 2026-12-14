@@ -26,6 +26,7 @@ Every v1 wire document carries explicit domain-separation fields binding its sch
 | Release input schema (M3) | [release-input.schema.json](release-input.schema.json) | `schema: "axio.release.input/1"` |
 | Release receipt schema (M3) | [release-receipt.schema.json](release-receipt.schema.json) | `schema: "axio.release.receipt/1"`, `profile: "release/1"`, `evaluator_semantics: "axio.release.eval/1"`, `result_kind: "receipt"` |
 | Observed publication schema (M3) | [release-publication.schema.json](release-publication.schema.json) | `schema: "axio.release.publication/1"` |
+| Normative obligation registry | [obligation-registry.json](obligation-registry.json) | `schema: "axio.obligation_registry/1"` bound to `axio.merge.eval/1` and `axio.release.eval/1` |
 | RFC 8785 golden vectors | [golden-vectors.json](golden-vectors.json) | Cross-implementation canonical byte and SHA-256 digest vectors |
 | Independent validator | [validate_independent.py](validate_independent.py) | Standalone Python 3 stdlib JSON and RFC 8785 verifier |
 | Independent release verifier (M3) | [verify_release_independent.py](verify_release_independent.py) | Standalone Python 3 stdlib exact-byte release receipt / in-toto Statement v1 verifier |
@@ -45,7 +46,7 @@ Canonical digests (`policy_digest`, `evidence_manifest_digest`, and receipt `dec
 | Duplicate keys | Duplicate object keys are forbidden and MUST be rejected at parse time |
 | `obligations` array ordering | Sorted ascending by UTF-16 code-unit order of `obligation.id` |
 | `evidence` array ordering | Sorted ascending by UTF-16 code-unit order of observation `identity` |
-| Digest encoding | Lowercase hexadecimal SHA-256 (`^[0-9a-f]{64}$`) |
+| Digest encoding | Exact 64-character lowercase hexadecimal SHA-256 (`minLength: 64`, `maxLength: 64`, `\A[0-9a-f]{64}\Z`; trailing newlines and extra characters rejected) |
 | `policy_digest` preimage | `SHA-256(JCS(input.policy))` over the exact decoded `policy` object from `MergeInput` |
 | `evidence_manifest_digest` preimage | `SHA-256(JCS({"observations": input.observations_sorted}))` where `observations_sorted` contains every observation in `input.observations` (including rejected or inapplicable observations so the manifest commits to the entire supplied evidence set), sorted lexicographically by `(identity, obligation, producer, attempt, tick, head, integration, collection, outcome)` |
 
@@ -70,6 +71,18 @@ Every optional or nullable wire field across the merge and release contracts fol
 | `ObservedPublication` | `detail` | Optional, non-nullable (`non_empty_string`) | Omission preserved; explicit `null` and empty strings rejected |
 
 _Table 2.2. Complete optional-field and nullability audit across v1 merge and release contracts._
+
+### 2.2 Normative v1 default obligation registry
+
+[obligation-registry.json](obligation-registry.json) publishes the language-independent built-in obligation registry normatively bound to `evaluator_semantics`:
+
+- **`axio.merge.eval/1` built-ins:** `ci` (`success`/`pass` vs `failure`/`fail`), `review` (`approved` vs `changes_requested`), `conversations_resolved` (`resolved` vs `unresolved`), and `attestation_present` (`verified` vs `missing`/`invalid`).
+- **`axio.release.eval/1` built-ins:** `slsa_provenance` (`verified`/`passed`/`valid` vs `failed`/`invalid`/`missing`/`tampered`), `build_reproducible` (`reproducible`/`verified`/`matched` vs `mismatch`/`non_reproducible`/`failed`), `security_scan` (`clean`/`passed`/`pass`/`no_critical_findings` vs `vulnerable`/`failed`/`fail`/`critical_findings`), and `release_approval` (`approved` vs `rejected`/`changes_requested`/`revoked`).
+- **Omitted `obligation_specs`:** Uses the exact built-in map bound to `evaluator_semantics`.
+- **Override and extension precedence:** Supplied `policy.obligation_specs` entries extend the registry for new IDs and replace the built-in entry for any colliding ID (subject to `MAX_OBLIGATIONS = 64`, non-empty `positive_outcomes`, and disjoint `positive_outcomes` / `adverse_outcomes`).
+- **Unrecognized outcomes:** Applicable observations with unrecognized outcome strings are retained when computing `max_attempt` for supersession; any unrecognized outcome at `max_attempt` (without contradiction) evaluates to `state: "unknown"`, `reason: "evidence.missing"`, `evidence: []`.
+- **Unsupported obligations:** A `policy.required` obligation absent from the merged registry fails closed with an `EvaluationError` (`error_category: "unsupported-semantics"`, `reason: "policy.unsupported_obligation"`).
+- **Versioning:** Changing any built-in obligation or outcome vocabulary is a breaking semantic change requiring a major `evaluator_semantics` version increment.
 
 ## 3. Resource limits
 
