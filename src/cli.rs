@@ -158,6 +158,21 @@ fn emit_read_error(err: &ReadFileError, path: &Path, human: bool) -> ExitCode {
     }
 }
 
+fn emit_release_read_error(err: &ReadFileError, path: &Path, human: bool) -> ExitCode {
+    match err {
+        ReadFileError::TooLarge => emit_eval_error(
+            &make_release_eval_error("resource-limit-exceeded", "input.too_large"),
+            human,
+        ),
+        ReadFileError::Io(io_err) => emit_cli_error(
+            "cli.io",
+            &format!("failed to read {}: {io_err}", path.display()),
+            human,
+            EXIT_IO,
+        ),
+    }
+}
+
 fn emit_eval_error(err: &EvaluationError, human: bool) -> ExitCode {
     if human {
         eprintln!("evaluation error ({}): {}", err.error_category, err.reason);
@@ -1045,7 +1060,7 @@ fn run_evaluate_release(args: &[OsString]) -> ExitCode {
 
     let bytes = match read_bounded_file(&parsed.bundle) {
         Ok(bytes) => bytes,
-        Err(err) => return emit_read_error(&err, &parsed.bundle, parsed.human),
+        Err(err) => return emit_release_read_error(&err, &parsed.bundle, parsed.human),
     };
     let input = match parse_and_validate_release_input(&bytes) {
         Ok(input) => input,
@@ -1236,6 +1251,58 @@ fn emit_release_verification_report(report: &ReleaseVerificationReport, human: b
     }
 }
 
+fn load_confined_artifacts(
+    artifacts_dir: &Path,
+    artifacts: &[axio_core::ReleaseArtifact],
+    human: bool,
+) -> Result<BTreeMap<String, Vec<u8>>, ExitCode> {
+    let canonical_artifacts_dir = fs::canonicalize(artifacts_dir).map_err(|io_err| {
+        emit_cli_error(
+            "cli.io",
+            &format!(
+                "failed to resolve artifacts dir {}: {io_err}",
+                artifacts_dir.display()
+            ),
+            human,
+            EXIT_IO,
+        )
+    })?;
+
+    let mut artifact_files = BTreeMap::new();
+    for artifact in artifacts {
+        if let Err(err) = validate_artifact_name(&artifact.name) {
+            return Err(emit_eval_error(&input_error_to_release_eval(&err), human));
+        }
+        let path = artifacts_dir.join(&artifact.name);
+        let resolved = match fs::canonicalize(&path) {
+            Ok(resolved) => resolved,
+            Err(io_err) if io_err.kind() == ErrorKind::NotFound => continue,
+            Err(io_err) => {
+                return Err(emit_cli_error(
+                    "cli.io",
+                    &format!("failed to resolve {}: {io_err}", path.display()),
+                    human,
+                    EXIT_IO,
+                ));
+            }
+        };
+        if !resolved.starts_with(&canonical_artifacts_dir) || resolved == canonical_artifacts_dir {
+            return Err(emit_eval_error(
+                &make_release_eval_error("invalid-input", "artifact.path_escape"),
+                human,
+            ));
+        }
+        match read_bounded_file(&resolved) {
+            Ok(bytes) => {
+                artifact_files.insert(artifact.name.clone(), bytes);
+            }
+            Err(ReadFileError::Io(io_err)) if io_err.kind() == ErrorKind::NotFound => {}
+            Err(err) => return Err(emit_release_read_error(&err, &resolved, human)),
+        }
+    }
+    Ok(artifact_files)
+}
+
 fn run_verify_release(args: &[OsString]) -> ExitCode {
     let parsed = match parse_verify_release_args(args) {
         ParseFlagOutcome::Parsed(parsed) => parsed,
@@ -1265,11 +1332,11 @@ fn run_verify_release(args: &[OsString]) -> ExitCode {
 
     let bundle_bytes = match read_bounded_file(&parsed.bundle) {
         Ok(bytes) => bytes,
-        Err(err) => return emit_read_error(&err, &parsed.bundle, parsed.human),
+        Err(err) => return emit_release_read_error(&err, &parsed.bundle, parsed.human),
     };
     let receipt_bytes = match read_bounded_file(&parsed.receipt) {
         Ok(bytes) => bytes,
-        Err(err) => return emit_read_error(&err, &parsed.receipt, parsed.human),
+        Err(err) => return emit_release_read_error(&err, &parsed.receipt, parsed.human),
     };
 
     let parsed_receipt = match parse_release_receipt(&receipt_bytes) {
@@ -1277,22 +1344,14 @@ fn run_verify_release(args: &[OsString]) -> ExitCode {
         Err(err) => return emit_eval_error(&input_error_to_release_eval(&err), parsed.human),
     };
 
-    let mut artifact_files = BTreeMap::new();
-    for artifact in &parsed_receipt.artifacts {
-        if let Err(err) = validate_artifact_name(&artifact.name) {
-            return emit_eval_error(&input_error_to_release_eval(&err), parsed.human);
-        }
-        let path = parsed.artifacts_dir.join(&artifact.name);
-        match read_bounded_file(&path) {
-            Ok(bytes) => {
-                artifact_files.insert(artifact.name.clone(), bytes);
-            }
-            Err(ReadFileError::Io(io_err)) if io_err.kind() == ErrorKind::NotFound => {
-                // Missing declared artifact is reported by verify_release_bytes as artifact.missing (exit 1).
-            }
-            Err(err) => return emit_read_error(&err, &path, parsed.human),
-        }
-    }
+    let artifact_files = match load_confined_artifacts(
+        &parsed.artifacts_dir,
+        &parsed_receipt.artifacts,
+        parsed.human,
+    ) {
+        Ok(files) => files,
+        Err(code) => return code,
+    };
 
     match verify_release_bytes(&bundle_bytes, &receipt_bytes, &artifact_files) {
         Ok(report) => emit_release_verification_report(&report, parsed.human),
@@ -1436,7 +1495,7 @@ fn run_reconcile_release(args: &[OsString]) -> ExitCode {
 
     let receipt_bytes = match read_bounded_file(&parsed.receipt) {
         Ok(bytes) => bytes,
-        Err(err) => return emit_read_error(&err, &parsed.receipt, parsed.human),
+        Err(err) => return emit_release_read_error(&err, &parsed.receipt, parsed.human),
     };
     let receipt = match parse_release_receipt(&receipt_bytes) {
         Ok(receipt) => receipt,
@@ -1446,7 +1505,7 @@ fn run_reconcile_release(args: &[OsString]) -> ExitCode {
     let authorization = if let Some(auth_path) = &parsed.authorization {
         let bytes = match read_bounded_file(auth_path) {
             Ok(bytes) => bytes,
-            Err(err) => return emit_read_error(&err, auth_path, parsed.human),
+            Err(err) => return emit_release_read_error(&err, auth_path, parsed.human),
         };
         match parse_publication_authorization(&bytes) {
             Ok(auth) => Some(auth),
@@ -1459,7 +1518,7 @@ fn run_reconcile_release(args: &[OsString]) -> ExitCode {
     let observed = if let Some(pub_path) = &parsed.publication {
         let bytes = match read_bounded_file(pub_path) {
             Ok(bytes) => bytes,
-            Err(err) => return emit_read_error(&err, pub_path, parsed.human),
+            Err(err) => return emit_release_read_error(&err, pub_path, parsed.human),
         };
         match parse_observed_publication(&bytes) {
             Ok(pub_rec) => Some(pub_rec),

@@ -753,12 +753,34 @@ pub fn parse_release_receipt(bytes: &[u8]) -> Result<ReleaseReceipt, InputError>
         });
     }
     validate_artifacts_list(&receipt.artifacts, false)?;
+    if receipt.subject_id.trim().is_empty()
+        || receipt.version.trim().is_empty()
+        || receipt.target_registry.trim().is_empty()
+        || receipt.source_commit.trim().is_empty()
+        || receipt.policy_id.trim().is_empty()
+    {
+        return Err(InputError::Validation {
+            message: "release receipt required string fields must not be empty".to_owned(),
+        });
+    }
     if !is_valid_sha256_hex(&receipt.artifact_manifest_digest)
         || !is_valid_sha256_hex(&receipt.policy_digest)
         || !is_valid_sha256_hex(&receipt.evidence_manifest_digest)
     {
         return Err(InputError::Validation {
             message: "release receipt digest fields must be 64 lowercase hex characters".to_owned(),
+        });
+    }
+    let expected_manifest_digest =
+        compute_artifact_manifest_digest(&receipt.artifacts).map_err(|err| {
+            InputError::Validation {
+                message: format!("failed to compute artifact manifest digest: {err}"),
+            }
+        })?;
+    if receipt.artifact_manifest_digest != expected_manifest_digest {
+        return Err(InputError::Validation {
+            message: "release receipt artifact_manifest_digest does not match declared artifacts"
+                .to_owned(),
         });
     }
     Ok(receipt)

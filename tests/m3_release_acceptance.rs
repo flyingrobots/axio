@@ -696,3 +696,114 @@ fn m3_core_input_validation_and_verify_release_bytes_edge_cases() {
             .any(|m| m.name == "extra-unlisted.bin" && m.reason == "artifact.unexpected")
     );
 }
+
+#[test]
+fn parse_release_receipt_and_reconcile_reject_mismatched_artifact_manifest_digest() {
+    use axio_core::{
+        ReleaseEvaluationOutcome, encode_canonical_jcs, evaluate_release,
+        parse_and_validate_release_input, parse_release_receipt,
+    };
+
+    let dir = TempDir::new().unwrap();
+    let receipt_path = dir.path().join("tampered-receipt.json");
+
+    let bundle_bytes = fs::read("examples/release-acceptance/release-input.json").unwrap();
+    let input = parse_and_validate_release_input(&bundle_bytes).unwrap();
+    let ReleaseEvaluationOutcome::Receipt(mut receipt) = evaluate_release(&input) else {
+        panic!("expected receipt");
+    };
+    receipt.artifact_manifest_digest = "0".repeat(64);
+    let tampered_bytes = encode_canonical_jcs(&receipt).unwrap();
+    fs::write(&receipt_path, &tampered_bytes).unwrap();
+
+    assert!(parse_release_receipt(&tampered_bytes).is_err());
+
+    let output = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "reconcile-release",
+            "--receipt",
+            receipt_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+}
+
+#[cfg(unix)]
+#[test]
+fn verify_release_cli_and_python_refuse_symlink_escape_outside_artifacts_dir() {
+    use std::os::unix::fs::symlink;
+
+    let dir = TempDir::new().unwrap();
+    let outside_dir = dir.path().join("outside");
+    let artifacts_dir = dir.path().join("artifacts");
+    fs::create_dir_all(&outside_dir).unwrap();
+    fs::create_dir_all(&artifacts_dir).unwrap();
+
+    let receipt_path = dir.path().join("receipt.json");
+    let eval_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "evaluate-release",
+            "--bundle",
+            "examples/release-acceptance/release-input.json",
+            "--out",
+            receipt_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(eval_out.status.code(), Some(0));
+
+    for name in [
+        "axio-1.0.0-darwin-aarch64.tar.gz",
+        "axio-1.0.0-linux-x86_64.tar.gz",
+    ] {
+        fs::copy(
+            Path::new("examples/release-acceptance/artifacts").join(name),
+            artifacts_dir.join(name),
+        )
+        .unwrap();
+    }
+    let outside_sbom = outside_dir.join("sbom.cdx.json");
+    fs::copy(
+        "examples/release-acceptance/artifacts/sbom.cdx.json",
+        &outside_sbom,
+    )
+    .unwrap();
+    symlink(&outside_sbom, artifacts_dir.join("sbom.cdx.json")).unwrap();
+
+    let cli_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "verify-release",
+            "--bundle",
+            "examples/release-acceptance/release-input.json",
+            "--receipt",
+            receipt_path.to_str().unwrap(),
+            "--artifacts-dir",
+            artifacts_dir.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(
+        cli_out.status.code(),
+        Some(2),
+        "expected exit 2 on symlink escape, got stdout={} stderr={}",
+        String::from_utf8_lossy(&cli_out.stdout),
+        String::from_utf8_lossy(&cli_out.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&cli_out.stderr).contains("artifact.path_escape"),
+        "expected artifact.path_escape in stderr"
+    );
+
+    let py_out = Command::new("python3")
+        .args([
+            "contracts/v1/verify_release_independent.py",
+            "--receipt",
+            receipt_path.to_str().unwrap(),
+            "--artifacts-dir",
+            artifacts_dir.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_ne!(py_out.status.code(), Some(0));
+}
