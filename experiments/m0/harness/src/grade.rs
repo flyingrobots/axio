@@ -169,14 +169,21 @@ pub(crate) fn grade_case(
 }
 
 /// Compare raw outputs across multiple candidates for semantic and byte-level equivalence.
+///
+/// Requires at least two finished candidates (`runs.len() >= 2`) before reporting
+/// `semantic_agreement: true` or `byte_identical: true`: a single finisher may match
+/// the oracle, but has not been compared against another implementation.
 pub(crate) fn compare_cross_implementation(
     case_id: &str,
     runs: &BTreeMap<String, (bool, RawCandidateRun)>,
+    expected_candidates: &[String],
 ) -> CrossImplComparison {
-    let semantic_agreement = !runs.is_empty() && runs.values().all(|(matched, _)| *matched);
+    let compared_count = runs.len();
+    let has_pair = compared_count >= 2;
+    let semantic_agreement = has_pair && runs.values().all(|(matched, _)| *matched);
     let mut digests = BTreeMap::new();
     let mut first_bytes: Option<&[u8]> = None;
-    let mut byte_identical = !runs.is_empty();
+    let mut byte_identical = has_pair;
     for (candidate_id, (_, run)) in runs {
         digests.insert(candidate_id.clone(), run.raw_stdout_sha256.clone());
         match first_bytes {
@@ -185,8 +192,17 @@ pub(crate) fn compare_cross_implementation(
             Some(_) => {}
         }
     }
+    let mut missing_candidates: Vec<String> = expected_candidates
+        .iter()
+        .filter(|id| !runs.contains_key(id.as_str()))
+        .cloned()
+        .collect();
+    missing_candidates.sort();
+    missing_candidates.dedup();
     CrossImplComparison {
         case_id: case_id.to_owned(),
+        compared_count,
+        missing_candidates,
         semantic_agreement,
         byte_identical,
         digests_by_candidate: digests,
