@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axio.flyingrobots.dev/schemas/experiments/coderabbit-adjudication/v1",
+  "title": "CodeRabbit Counterfactual Experiment Finding Adjudication Ledger",
+  "description": "Preregistered schema for adjudicating CodeRabbit review findings, deduplicating underlying defects across independent detectors, and tagging epistemic provenance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "entries"
+  ],
+  "properties": {
+    "schema": {
+      "const": "axio.experiment.coderabbit.adjudication/1"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/adjudication_entry"
+      }
+    }
+  },
+  "$defs": {
+    "non_empty_string": {
+      "type": "string",
+      "minLength": 1
+    },
+    "adjudication_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "finding_id",
+        "repository",
+        "pull_request",
+        "candidate_head",
+        "observed_at",
+        "category",
+        "severity",
+        "evidence",
+        "disposition",
+        "resulting_correction",
+        "underlying_defect_id",
+        "independent_detectors",
+        "blind_attribution_preserved",
+        "epistemic_label"
+      ],
+      "properties": {
+        "finding_id": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "repository": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "pull_request": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "candidate_head": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "category": {
+          "enum": [
+            "genuine_defect",
+            "correctness_or_reliability_risk",
+            "maintainability_improvement",
+            "documentation_improvement",
+            "style_or_preference",
+            "duplicate_finding",
+            "incorrect_or_inapplicable",
+            "indeterminate"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "none"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "disposition": {
+          "enum": [
+            "fixed_before_merge",
+            "fixed_after_merge",
+            "accepted_risk",
+            "rejected_false_positive",
+            "superseded",
+            "unresolved"
+          ]
+        },
+        "resulting_correction": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "underlying_defect_id": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "independent_detectors": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "baker_street",
+              "blind_pass",
+              "codex",
+              "human_reviewer",
+              "ci",
+              "other_reviewer"
+            ]
+          }
+        },
+        "blind_attribution_preserved": {
+          "type": "boolean"
+        },
+        "epistemic_label": {
+          "enum": [
+            "observed_fact",
+            "derived_measurement",
+            "counterfactual_outcome",
+            "assumption",
+            "unresolved_uncertainty"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
