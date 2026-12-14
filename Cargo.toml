@@ -20,7 +20,7 @@ tempfile = "3"
 jsonschema = { version = "0.64", default-features = false }
 
 [workspace]
-members = [".", "crates/axio-core"]
+members = [".", "crates/axio-core", "crates/axio-adapters"]
 resolver = "3"
 
 [lints]
