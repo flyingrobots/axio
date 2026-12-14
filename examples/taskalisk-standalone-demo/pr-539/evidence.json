@@ -1,0 +1,89 @@
+{
+  "repository": "flyingrobots/taskalisk",
+  "pull_request": 539,
+  "title": "Decide how home views represent cross-repository members",
+  "target": "main",
+  "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+  "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+  "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+  "merged_at": "2026-12-14T09:00:34Z",
+  "collection_method": "read-only GitHub REST + GraphQL API via gh",
+  "github_actions_check_runs": [
+    {
+      "id": 151506805326,
+      "name": "Changelog section in the pull request body",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T08:43:39Z"
+    },
+    {
+      "id": 151506805906,
+      "name": "Vendored writer provenance",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T08:43:33Z"
+    },
+    {
+      "id": 151506806285,
+      "name": "DAG viewer in a browser",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T08:44:23Z"
+    },
+    {
+      "id": 151506806346,
+      "name": "Offline tests (Python 3.13)",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T08:43:38Z"
+    },
+    {
+      "id": 151506806347,
+      "name": "Mermaid golden diagrams",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T08:48:57Z"
+    },
+    {
+      "id": 151506806386,
+      "name": "Offline tests (Python 3.9)",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T08:43:50Z"
+    },
+    {
+      "id": 151506806397,
+      "name": "Rust workspace",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T08:46:22Z"
+    },
+    {
+      "id": 151506806405,
+      "name": "Rust native runner (macOS)",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T08:49:30Z"
+    },
+    {
+      "id": 151506806525,
+      "name": "Graphviz golden diagrams",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T08:43:56Z"
+    },
+    {
+      "id": 151506806965,
+      "name": "Rust planning bounds (release)",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T08:45:57Z"
+    }
+  ],
+  "advisory_check_runs": [
+    {
+      "id": 151511032801,
+      "name": "CodeRabbit",
+      "app": "coderabbitai",
+      "conclusion": "neutral",
+      "completed_at": "2026-12-14T08:51:03Z"
+    }
+  ],
+  "reviews": [],
+  "review_threads": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "outdated": 0
+  }
+}

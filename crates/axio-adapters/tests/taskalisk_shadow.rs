@@ -9,7 +9,8 @@
 )]
 
 use axio_adapters::{
-    AdapterError, LegacyAdmissionOutcome, ShadowAxioResult, ShadowComparisonClass, ShadowConsumer,
+    AdapterError, LegacyAdmissionOutcome, LegacySubjectCoordinates, ShadowAuditSummary,
+    ShadowAxioResult, ShadowComparisonClass, ShadowComparisonExpectations, ShadowConsumer,
     TaskaliskCheckKind, TaskaliskCheckState, TaskaliskHeadCheck, TaskaliskObservationAdapter,
     TaskaliskObservationSnapshot, TaskaliskReviewReceipt, TaskaliskReviewScope,
     TaskaliskThreadSummary, normalize_taskalisk_snapshot, parse_taskalisk_snapshot,
@@ -19,7 +20,7 @@ use axio_core::{
     CollectionState, ERROR_SCHEMA, EVALUATOR_SEMANTICS, EvaluationContext, EvaluationError,
     EvaluationOutcome, INPUT_SCHEMA, MergeInput, MergeReceipt, ObligationState, Observation,
     OptionalField, Policy, RESULT_KIND_ERROR, Subject, encode_canonical_jcs, evaluate,
-    parse_and_validate_input,
+    parse_and_validate_input, sha256_hex,
 };
 use std::collections::BTreeMap;
 
@@ -27,6 +28,8 @@ const HEAD_SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const BASE_SHA: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const INTEGRATION_SHA: &str = "cccccccccccccccccccccccccccccccccccccccc";
 const OTHER_HEAD_SHA: &str = "dddddddddddddddddddddddddddddddddddddddd";
+const OTHER_BASE_SHA: &str = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+const OTHER_INTEGRATION_SHA: &str = "1111111111111111111111111111111111111111";
 
 fn default_policy() -> Policy {
     Policy {
@@ -125,13 +128,43 @@ fn obligation_state(receipt: &MergeReceipt, id: &str) -> ObligationState {
         .state
 }
 
+fn default_expectations() -> ShadowComparisonExpectations {
+    let policy = default_policy();
+    let policy_digest = sha256_hex(&encode_canonical_jcs(&policy).expect("encode default policy"));
+    ShadowComparisonExpectations {
+        expected_policy_id: policy.id,
+        expected_policy_digest: policy_digest,
+        expected_trusted_producers: default_context().trusted_producers,
+    }
+}
+
+fn default_legacy_subject() -> LegacySubjectCoordinates {
+    LegacySubjectCoordinates {
+        repository: Some("flyingrobots/axio".to_owned()),
+        pull_request: Some(29),
+        target: Some("main".to_owned()),
+        base_sha: Some(BASE_SHA.to_owned()),
+        head_sha: Some(HEAD_SHA.to_owned()),
+        integration_sha: Some(INTEGRATION_SHA.to_owned()),
+    }
+}
+
 fn legacy_outcome(eligible: bool, refusals: &[&str]) -> LegacyAdmissionOutcome {
     LegacyAdmissionOutcome {
         pull_request: "flyingrobots/axio#29".to_owned(),
         expected_head: HEAD_SHA.to_owned(),
+        subject: default_legacy_subject(),
+        collection_complete: true,
         eligible,
         refusals: refusals.iter().map(|code| (*code).to_owned()).collect(),
     }
+}
+
+fn encode_input_and_receipt(input: &MergeInput) -> (Vec<u8>, Vec<u8>) {
+    let input_bytes = serde_json::to_vec(input).expect("serialize MergeInput");
+    let receipt = expect_receipt(evaluate(input));
+    let receipt_bytes = encode_canonical_jcs(&receipt).expect("encode receipt JCS");
+    (input_bytes, receipt_bytes)
 }
 
 #[test]
@@ -159,9 +192,17 @@ fn golden_shared_observation_agreement_eligible() {
 
     let receipt_bytes = encode_canonical_jcs(&receipt).expect("encode receipt JCS");
     let legacy = legacy_outcome(true, &[]);
-    let record = ShadowConsumer::compare(&legacy, ShadowAxioResult::ReceiptBytes(receipt_bytes));
+    let record = ShadowConsumer::compare(
+        &legacy,
+        &default_expectations(),
+        &encoded_input,
+        ShadowAxioResult::ReceiptBytes(receipt_bytes),
+    );
 
-    assert_eq!(record.classification, ShadowComparisonClass::Agreement);
+    assert_eq!(
+        record.classification,
+        ShadowComparisonClass::ComparableAgreement
+    );
     assert!(record.authoritative_eligible);
     assert_eq!(record.authoritative_eligible, legacy.eligible);
     assert!(!record.authorizes_merge);
@@ -182,6 +223,7 @@ fn golden_shared_observation_agreement_ineligible() {
 
     let input = normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
         .expect("normalize ineligible snapshot");
+    let encoded_input = serde_json::to_vec(&input).expect("serialize MergeInput");
     let receipt = expect_receipt(evaluate(&input));
     assert!(!receipt.ordinary_eligibility);
     assert!(!receipt.effective_eligibility);
@@ -200,9 +242,17 @@ fn golden_shared_observation_agreement_ineligible() {
         false,
         &["ci_not_passed", "review_not_ready", "unresolved_threads"],
     );
-    let record = ShadowConsumer::compare(&legacy, ShadowAxioResult::ReceiptBytes(receipt_bytes));
+    let record = ShadowConsumer::compare(
+        &legacy,
+        &default_expectations(),
+        &encoded_input,
+        ShadowAxioResult::ReceiptBytes(receipt_bytes),
+    );
 
-    assert_eq!(record.classification, ShadowComparisonClass::Agreement);
+    assert_eq!(
+        record.classification,
+        ShadowComparisonClass::ComparableAgreement
+    );
     assert!(!record.authoritative_eligible);
     assert_eq!(record.authoritative_eligible, legacy.eligible);
     assert!(!record.authorizes_merge);
@@ -211,18 +261,26 @@ fn golden_shared_observation_agreement_ineligible() {
 
 #[test]
 fn shadow_isolation_under_axio_outage_preserves_legacy_authority() {
+    let input = normalize_taskalisk_snapshot(
+        &positive_snapshot(),
+        default_policy(),
+        default_context(),
+        None,
+    )
+    .expect("normalize positive");
+    let encoded_input = serde_json::to_vec(&input).expect("serialize MergeInput");
+
     for eligible in [true, false] {
         let legacy = legacy_outcome(eligible, if eligible { &[] } else { &["ci_not_passed"] });
         let record = ShadowConsumer::compare(
             &legacy,
+            &default_expectations(),
+            &encoded_input,
             ShadowAxioResult::Unavailable {
                 reason: "shadow worker timed out".to_owned(),
             },
         );
-        assert_eq!(
-            record.classification,
-            ShadowComparisonClass::AxioUnavailable
-        );
+        assert_eq!(record.classification, ShadowComparisonClass::Unavailable);
         assert_eq!(record.authoritative_eligible, legacy.eligible);
         assert!(!record.authorizes_merge);
         assert_eq!(record.axio_eligible, None);
@@ -232,6 +290,15 @@ fn shadow_isolation_under_axio_outage_preserves_legacy_authority() {
 
 #[test]
 fn shadow_isolation_under_axio_evaluation_error_preserves_legacy_authority() {
+    let input = normalize_taskalisk_snapshot(
+        &positive_snapshot(),
+        default_policy(),
+        default_context(),
+        None,
+    )
+    .expect("normalize positive");
+    let encoded_input = serde_json::to_vec(&input).expect("serialize MergeInput");
+
     for eligible in [true, false] {
         let legacy = legacy_outcome(eligible, if eligible { &[] } else { &["draft"] });
         let eval_err = EvaluationError {
@@ -243,10 +310,15 @@ fn shadow_isolation_under_axio_evaluation_error_preserves_legacy_authority() {
             error_category: "unsupported_semantics".to_owned(),
             reason: "policy semantics mismatch".to_owned(),
         };
-        let record = ShadowConsumer::compare(&legacy, ShadowAxioResult::EvaluationError(eval_err));
+        let record = ShadowConsumer::compare(
+            &legacy,
+            &default_expectations(),
+            &encoded_input,
+            ShadowAxioResult::EvaluationError(eval_err),
+        );
         assert_eq!(
             record.classification,
-            ShadowComparisonClass::AxioEvaluationError
+            ShadowComparisonClass::EvaluationError
         );
         assert_eq!(record.authoritative_eligible, legacy.eligible);
         assert!(!record.authorizes_merge);
@@ -257,6 +329,15 @@ fn shadow_isolation_under_axio_evaluation_error_preserves_legacy_authority() {
 
 #[test]
 fn shadow_isolation_under_malformed_receipt_bytes_preserves_legacy_authority() {
+    let input = normalize_taskalisk_snapshot(
+        &positive_snapshot(),
+        default_policy(),
+        default_context(),
+        None,
+    )
+    .expect("normalize positive");
+    let encoded_input = serde_json::to_vec(&input).expect("serialize MergeInput");
+
     let malformed_payloads: Vec<Vec<u8>> = vec![
         b"{not-valid-json".to_vec(),
         br#"{"schema":"wrong/1","effective_eligibility":true}"#.to_vec(),
@@ -266,11 +347,15 @@ fn shadow_isolation_under_malformed_receipt_bytes_preserves_legacy_authority() {
     for payload in malformed_payloads {
         for eligible in [true, false] {
             let legacy = legacy_outcome(eligible, &[]);
-            let record =
-                ShadowConsumer::compare(&legacy, ShadowAxioResult::ReceiptBytes(payload.clone()));
+            let record = ShadowConsumer::compare(
+                &legacy,
+                &default_expectations(),
+                &encoded_input,
+                ShadowAxioResult::ReceiptBytes(payload.clone()),
+            );
             assert_eq!(
                 record.classification,
-                ShadowComparisonClass::AxioMalformedReceipt
+                ShadowComparisonClass::MalformedReceipt
             );
             assert_eq!(record.authoritative_eligible, legacy.eligible);
             assert!(!record.authorizes_merge);
@@ -289,18 +374,19 @@ fn shadow_isolation_under_disagreement_preserves_legacy_authority() {
         None,
     )
     .expect("normalize positive");
-    let positive_bytes =
-        encode_canonical_jcs(&expect_receipt(evaluate(&positive_input))).expect("encode positive");
+    let (positive_input_bytes, positive_bytes) = encode_input_and_receipt(&positive_input);
 
     // Case 1: Legacy refuses, Axio says eligible -> legacy remains authoritative (false).
     let legacy_refused = legacy_outcome(false, &["draft"]);
     let record_a = ShadowConsumer::compare(
         &legacy_refused,
+        &default_expectations(),
+        &positive_input_bytes,
         ShadowAxioResult::ReceiptBytes(positive_bytes),
     );
     assert_eq!(
         record_a.classification,
-        ShadowComparisonClass::Disagreement {
+        ShadowComparisonClass::ComparableDisagreement {
             legacy_eligible: false,
             axio_eligible: true,
         }
@@ -315,17 +401,18 @@ fn shadow_isolation_under_disagreement_preserves_legacy_authority() {
     let negative_input =
         normalize_taskalisk_snapshot(&neg_snapshot, default_policy(), default_context(), None)
             .expect("normalize negative");
-    let negative_bytes =
-        encode_canonical_jcs(&expect_receipt(evaluate(&negative_input))).expect("encode negative");
+    let (negative_input_bytes, negative_bytes) = encode_input_and_receipt(&negative_input);
 
     let legacy_admitted = legacy_outcome(true, &[]);
     let record_b = ShadowConsumer::compare(
         &legacy_admitted,
+        &default_expectations(),
+        &negative_input_bytes,
         ShadowAxioResult::ReceiptBytes(negative_bytes),
     );
     assert_eq!(
         record_b.classification,
-        ShadowComparisonClass::Disagreement {
+        ShadowComparisonClass::ComparableDisagreement {
             legacy_eligible: true,
             axio_eligible: false,
         }
@@ -553,31 +640,395 @@ fn unrecognized_review_decision_never_passes_through_as_approved() {
 }
 
 #[test]
-fn shadow_consumer_classifies_mismatched_subject_as_incomparable() {
+fn shadow_consumer_classifies_mismatched_subject_as_subject_mismatch() {
     let snapshot = positive_snapshot();
     let input = normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
         .expect("normalize snapshot");
-    let receipt = expect_receipt(evaluate(&input));
-    let receipt_bytes = encode_canonical_jcs(&receipt).expect("encode receipt");
+    let (input_bytes, receipt_bytes) = encode_input_and_receipt(&input);
 
-    let legacy_other_head = LegacyAdmissionOutcome {
-        pull_request: "flyingrobots/axio#29".to_owned(),
-        expected_head: "ffffffffffffffffffffffffffffffffffffffff".to_owned(),
-        eligible: true,
-        refusals: Vec::new(),
-    };
+    let mut legacy_other_head = legacy_outcome(true, &[]);
+    legacy_other_head.expected_head = "ffffffffffffffffffffffffffffffffffffffff".to_owned();
+    legacy_other_head.subject.head_sha =
+        Some("ffffffffffffffffffffffffffffffffffffffff".to_owned());
     let record = ShadowConsumer::compare(
         &legacy_other_head,
+        &default_expectations(),
+        &input_bytes,
         ShadowAxioResult::ReceiptBytes(receipt_bytes),
     );
-    assert_eq!(record.classification, ShadowComparisonClass::Incomparable);
+    assert_eq!(
+        record.classification,
+        ShadowComparisonClass::SubjectMismatch
+    );
     assert!(record.authoritative_eligible);
     assert!(!record.authorizes_merge);
     assert!(
         record
             .detail
             .as_deref()
-            .is_some_and(|d| d.contains("does not match"))
+            .is_some_and(|d| d.contains("does not match") || d.contains("mismatch"))
+    );
+}
+
+#[test]
+fn changed_integration_candidate_on_same_head_is_subject_mismatch() {
+    let snapshot = positive_snapshot();
+    let input = normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
+        .expect("normalize snapshot");
+    let (input_bytes, receipt_bytes) = encode_input_and_receipt(&input);
+
+    let mut legacy = legacy_outcome(true, &[]);
+    legacy.subject.integration_sha = Some(OTHER_INTEGRATION_SHA.to_owned());
+
+    let record = ShadowConsumer::compare(
+        &legacy,
+        &default_expectations(),
+        &input_bytes,
+        ShadowAxioResult::ReceiptBytes(receipt_bytes),
+    );
+    assert_eq!(
+        record.classification,
+        ShadowComparisonClass::SubjectMismatch
+    );
+    assert_eq!(record.authoritative_eligible, legacy.eligible);
+    assert!(!record.authorizes_merge);
+}
+
+#[test]
+fn changed_base_commit_on_same_head_is_subject_mismatch() {
+    let snapshot = positive_snapshot();
+    let input = normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
+        .expect("normalize snapshot");
+    let (input_bytes, receipt_bytes) = encode_input_and_receipt(&input);
+
+    let mut legacy = legacy_outcome(true, &[]);
+    legacy.subject.base_sha = Some(OTHER_BASE_SHA.to_owned());
+
+    let record = ShadowConsumer::compare(
+        &legacy,
+        &default_expectations(),
+        &input_bytes,
+        ShadowAxioResult::ReceiptBytes(receipt_bytes),
+    );
+    assert_eq!(
+        record.classification,
+        ShadowComparisonClass::SubjectMismatch
+    );
+    assert_eq!(record.authoritative_eligible, legacy.eligible);
+    assert!(!record.authorizes_merge);
+}
+
+#[test]
+fn missing_subject_coordinates_is_incomplete_or_incomparable() {
+    let snapshot = positive_snapshot();
+    let input = normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
+        .expect("normalize snapshot");
+    let (input_bytes, receipt_bytes) = encode_input_and_receipt(&input);
+
+    let mut missing_base = legacy_outcome(true, &[]);
+    missing_base.subject.base_sha = None;
+    let record_missing_base = ShadowConsumer::compare(
+        &missing_base,
+        &default_expectations(),
+        &input_bytes,
+        ShadowAxioResult::ReceiptBytes(receipt_bytes.clone()),
+    );
+    assert_eq!(
+        record_missing_base.classification,
+        ShadowComparisonClass::IncompleteOrIncomparable
+    );
+    assert_eq!(
+        record_missing_base.authoritative_eligible,
+        missing_base.eligible
+    );
+    assert!(!record_missing_base.authorizes_merge);
+
+    let mut missing_integration = legacy_outcome(true, &[]);
+    missing_integration.subject.integration_sha = None;
+    let record_missing_integration = ShadowConsumer::compare(
+        &missing_integration,
+        &default_expectations(),
+        &input_bytes,
+        ShadowAxioResult::ReceiptBytes(receipt_bytes),
+    );
+    assert_eq!(
+        record_missing_integration.classification,
+        ShadowComparisonClass::IncompleteOrIncomparable
+    );
+    assert_eq!(
+        record_missing_integration.authoritative_eligible,
+        missing_integration.eligible
+    );
+    assert!(!record_missing_integration.authorizes_merge);
+}
+
+#[test]
+fn identical_policy_name_with_different_policy_digest_is_policy_difference() {
+    let mut modified_policy = default_policy();
+    // Same policy ID ("taskalisk-shadow-policy-v1"), different required obligations -> different policy digest.
+    modified_policy.required = vec!["ci".to_owned(), "review".to_owned()];
+    assert_eq!(modified_policy.id, default_policy().id);
+
+    let snapshot = positive_snapshot();
+    let input = normalize_taskalisk_snapshot(&snapshot, modified_policy, default_context(), None)
+        .expect("normalize snapshot with modified policy");
+    let (input_bytes, receipt_bytes) = encode_input_and_receipt(&input);
+
+    let legacy = legacy_outcome(true, &[]);
+    let record = ShadowConsumer::compare(
+        &legacy,
+        &default_expectations(),
+        &input_bytes,
+        ShadowAxioResult::ReceiptBytes(receipt_bytes),
+    );
+    assert_eq!(
+        record.classification,
+        ShadowComparisonClass::PolicyDifference
+    );
+    assert_eq!(record.authoritative_eligible, legacy.eligible);
+    assert!(!record.authorizes_merge);
+}
+
+#[test]
+fn incomplete_collection_never_counts_as_comparable_agreement() {
+    let mut incomplete_snapshot = positive_snapshot();
+    incomplete_snapshot.collection_complete = false;
+    let input = normalize_taskalisk_snapshot(
+        &incomplete_snapshot,
+        default_policy(),
+        default_context(),
+        None,
+    )
+    .expect("normalize incomplete snapshot");
+    let (input_bytes, receipt_bytes) = encode_input_and_receipt(&input);
+
+    // Even when both legacy and Axio evaluate to ineligible (false), incomplete
+    // collection must NEVER count toward ComparableAgreement.
+    let mut legacy = legacy_outcome(false, &["incomplete_collection"]);
+    legacy.collection_complete = false;
+    let record = ShadowConsumer::compare(
+        &legacy,
+        &default_expectations(),
+        &input_bytes,
+        ShadowAxioResult::ReceiptBytes(receipt_bytes),
+    );
+    assert_eq!(
+        record.classification,
+        ShadowComparisonClass::IncompleteOrIncomparable
+    );
+    assert_eq!(record.authoritative_eligible, legacy.eligible);
+    assert!(!record.authorizes_merge);
+}
+
+#[test]
+fn trust_context_mismatch_is_incomplete_or_incomparable() {
+    let snapshot = positive_snapshot();
+    let input = normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
+        .expect("normalize snapshot");
+    let (input_bytes, receipt_bytes) = encode_input_and_receipt(&input);
+
+    let mut different_expectations = default_expectations();
+    different_expectations
+        .expected_trusted_producers
+        .insert("review".to_owned(), vec!["reviewer-bob".to_owned()]);
+
+    let legacy = legacy_outcome(true, &[]);
+    let record = ShadowConsumer::compare(
+        &legacy,
+        &different_expectations,
+        &input_bytes,
+        ShadowAxioResult::ReceiptBytes(receipt_bytes),
+    );
+    assert_eq!(
+        record.classification,
+        ShadowComparisonClass::IncompleteOrIncomparable
+    );
+    assert_eq!(record.authoritative_eligible, legacy.eligible);
+    assert!(!record.authorizes_merge);
+}
+
+#[test]
+fn unshared_evidence_manifest_and_tampered_receipt_never_count_as_agreement() {
+    let primary_snapshot = positive_snapshot();
+    let primary_input =
+        normalize_taskalisk_snapshot(&primary_snapshot, default_policy(), default_context(), None)
+            .expect("normalize primary snapshot");
+    let (primary_input_bytes, primary_receipt_bytes) = encode_input_and_receipt(&primary_input);
+
+    // Alternate snapshot has a different check observation tick -> different evidence_manifest_digest.
+    let mut alternate_snapshot = positive_snapshot();
+    alternate_snapshot.checks[0].observed_tick = 186;
+    let alternate_input = normalize_taskalisk_snapshot(
+        &alternate_snapshot,
+        default_policy(),
+        default_context(),
+        None,
+    )
+    .expect("normalize alternate snapshot");
+    let (_alternate_input_bytes, alternate_receipt_bytes) =
+        encode_input_and_receipt(&alternate_input);
+
+    let legacy = legacy_outcome(true, &[]);
+    let unshared = ShadowConsumer::compare(
+        &legacy,
+        &default_expectations(),
+        &primary_input_bytes,
+        ShadowAxioResult::ReceiptBytes(alternate_receipt_bytes),
+    );
+    assert_eq!(
+        unshared.classification,
+        ShadowComparisonClass::IncompleteOrIncomparable
+    );
+    assert_eq!(unshared.authoritative_eligible, legacy.eligible);
+    assert!(!unshared.authorizes_merge);
+
+    // Non-canonical receipt bytes (trailing space) fail byte-for-byte replay -> MalformedReceipt.
+    let mut non_canonical = primary_receipt_bytes;
+    non_canonical.push(b' ');
+    let tampered = ShadowConsumer::compare(
+        &legacy,
+        &default_expectations(),
+        &primary_input_bytes,
+        ShadowAxioResult::ReceiptBytes(non_canonical),
+    );
+    assert_eq!(
+        tampered.classification,
+        ShadowComparisonClass::MalformedReceipt
+    );
+    assert_eq!(tampered.authoritative_eligible, legacy.eligible);
+    assert!(!tampered.authorizes_merge);
+}
+
+fn build_all_eight_category_records() -> Vec<axio_adapters::ShadowComparisonRecord> {
+    let expectations = default_expectations();
+
+    let pos_input = normalize_taskalisk_snapshot(
+        &positive_snapshot(),
+        default_policy(),
+        default_context(),
+        None,
+    )
+    .expect("normalize positive");
+    let (pos_input_bytes, pos_receipt_bytes) = encode_input_and_receipt(&pos_input);
+
+    let mut neg_snapshot = positive_snapshot();
+    neg_snapshot.checks[0].state = TaskaliskCheckState::Failed;
+    let neg_input =
+        normalize_taskalisk_snapshot(&neg_snapshot, default_policy(), default_context(), None)
+            .expect("normalize negative");
+    let (neg_input_bytes, neg_receipt_bytes) = encode_input_and_receipt(&neg_input);
+
+    let mut alt_policy = default_policy();
+    alt_policy.required = vec!["ci".to_owned()];
+    let alt_input =
+        normalize_taskalisk_snapshot(&positive_snapshot(), alt_policy, default_context(), None)
+            .expect("normalize alt policy");
+    let (alt_input_bytes, alt_receipt_bytes) = encode_input_and_receipt(&alt_input);
+
+    let mut wrong_base_legacy = legacy_outcome(true, &[]);
+    wrong_base_legacy.subject.base_sha = Some(OTHER_BASE_SHA.to_owned());
+
+    let mut missing_integration_legacy = legacy_outcome(true, &[]);
+    missing_integration_legacy.subject.integration_sha = None;
+
+    vec![
+        ShadowConsumer::compare(
+            &legacy_outcome(true, &[]),
+            &expectations,
+            &pos_input_bytes,
+            ShadowAxioResult::ReceiptBytes(pos_receipt_bytes.clone()),
+        ),
+        ShadowConsumer::compare(
+            &legacy_outcome(true, &[]),
+            &expectations,
+            &neg_input_bytes,
+            ShadowAxioResult::ReceiptBytes(neg_receipt_bytes),
+        ),
+        ShadowConsumer::compare(
+            &legacy_outcome(false, &["draft"]),
+            &expectations,
+            &pos_input_bytes,
+            ShadowAxioResult::ReceiptBytes(pos_receipt_bytes.clone()),
+        ),
+        ShadowConsumer::compare(
+            &legacy_outcome(true, &[]),
+            &expectations,
+            &alt_input_bytes,
+            ShadowAxioResult::ReceiptBytes(alt_receipt_bytes),
+        ),
+        ShadowConsumer::compare(
+            &wrong_base_legacy,
+            &expectations,
+            &pos_input_bytes,
+            ShadowAxioResult::ReceiptBytes(pos_receipt_bytes.clone()),
+        ),
+        ShadowConsumer::compare(
+            &missing_integration_legacy,
+            &expectations,
+            &pos_input_bytes,
+            ShadowAxioResult::ReceiptBytes(pos_receipt_bytes),
+        ),
+        ShadowConsumer::compare(
+            &legacy_outcome(false, &["draft"]),
+            &expectations,
+            &pos_input_bytes,
+            ShadowAxioResult::EvaluationError(EvaluationError {
+                schema: ERROR_SCHEMA.to_owned(),
+                evaluator_semantics: EVALUATOR_SEMANTICS.to_owned(),
+                result_kind: RESULT_KIND_ERROR.to_owned(),
+                subject_id: Some("taskalisk:flyingrobots/axio#29".to_owned()),
+                policy_id: Some("taskalisk-shadow-policy-v1".to_owned()),
+                error_category: "invalid_policy".to_owned(),
+                reason: "dependency cycle".to_owned(),
+            }),
+        ),
+        ShadowConsumer::compare(
+            &legacy_outcome(true, &[]),
+            &expectations,
+            &pos_input_bytes,
+            ShadowAxioResult::ReceiptBytes(b"{bad-json".to_vec()),
+        ),
+        ShadowConsumer::compare(
+            &legacy_outcome(false, &["ci_not_passed"]),
+            &expectations,
+            &pos_input_bytes,
+            ShadowAxioResult::Unavailable {
+                reason: "timeout".to_owned(),
+            },
+        ),
+    ]
+}
+
+#[test]
+fn shadow_audit_summary_separates_denominators_across_all_eight_categories() {
+    let records = build_all_eight_category_records();
+
+    // Shadow isolation must hold unconditionally across EVERY category.
+    for record in &records {
+        assert_eq!(record.authoritative_eligible, record.legacy_eligible);
+        assert!(!record.authorizes_merge);
+    }
+
+    let summary = ShadowAuditSummary::from_records(&records);
+    assert_eq!(summary.total_records, 9);
+    assert_eq!(summary.comparable_denominator, 3);
+    assert_eq!(summary.non_comparable_count, 3);
+    assert_eq!(summary.operational_failure_count, 3);
+    assert_eq!(summary.comparable_agreement, 1);
+    assert_eq!(summary.comparable_disagreement, 2);
+    assert_eq!(summary.legacy_eligible_axio_ineligible, 1);
+    assert_eq!(summary.legacy_ineligible_axio_eligible, 1);
+    assert_eq!(summary.policy_difference, 1);
+    assert_eq!(summary.subject_mismatch, 1);
+    assert_eq!(summary.incomplete_or_incomparable, 1);
+    assert_eq!(summary.evaluation_error, 1);
+    assert_eq!(summary.malformed_receipt, 1);
+    assert_eq!(summary.unavailable, 1);
+    assert_eq!(
+        summary.total_records,
+        summary.comparable_denominator
+            + summary.non_comparable_count
+            + summary.operational_failure_count
     );
 }
 
