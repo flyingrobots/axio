@@ -1,0 +1,211 @@
+{
+  "schema": "axio.merge.input/1",
+  "subject": {
+    "id": "S-taskalisk-pr-539",
+    "repository": "flyingrobots/taskalisk",
+    "pull_request": 539,
+    "target": "main",
+    "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+    "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+    "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1"
+  },
+  "context": {
+    "evaluation_tick": 1797238834,
+    "window_start_tick": 1797235234,
+    "window_end_tick": 1797238834,
+    "trusted_producers": {
+      "ci": [
+        "github-actions"
+      ],
+      "conversations_resolved": [
+        "github-review-threads"
+      ],
+      "review": [
+        "github-reviews/flyingrobots"
+      ]
+    },
+    "trusted_grant_issuers": []
+  },
+  "policy": {
+    "id": "taskalisk-shadow-with-review/1",
+    "semantics": "axio.merge.eval/1",
+    "required": [
+      "ci",
+      "conversations_resolved",
+      "review"
+    ],
+    "dependencies": {},
+    "exception_allowed": false,
+    "nonwaivable": [
+      "ci"
+    ]
+  },
+  "observations": [
+    {
+      "identity": "check-run-151506805326",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797237819,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "check-run-151506805906",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797237813,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "check-run-151506806285",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797237863,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "check-run-151506806346",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797237818,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "check-run-151506806347",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797238137,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "check-run-151506806386",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797237830,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "check-run-151506806397",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797237982,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "check-run-151506806405",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797238170,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "check-run-151506806525",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797237836,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "check-run-151506806965",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797237957,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "review-threads-pr-539",
+      "obligation": "conversations_resolved",
+      "producer": "github-review-threads",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 539,
+      "target": "main",
+      "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "head": "19cb35545e9d8cd494c357c7d6b627f23c8c8721",
+      "integration": "1144e7f5e8ef06a0e08c3ecb6d5fbfa47643ddf1",
+      "attempt": 1,
+      "tick": 1797238834,
+      "collection": "complete",
+      "outcome": "resolved"
+    }
+  ],
+  "grant": null
+}

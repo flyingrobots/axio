@@ -1,0 +1,13 @@
+{
+  "id": "taskalisk-shadow-baseline/1",
+  "semantics": "axio.merge.eval/1",
+  "required": [
+    "ci",
+    "conversations_resolved"
+  ],
+  "dependencies": {},
+  "exception_allowed": false,
+  "nonwaivable": [
+    "ci"
+  ]
+}
