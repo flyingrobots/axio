@@ -89,6 +89,12 @@ def _expectation(name: str, case: Case) -> None:
         raise ValueError(f"{name} lost the original failure")
     if case.ordinary not in {"yes", "no"} or case.effective not in {"yes", "no"}:
         raise ValueError(f"{name} incomplete eligibility")
+    all_met = case.ci == "met" and case.review in {"met", "na"}
+    if all_met != (case.ordinary == "yes"):
+        raise ValueError(f"{name} inconsistent ordinary eligibility")
+    expected_grant = {"exception": "grant", "refusal": "refused"}.get(name, "-")
+    if case.grant != expected_grant:
+        raise ValueError(f"{name} unexpected grant {case.grant}")
     if (case.ordinary != case.effective) != (name == "exception"):
         raise ValueError(f"{name} inconsistent exception effect")
 

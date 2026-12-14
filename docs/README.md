@@ -1,9 +1,10 @@
 # Documentation
 
-This spine routes every durable Axio page. Living product references and code do not exist yet; the pages below are design and decision records that govern M0 and later work.
+Start with the experiment charter for the current comparison and the decision records for its boundaries.
 
 | Page | Job |
 | --- | --- |
+| [M0 comparison charter](m0/README.md) | Offline fixtures, expected decisions and the comparison rubric |
 | [rfc/README.md](rfc/README.md) | Index of RFCs: founding design and integration proposals |
 | [adr/README.md](adr/README.md) | Index of architecture decision records |
 | [../ROADMAP.md](../ROADMAP.md) | Staged delivery gates from foundation through release acceptance |
