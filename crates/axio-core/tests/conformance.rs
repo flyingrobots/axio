@@ -735,6 +735,123 @@ fn exception_conformance_authorized_expired_untrusted_wrong_subject_nonwaivable_
     assert!(receipt.exception.is_none());
 }
 
+#[test]
+fn golden_merge_input_evaluates_to_positive_merge_receipt_byte_for_byte_and_verifies() {
+    // Oracle: contracts/v1/golden-vectors.json (merge-input-valid -> positive-merge-receipt).
+    let path = repo_root().join("contracts/v1/golden-vectors.json");
+    let raw = fs::read_to_string(&path).expect("read golden-vectors.json");
+    let root: Value = serde_json::from_str(&raw).expect("parse golden-vectors.json");
+    let vectors = root["vectors"].as_array().expect("vectors array");
+
+    let input_vec = vectors
+        .iter()
+        .find(|v| v["id"].as_str() == Some("merge-input-valid"))
+        .expect("merge-input-valid vector");
+    let receipt_vec = vectors
+        .iter()
+        .find(|v| v["id"].as_str() == Some("positive-merge-receipt"))
+        .expect("positive-merge-receipt vector");
+
+    let input_bytes = input_vec["canonical_json"]
+        .as_str()
+        .expect("merge-input-valid canonical_json")
+        .as_bytes();
+    let expected_receipt_canonical = receipt_vec["canonical_json"]
+        .as_str()
+        .expect("positive-merge-receipt canonical_json");
+    let expected_receipt_sha256 = receipt_vec["sha256"]
+        .as_str()
+        .expect("positive-merge-receipt sha256");
+
+    let parsed = parse_and_validate_input(input_bytes).expect("parse merge-input-valid");
+    let outcome = evaluate(&parsed);
+    let actual_bytes = encode_canonical_jcs(&outcome).expect("encode evaluated receipt");
+    assert_eq!(
+        std::str::from_utf8(&actual_bytes).expect("utf-8"),
+        expected_receipt_canonical,
+        "evaluated merge-input-valid must match positive-merge-receipt byte-for-byte"
+    );
+    assert_eq!(
+        sha256_hex(&actual_bytes),
+        expected_receipt_sha256,
+        "evaluated receipt SHA-256 must match golden positive-merge-receipt"
+    );
+
+    let report =
+        verify_receipt(input_bytes, expected_receipt_canonical.as_bytes()).expect("verify_receipt");
+    assert!(report.verified);
+    assert_eq!(report.actual_digest, expected_receipt_sha256);
+}
+
+#[test]
+fn parser_enforces_trusted_producers_bounds_and_required_grant_field() {
+    // Missing required "grant" key must fail validation
+    let input = baseline_input(vec![]);
+    let mut obj = serde_json::to_value(&input)
+        .expect("to Value")
+        .as_object()
+        .expect("object")
+        .clone();
+    obj.remove("grant");
+    let missing_grant_bytes = serde_json::to_vec(&Value::Object(obj)).expect("serialize");
+    assert!(matches!(
+        parse_and_validate_input(&missing_grant_bytes),
+        Err(InputError::Validation { ref message }) if message.contains("grant")
+    ));
+
+    // trusted_producers map keys > MAX_OBLIGATIONS must fail with ResourceLimitExceeded
+    let mut too_many_tp_keys = baseline_input(vec![]);
+    too_many_tp_keys.context.trusted_producers.clear();
+    for idx in 0..=MAX_OBLIGATIONS {
+        too_many_tp_keys
+            .context
+            .trusted_producers
+            .insert(format!("ob_{idx}"), vec!["p".to_owned()]);
+    }
+    let bytes = serde_json::to_vec(&too_many_tp_keys).expect("serialize");
+    assert!(matches!(
+        parse_and_validate_input(&bytes),
+        Err(InputError::ResourceLimitExceeded {
+            resource: "trusted_producers",
+            ..
+        })
+    ));
+
+    // trusted_producers value list > MAX_OBLIGATIONS must fail with ResourceLimitExceeded
+    let mut too_many_tp_vals = baseline_input(vec![]);
+    too_many_tp_vals.context.trusted_producers.insert(
+        "ci".to_owned(),
+        (0..=MAX_OBLIGATIONS)
+            .map(|i| format!("runner_{i}"))
+            .collect(),
+    );
+    let bytes = serde_json::to_vec(&too_many_tp_vals).expect("serialize");
+    assert!(matches!(
+        parse_and_validate_input(&bytes),
+        Err(InputError::ResourceLimitExceeded {
+            resource: "trusted_producers",
+            ..
+        })
+    ));
+}
+
+#[test]
+fn evaluate_and_diff_policy_inputs_refuse_schema_mismatch() {
+    let mut bad_schema = baseline_input(vec![]);
+    bad_schema.schema = "axio.merge.input/2".to_owned();
+    let EvaluationOutcome::Error(err) = evaluate(&bad_schema) else {
+        panic!("evaluate must refuse unsupported input.schema");
+    };
+    assert_eq!(err.error_category, "unsupported-schema");
+
+    let valid = baseline_input(vec![]);
+    let drift = diff_policy_inputs(&valid, &bad_schema);
+    assert!(matches!(
+        drift,
+        Err(DiffPolicyError::NonPolicyInputMismatch { field: "schema" })
+    ));
+}
+
 // =========================================================================
 // HEXAGON dependency-direction conformance (§17.5)
 // =========================================================================
