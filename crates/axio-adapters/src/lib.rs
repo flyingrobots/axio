@@ -9,9 +9,17 @@
 #![deny(missing_docs, clippy::print_stdout, clippy::print_stderr, clippy::exit)]
 
 pub mod github;
+pub mod taskalisk;
 
 pub use github::{
     AdapterError, GitHubCheckRun, GitHubCheckRunPage, GitHubPullRequestSnapshot, GitHubReview,
     GitHubReviewPage, GitHubSnapshot, GitHubThreadPage, github_subject_id,
     normalize_github_snapshot, parse_github_snapshot,
+};
+pub use taskalisk::{
+    LegacyAdmissionOutcome, ShadowAxioResult, ShadowComparisonClass, ShadowComparisonRecord,
+    ShadowConsumer, TaskaliskCheckKind, TaskaliskCheckState, TaskaliskHeadCheck,
+    TaskaliskObservationAdapter, TaskaliskObservationSnapshot, TaskaliskReviewReceipt,
+    TaskaliskReviewScope, TaskaliskThreadSummary, normalize_taskalisk_snapshot,
+    parse_taskalisk_snapshot, taskalisk_subject_id,
 };
