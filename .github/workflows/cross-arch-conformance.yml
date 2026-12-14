@@ -1,0 +1,114 @@
+name: Cross-architecture canonical conformance & M3 rehearsal
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    name: Conformance & rehearsal (${{ matrix.arch_label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch_label: x86_64
+            platform_label: linux/amd64
+          - os: macos-latest
+            arch_label: arm64
+            platform_label: darwin/arm64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build release axio binary
+        run: cargo build --locked --release --bin axio
+
+      - name: Run canonical receipt conformance
+        env:
+          LC_ALL: C
+          TZ: UTC
+          PLATFORM_LABEL: ${{ matrix.platform_label }}
+          ARCH_LABEL: ${{ matrix.arch_label }}
+        run: |
+          python3 experiments/cross-arch/run_conformance.py \
+            --axio target/release/axio \
+            --repo . \
+            --platform "$PLATFORM_LABEL" \
+            --network-mode none \
+            --out "conformance-${ARCH_LABEL}.json"
+
+      - name: Run M3 release rehearsal on real compiled binary (no publication)
+        run: bash scripts/release-rehearsal.sh --bin target/release/axio
+
+      - name: Verify golden release example with independent Python verifier
+        run: |
+          tmp_dir=$(mktemp -d)
+          trap 'rm -rf -- "$tmp_dir"' EXIT
+          target/release/axio evaluate-release \
+            --bundle examples/release-acceptance/release-input.json \
+            --out "$tmp_dir/release-receipt.json" \
+            --in-toto "$tmp_dir/release-receipt.intoto.json" >/dev/null
+          python3 contracts/v1/verify_release_independent.py \
+            --receipt "$tmp_dir/release-receipt.intoto.json" \
+            --artifacts-dir examples/release-acceptance/artifacts
+
+      - name: Upload architecture conformance report
+        uses: actions/upload-artifact@v4
+        with:
+          name: conformance-${{ matrix.arch_label }}
+          path: conformance-${{ matrix.arch_label }}.json
+          retention-days: 7
+
+  compare-digests:
+    name: Compare arm64 vs x86_64 canonical digests
+    needs: [conformance]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download x86_64 report
+        uses: actions/download-artifact@v4
+        with:
+          name: conformance-x86_64
+          path: reports/x86_64
+
+      - name: Download arm64 report
+        uses: actions/download-artifact@v4
+        with:
+          name: conformance-arm64
+          path: reports/arm64
+
+      - name: Assert byte-identical canonical SHA-256 digests
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          x86 = json.loads(Path("reports/x86_64/conformance-x86_64.json").read_text("utf-8"))
+          arm = json.loads(Path("reports/arm64/conformance-arm64.json").read_text("utf-8"))
+
+          assert x86["uname_m"] in ("x86_64", "amd64"), f"unexpected x86_64 uname_m: {x86['uname_m']}"
+          assert arm["uname_m"] in ("arm64", "aarch64"), f"unexpected arm64 uname_m: {arm['uname_m']}"
+
+          keys = sorted(set(x86["inputs"].keys()) | set(arm["inputs"].keys()))
+          assert keys == ["merge_ci_for_ci", "merge_golden_valid", "release_acceptance"], keys
+
+          for key in keys:
+              x_entry = x86["inputs"][key]
+              a_entry = arm["inputs"][key]
+              for field in ("receipt_sha256", "receipt_bytes", "in_toto_sha256", "in_toto_bytes"):
+                  if x_entry[field] != a_entry[field]:
+                      raise SystemExit(
+                          f"MISMATCH on {key}.{field}: x86_64={x_entry[field]!r} vs arm64={a_entry[field]!r}"
+                      )
+              print(f"MATCH {key}: receipt_sha256={x_entry['receipt_sha256']} in_toto_sha256={x_entry['in_toto_sha256']}")
+
+          print("Cross-architecture canonical receipt parity PASSED (x86_64 == arm64).")
+          PY
