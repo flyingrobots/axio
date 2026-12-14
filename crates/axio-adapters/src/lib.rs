@@ -24,9 +24,10 @@ pub use github::{
     normalize_github_snapshot, parse_github_snapshot,
 };
 pub use taskalisk::{
-    LegacyAdmissionOutcome, ShadowAxioResult, ShadowComparisonClass, ShadowComparisonRecord,
-    ShadowConsumer, TaskaliskCheckKind, TaskaliskCheckState, TaskaliskHeadCheck,
-    TaskaliskObservationAdapter, TaskaliskObservationSnapshot, TaskaliskReviewReceipt,
-    TaskaliskReviewScope, TaskaliskThreadSummary, normalize_taskalisk_snapshot,
-    parse_taskalisk_snapshot, taskalisk_subject_id,
+    LegacyAdmissionOutcome, LegacySubjectCoordinates, ShadowAuditSummary, ShadowAxioResult,
+    ShadowComparisonClass, ShadowComparisonExpectations, ShadowComparisonRecord, ShadowConsumer,
+    TaskaliskCheckKind, TaskaliskCheckState, TaskaliskHeadCheck, TaskaliskObservationAdapter,
+    TaskaliskObservationSnapshot, TaskaliskReviewReceipt, TaskaliskReviewScope,
+    TaskaliskThreadSummary, normalize_taskalisk_snapshot, parse_taskalisk_snapshot,
+    taskalisk_subject_id,
 };
