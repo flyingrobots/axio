@@ -82,21 +82,30 @@ fn write_json(dir: &TempDir, name: &str, value: &Value) -> std::path::PathBuf {
 fn d1_1_occurrence_tick_absent_null_and_integer_produce_distinct_independent_digests() {
     let base = merge_input_valid_doc();
 
-    // 1. Absent occurrence_tick
+    // 1. Absent occurrence_tick — full 64-char SHA-256 and canonical preimage against golden vector
+    let golden = load_json(GOLDEN_VECTORS_PATH);
+    let vectors = golden["vectors"].as_array().expect("vectors array");
+    let vector_by_id = |id: &str| -> &Value {
+        vectors
+            .iter()
+            .find(|v| v["id"].as_str() == Some(id))
+            .unwrap_or_else(|| panic!("missing golden vector {id:?}"))
+    };
+
+    let absent_vec = vector_by_id("evidence-manifest");
     let absent_bytes = serde_json::to_vec(&base).expect("serialize absent");
     let absent_input = parse_and_validate_input(&absent_bytes).expect("parse absent");
     let EvaluationOutcome::Receipt(absent_receipt) = evaluate(&absent_input) else {
         panic!("expected receipt for absent occurrence_tick");
     };
-    assert!(
-        absent_receipt
-            .evidence_manifest_digest
-            .starts_with("ea6612386599"),
-        "absent occurrence_tick digest must start with ea6612386599, got {}",
-        absent_receipt.evidence_manifest_digest
+    assert_eq!(
+        absent_receipt.evidence_manifest_digest,
+        absent_vec["sha256"].as_str().expect("absent sha256"),
+        "absent occurrence_tick digest must match full 64-char golden SHA-256"
     );
 
-    // 2. Explicit null occurrence_tick
+    // 2. Explicit null occurrence_tick — full 64-char SHA-256 and canonical preimage
+    let null_vec = vector_by_id("evidence-manifest-occurrence-tick-null");
     let mut with_null = base.clone();
     with_null["observations"][0]["occurrence_tick"] = Value::Null;
     let null_bytes = serde_json::to_vec(&with_null).expect("serialize null");
@@ -104,15 +113,14 @@ fn d1_1_occurrence_tick_absent_null_and_integer_produce_distinct_independent_dig
     let EvaluationOutcome::Receipt(null_receipt) = evaluate(&null_input) else {
         panic!("expected receipt for explicit null occurrence_tick");
     };
-    assert!(
-        null_receipt
-            .evidence_manifest_digest
-            .starts_with("e0f92dc936ac"),
-        "explicit null occurrence_tick digest must start with e0f92dc936ac, got {}",
-        null_receipt.evidence_manifest_digest
+    assert_eq!(
+        null_receipt.evidence_manifest_digest,
+        null_vec["sha256"].as_str().expect("null sha256"),
+        "explicit null occurrence_tick digest must match full 64-char golden SHA-256"
     );
 
-    // 3. Integer 95 occurrence_tick
+    // 3. Integer 95 occurrence_tick — full 64-char SHA-256 and canonical preimage
+    let int_vec = vector_by_id("evidence-manifest-occurrence-tick-int");
     let mut with_int = base;
     with_int["observations"][0]["occurrence_tick"] = json!(95);
     let int_bytes = serde_json::to_vec(&with_int).expect("serialize int 95");
@@ -120,12 +128,10 @@ fn d1_1_occurrence_tick_absent_null_and_integer_produce_distinct_independent_dig
     let EvaluationOutcome::Receipt(int_receipt) = evaluate(&int_input) else {
         panic!("expected receipt for integer 95 occurrence_tick");
     };
-    assert!(
-        int_receipt
-            .evidence_manifest_digest
-            .starts_with("fbbecac0c3b2"),
-        "integer 95 occurrence_tick digest must start with fbbecac0c3b2, got {}",
-        int_receipt.evidence_manifest_digest
+    assert_eq!(
+        int_receipt.evidence_manifest_digest,
+        int_vec["sha256"].as_str().expect("int sha256"),
+        "integer 95 occurrence_tick digest must match full 64-char golden SHA-256"
     );
 
     // All three digests and canonical JCS encodings must be strictly distinct
@@ -142,10 +148,28 @@ fn d1_1_occurrence_tick_absent_null_and_integer_produce_distinct_independent_dig
         int_receipt.evidence_manifest_digest
     );
 
-    // Round-trip JCS of MergeInput must preserve explicit null vs absent
+    // Round-trip JCS of MergeInput must match exact canonical preimages in golden-vectors.json
     let absent_jcs = String::from_utf8(encode_canonical_jcs(&absent_input).unwrap()).unwrap();
     let null_jcs = String::from_utf8(encode_canonical_jcs(&null_input).unwrap()).unwrap();
     let int_jcs = String::from_utf8(encode_canonical_jcs(&int_input).unwrap()).unwrap();
+    assert_eq!(
+        absent_jcs,
+        vector_by_id("merge-input-valid")["canonical_json"]
+            .as_str()
+            .unwrap()
+    );
+    assert_eq!(
+        null_jcs,
+        vector_by_id("merge-input-occurrence-tick-null")["canonical_json"]
+            .as_str()
+            .unwrap()
+    );
+    assert_eq!(
+        int_jcs,
+        vector_by_id("merge-input-occurrence-tick-int")["canonical_json"]
+            .as_str()
+            .unwrap()
+    );
     assert!(!absent_jcs.contains("\"occurrence_tick\""));
     assert!(null_jcs.contains("\"occurrence_tick\":null"));
     assert!(int_jcs.contains("\"occurrence_tick\":95"));
@@ -156,24 +180,48 @@ fn d1_1_golden_vectors_include_all_three_occurrence_tick_representations() {
     let payload = load_json(GOLDEN_VECTORS_PATH);
     let vectors = payload["vectors"].as_array().expect("vectors array");
 
-    let find_sha = |id: &str| -> String {
+    let find_vec = |id: &str| -> &Value {
         vectors
             .iter()
             .find(|v| v["id"].as_str() == Some(id))
             .unwrap_or_else(|| panic!("missing golden vector {id:?}"))
-            .get("sha256")
-            .and_then(Value::as_str)
-            .expect("sha256 string")
-            .to_owned()
     };
 
-    let absent_sha = find_sha("evidence-manifest");
-    let null_sha = find_sha("evidence-manifest-occurrence-tick-null");
-    let int_sha = find_sha("evidence-manifest-occurrence-tick-int");
-
-    assert!(absent_sha.starts_with("ea6612386599"));
-    assert!(null_sha.starts_with("e0f92dc936ac"));
-    assert!(int_sha.starts_with("fbbecac0c3b2"));
+    for (id, expected_sha, expected_substring) in [
+        (
+            "evidence-manifest",
+            "ea6612386599916cdefd6fb4fb862cd50d63e84053200edc93ba9c84be9c6655",
+            None,
+        ),
+        (
+            "evidence-manifest-occurrence-tick-null",
+            "e0f92dc936ac623513ea38cd37a9f391a77631e69589a9ec2ae40dd34d7fda02",
+            Some("\"occurrence_tick\":null"),
+        ),
+        (
+            "evidence-manifest-occurrence-tick-int",
+            "fbbecac0c3b28084640210f57d20a23545602f6658008daf1b363a49a4d8200a",
+            Some("\"occurrence_tick\":95"),
+        ),
+    ] {
+        let vec = find_vec(id);
+        let canonical = vec["canonical_json"].as_str().expect("canonical_json");
+        let sha = vec["sha256"].as_str().expect("sha256");
+        assert_eq!(sha.len(), 64, "{id} sha256 must be full 64 hex chars");
+        assert_eq!(sha, expected_sha, "{id} full 64-char sha256 mismatch");
+        assert_eq!(
+            sha256_hex(canonical.as_bytes()),
+            expected_sha,
+            "{id} canonical preimage SHA-256 mismatch"
+        );
+        match expected_substring {
+            Some(sub) => assert!(canonical.contains(sub), "{id} preimage missing {sub}"),
+            None => assert!(
+                !canonical.contains("\"occurrence_tick\""),
+                "{id} preimage must omit occurrence_tick"
+            ),
+        }
+    }
 }
 
 #[test]
@@ -785,5 +833,518 @@ fn d1_3_sdl_drift_detector_fails_on_extra_or_missing_field() {
     assert!(
         stderr.contains("field drift") && stderr.contains("integration"),
         "expected field drift diagnostic for missing integration, got: {stderr}"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Pre-ratification pass (#57): 1.1–1.4, 2, 3, 4
+// ---------------------------------------------------------------------------
+
+#[test]
+fn pre_ratification_1_1_reconstructs_all_merge_receipt_golden_vectors_end_to_end() {
+    let payload = load_json(GOLDEN_VECTORS_PATH);
+    let vectors = payload["vectors"].as_array().expect("vectors array");
+    let find_vec = |id: &str| -> &Value {
+        vectors
+            .iter()
+            .find(|v| v["id"].as_str() == Some(id))
+            .unwrap_or_else(|| panic!("missing required golden vector {id:?}"))
+    };
+
+    for (input_id, manifest_id, receipt_id) in [
+        (
+            "merge-input-valid",
+            "evidence-manifest",
+            "positive-merge-receipt",
+        ),
+        (
+            "merge-input-negative",
+            "evidence-manifest-negative",
+            "negative-merge-receipt",
+        ),
+        (
+            "merge-input-exception",
+            "evidence-manifest-exception",
+            "exception-adjusted-receipt",
+        ),
+    ] {
+        let input_vec = find_vec(input_id);
+        let manifest_vec = find_vec(manifest_id);
+        let receipt_vec = find_vec(receipt_id);
+
+        let input_bytes = serde_json::to_vec(&input_vec["document"]).unwrap();
+        let parsed = parse_and_validate_input(&input_bytes)
+            .unwrap_or_else(|err| panic!("{input_id} failed parse: {err}"));
+
+        let policy_bytes = encode_canonical_jcs(&parsed.policy).unwrap();
+        let expected_policy_digest = sha256_hex(&policy_bytes);
+
+        let EvaluationOutcome::Receipt(receipt) = evaluate(&parsed) else {
+            panic!("{input_id} must evaluate to a MergeReceipt");
+        };
+
+        assert_eq!(
+            receipt.policy_digest, expected_policy_digest,
+            "{receipt_id}: policy_digest mismatch"
+        );
+        assert_eq!(
+            receipt.evidence_manifest_digest,
+            manifest_vec["sha256"].as_str().unwrap(),
+            "{receipt_id}: evidence_manifest_digest must match {manifest_id}"
+        );
+
+        let canonical_receipt_bytes = encode_canonical_jcs(&receipt).unwrap();
+        let canonical_receipt_str = String::from_utf8(canonical_receipt_bytes.clone()).unwrap();
+        assert_eq!(
+            canonical_receipt_str,
+            receipt_vec["canonical_json"].as_str().unwrap(),
+            "{receipt_id}: reconstructed canonical receipt bytes differ from golden vector"
+        );
+        assert_eq!(
+            sha256_hex(&canonical_receipt_bytes),
+            receipt_vec["sha256"].as_str().unwrap(),
+            "{receipt_id}: reconstructed receipt SHA-256 differs from golden vector"
+        );
+
+        let report = verify_receipt(&input_bytes, &canonical_receipt_bytes)
+            .unwrap_or_else(|err| panic!("{receipt_id} verify_receipt failed: {err}"));
+        assert!(
+            report.verified,
+            "{receipt_id} verify_receipt must verify byte-for-byte"
+        );
+    }
+}
+
+#[test]
+fn pre_ratification_1_2_restricts_applied_exception_original_state_across_schemas_rust_and_python()
+{
+    let payload = load_json(GOLDEN_VECTORS_PATH);
+    let exc_receipt = payload["vectors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["id"].as_str() == Some("exception-adjusted-receipt"))
+        .expect("exception-adjusted-receipt")
+        .get("document")
+        .unwrap()
+        .clone();
+
+    let receipt_validator =
+        jsonschema::validator_for(&load_json("contracts/v1/receipt.schema.json")).unwrap();
+    let in_toto_validator =
+        jsonschema::validator_for(&load_json("contracts/v1/in-toto-decision.schema.json")).unwrap();
+    let release_receipt_validator =
+        jsonschema::validator_for(&load_json("contracts/v1/release-receipt.schema.json")).unwrap();
+
+    // JSON Schemas must reject "met" and "na" for AppliedException.original_state
+    for forbidden in ["met", "na"] {
+        let mut bad_merge = exc_receipt.clone();
+        bad_merge["exception"]["original_state"] = json!(forbidden);
+        assert!(
+            !receipt_validator.is_valid(&bad_merge),
+            "receipt.schema.json must reject original_state={forbidden:?}"
+        );
+
+        let mut bad_in_toto = payload["vectors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|v| v["id"].as_str() == Some("in-toto-merge-decision"))
+            .unwrap()["document"]
+            .clone();
+        bad_in_toto["predicate"]["decision"]["receipt"] = bad_merge.clone();
+        assert!(
+            !in_toto_validator.is_valid(&bad_in_toto),
+            "in-toto-decision.schema.json must reject original_state={forbidden:?}"
+        );
+
+        let rel_input_doc = load_json("examples/release-acceptance/release-input.json");
+        let rel_input =
+            parse_and_validate_release_input(&serde_json::to_vec(&rel_input_doc).unwrap()).unwrap();
+        let axio_core::ReleaseEvaluationOutcome::Receipt(rel_receipt) =
+            axio_core::evaluate_release(&rel_input)
+        else {
+            panic!("expected release receipt");
+        };
+        let mut bad_rel = serde_json::to_value(&rel_receipt).unwrap();
+        bad_rel["exception"] = json!({
+            "grant_issuer": "owner",
+            "obligation": "security_scan",
+            "original_state": forbidden,
+            "reason": "test",
+            "remediation": "fix",
+            "validity_interval": { "first_tick": 1, "last_tick": 100 }
+        });
+        assert!(
+            !release_receipt_validator.is_valid(&bad_rel),
+            "release-receipt.schema.json must reject original_state={forbidden:?}"
+        );
+        assert!(
+            parse_release_receipt(&serde_json::to_vec(&bad_rel).unwrap()).is_err(),
+            "axio_core::parse_release_receipt must reject original_state={forbidden:?}"
+        );
+
+        // verify_release_independent.py must also reject met/na
+        let tmp = TempDir::new().unwrap();
+        let bad_rel_path = write_json(&tmp, "bad-rel.json", &bad_rel);
+        let py_out = Command::new("python3")
+            .args([
+                "contracts/v1/verify_release_independent.py",
+                "--receipt",
+                bad_rel_path.to_str().unwrap(),
+                "--artifacts-dir",
+                "examples/release-acceptance/artifacts",
+            ])
+            .output()
+            .expect("run verify_release_independent.py");
+        assert!(
+            !py_out.status.success(),
+            "verify_release_independent.py must reject original_state={forbidden:?}"
+        );
+    }
+
+    // axio_core::verify_receipt must reject original_state=met/na AND mismatched original_state
+    let merge_input_bytes = serde_json::to_vec(&merge_input_valid_doc()).unwrap();
+    for bad_state in ["met", "na", "unknown"] {
+        // In exc_receipt, review obligation state is "failed", so "unknown" is a state mismatch
+        let mut bad_merge = exc_receipt.clone();
+        bad_merge["exception"]["original_state"] = json!(bad_state);
+        assert!(
+            verify_receipt(&merge_input_bytes, &serde_json::to_vec(&bad_merge).unwrap()).is_err(),
+            "verify_receipt must reject original_state={bad_state:?} when preserved state is failed"
+        );
+    }
+
+    // GraphQL SDL must define AdverseObligationState and use it on AppliedException.original_state
+    let sdl = fs::read_to_string(GRAPHQL_SDL_PATH).unwrap();
+    assert!(
+        sdl.contains("enum AdverseObligationState")
+            && sdl.contains("original_state: AdverseObligationState!"),
+        "axio-v1.graphql must restrict AppliedException.original_state to AdverseObligationState!"
+    );
+}
+
+#[test]
+fn pre_ratification_1_3_rejects_trailing_newline_in_sha256_across_schemas_rust_and_python() {
+    let trailing_nl = format!("{}\n", "a".repeat(64));
+
+    // All 5 JSON Schemas with sha256_hex must enforce minLength=64 and maxLength=64
+    for schema_path in [
+        "contracts/v1/receipt.schema.json",
+        "contracts/v1/in-toto-decision.schema.json",
+        "contracts/v1/release-input.schema.json",
+        "contracts/v1/release-receipt.schema.json",
+        "contracts/v1/release-publication.schema.json",
+    ] {
+        let schema = load_json(schema_path);
+        let sha_def = &schema["$defs"]["sha256_hex"];
+        assert_eq!(
+            sha_def["minLength"].as_u64(),
+            Some(64),
+            "{schema_path} sha256_hex must set minLength: 64"
+        );
+        assert_eq!(
+            sha_def["maxLength"].as_u64(),
+            Some(64),
+            "{schema_path} sha256_hex must set maxLength: 64"
+        );
+    }
+
+    // Rust validator + axio-core must reject 64 hex + '\n'
+    assert!(
+        !axio_core::is_valid_sha256_hex(&trailing_nl),
+        "axio_core::is_valid_sha256_hex must reject trailing newline"
+    );
+
+    let payload = load_json(GOLDEN_VECTORS_PATH);
+    let mut bad_receipt = payload["vectors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["id"].as_str() == Some("positive-merge-receipt"))
+        .unwrap()["document"]
+        .clone();
+    bad_receipt["policy_digest"] = json!(trailing_nl);
+
+    let receipt_validator =
+        jsonschema::validator_for(&load_json("contracts/v1/receipt.schema.json")).unwrap();
+    assert!(
+        !receipt_validator.is_valid(&bad_receipt),
+        "receipt.schema.json must reject 64 hex + trailing newline"
+    );
+
+    let input_bytes = serde_json::to_vec(&merge_input_valid_doc()).unwrap();
+    assert!(
+        verify_receipt(&input_bytes, &serde_json::to_vec(&bad_receipt).unwrap()).is_err(),
+        "verify_receipt must reject policy_digest with trailing newline"
+    );
+
+    // Python validate_independent.py schema validator must reject 64 hex + '\n'
+    let tmp = TempDir::new().unwrap();
+    let bad_receipt_path = write_json(&tmp, "bad-nl-receipt.json", &bad_receipt);
+    let py_check = Command::new("python3")
+        .args([
+            "-c",
+            "import json, sys; sys.path.insert(0, 'contracts/v1'); \
+             import validate_independent as vi; \
+             schema = json.load(open('contracts/v1/receipt.schema.json')); \
+             doc = json.load(open(sys.argv[1])); \
+             vi._validate_against_schema(doc, schema, schema, 'bad')",
+            bad_receipt_path.to_str().unwrap(),
+        ])
+        .output()
+        .expect("run python schema check");
+    assert!(
+        !py_check.status.success(),
+        "validate_independent.py must reject 64 hex + trailing newline"
+    );
+
+    // Python verify_release_independent.py must reject 64 hex + '\n'
+    let rel_input_doc = load_json("examples/release-acceptance/release-input.json");
+    let rel_input =
+        parse_and_validate_release_input(&serde_json::to_vec(&rel_input_doc).unwrap()).unwrap();
+    let axio_core::ReleaseEvaluationOutcome::Receipt(rel_receipt) =
+        axio_core::evaluate_release(&rel_input)
+    else {
+        panic!("expected release receipt");
+    };
+    let mut bad_rel = serde_json::to_value(&rel_receipt).unwrap();
+    bad_rel["policy_digest"] = json!(trailing_nl);
+    assert!(
+        parse_release_receipt(&serde_json::to_vec(&bad_rel).unwrap()).is_err(),
+        "parse_release_receipt must reject policy_digest with trailing newline"
+    );
+    let bad_rel_path = write_json(&tmp, "bad-nl-rel.json", &bad_rel);
+    let py_rel = Command::new("python3")
+        .args([
+            "contracts/v1/verify_release_independent.py",
+            "--receipt",
+            bad_rel_path.to_str().unwrap(),
+            "--artifacts-dir",
+            "examples/release-acceptance/artifacts",
+        ])
+        .output()
+        .expect("run verify_release_independent.py");
+    assert!(
+        !py_rel.status.success(),
+        "verify_release_independent.py must reject 64 hex + trailing newline"
+    );
+}
+
+#[test]
+fn pre_ratification_1_4_normative_obligation_registry_matches_axio_core_and_docs() {
+    let reg_path = Path::new("contracts/v1/obligation-registry.json");
+    assert!(
+        reg_path.is_file(),
+        "contracts/v1/obligation-registry.json must exist"
+    );
+    let reg = load_json("contracts/v1/obligation-registry.json");
+    assert_eq!(reg["schema"].as_str(), Some("axio.obligation_registry/1"));
+
+    let semantics = reg["evaluator_semantics"]
+        .as_object()
+        .expect("evaluator_semantics object");
+    let merge_builtins = semantics["axio.merge.eval/1"]["builtin_obligations"]
+        .as_object()
+        .expect("merge builtin_obligations");
+    let release_builtins = semantics["axio.release.eval/1"]["builtin_obligations"]
+        .as_object()
+        .expect("release builtin_obligations");
+
+    // Verify 1-to-1 match with axio-core ObligationRegistry (merge)
+    let core_merge = axio_core::ObligationRegistry::from_policy_specs(None).unwrap();
+    for expected_id in [
+        "ci",
+        "review",
+        "conversations_resolved",
+        "attestation_present",
+    ] {
+        assert!(
+            merge_builtins.contains_key(expected_id),
+            "obligation-registry.json missing merge built-in {expected_id:?}"
+        );
+        assert!(core_merge.contains(expected_id));
+        let entry = &merge_builtins[expected_id];
+        for pos in entry["positive_outcomes"].as_array().unwrap() {
+            assert_eq!(
+                core_merge.classify(expected_id, pos.as_str().unwrap()),
+                Some(axio_core::OutcomePolarity::Positive),
+                "merge built-in {expected_id} positive outcome mismatch: {pos}"
+            );
+        }
+        for adv in entry["adverse_outcomes"].as_array().unwrap() {
+            assert_eq!(
+                core_merge.classify(expected_id, adv.as_str().unwrap()),
+                Some(axio_core::OutcomePolarity::Adverse),
+                "merge built-in {expected_id} adverse outcome mismatch: {adv}"
+            );
+        }
+    }
+    assert_eq!(
+        merge_builtins.len(),
+        4,
+        "merge built-in obligations must match axio-core 1-to-1"
+    );
+
+    // Verify 1-to-1 match with axio-core release built-ins
+    for expected_id in [
+        "slsa_provenance",
+        "build_reproducible",
+        "security_scan",
+        "release_approval",
+    ] {
+        assert!(
+            release_builtins.contains_key(expected_id),
+            "obligation-registry.json missing release built-in {expected_id:?}"
+        );
+    }
+    assert_eq!(
+        release_builtins.len(),
+        4,
+        "release built-in obligations must match axio-core 1-to-1"
+    );
+
+    // Verify normative docs reference obligation-registry.json
+    let readme = fs::read_to_string(CONTRACTS_README_PATH).unwrap();
+    let adr = fs::read_to_string(ADR_PATH).unwrap();
+    assert!(
+        readme.contains("obligation-registry.json"),
+        "contracts/v1/README.md must document obligation-registry.json"
+    );
+    assert!(
+        adr.contains("obligation-registry.json"),
+        "ADR 0001 must reference obligation-registry.json"
+    );
+}
+
+#[test]
+fn pre_ratification_2_sdl_drift_detector_catches_all_three_schema_mutations() {
+    let tmp = TempDir::new().expect("tempdir");
+    let copy_contracts = |dir: &Path| {
+        for entry in fs::read_dir("contracts/v1").expect("read contracts/v1") {
+            let entry = entry.expect("dir entry");
+            let path = entry.path();
+            if path.is_file() {
+                fs::copy(&path, dir.join(entry.file_name())).expect("copy contract file");
+            }
+        }
+    };
+
+    // Mutation 1: Removing nullability from Observation.occurrence_tick
+    {
+        let dir = tmp.path().join("mut1-occurrence-tick");
+        fs::create_dir(&dir).unwrap();
+        copy_contracts(&dir);
+        let schema_path = dir.join("merge-input.schema.json");
+        let mut schema: Value =
+            serde_json::from_str(&fs::read_to_string(&schema_path).unwrap()).unwrap();
+        schema["$defs"]["observation"]["properties"]["occurrence_tick"] =
+            json!({"$ref": "#/$defs/safe_int"});
+        fs::write(&schema_path, serde_json::to_vec_pretty(&schema).unwrap()).unwrap();
+        let out = Command::new("python3")
+            .arg(dir.join("validate_independent.py"))
+            .output()
+            .expect("run validate_independent.py");
+        assert!(
+            !out.status.success(),
+            "validate_independent.py must fail when occurrence_tick nullability is removed"
+        );
+    }
+
+    // Mutation 2: Removing `grant` from `required` in merge-input.schema.json
+    {
+        let dir = tmp.path().join("mut2-grant-required");
+        fs::create_dir(&dir).unwrap();
+        copy_contracts(&dir);
+        let schema_path = dir.join("merge-input.schema.json");
+        let mut schema: Value =
+            serde_json::from_str(&fs::read_to_string(&schema_path).unwrap()).unwrap();
+        schema["required"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|v| v.as_str() != Some("grant"));
+        fs::write(&schema_path, serde_json::to_vec_pretty(&schema).unwrap()).unwrap();
+        let out = Command::new("python3")
+            .arg(dir.join("validate_independent.py"))
+            .output()
+            .expect("run validate_independent.py");
+        assert!(
+            !out.status.success(),
+            "validate_independent.py must fail when grant is removed from required"
+        );
+    }
+
+    // Mutation 3: Allowing explicit `null` for Policy.obligation_specs
+    {
+        let dir = tmp.path().join("mut3-obligation-specs-null");
+        fs::create_dir(&dir).unwrap();
+        copy_contracts(&dir);
+        let schema_path = dir.join("merge-input.schema.json");
+        let mut schema: Value =
+            serde_json::from_str(&fs::read_to_string(&schema_path).unwrap()).unwrap();
+        let orig = schema["$defs"]["policy"]["properties"]["obligation_specs"].clone();
+        schema["$defs"]["policy"]["properties"]["obligation_specs"] = json!({
+            "oneOf": [
+                {"type": "null"},
+                orig
+            ]
+        });
+        fs::write(&schema_path, serde_json::to_vec_pretty(&schema).unwrap()).unwrap();
+        let out = Command::new("python3")
+            .arg(dir.join("validate_independent.py"))
+            .output()
+            .expect("run validate_independent.py");
+        assert!(
+            !out.status.success(),
+            "validate_independent.py must fail when obligation_specs allows explicit null"
+        );
+    }
+}
+
+#[test]
+fn pre_ratification_4_adr_0001_and_roadmap_status_reconciled() {
+    let adr = fs::read_to_string(ADR_PATH).expect("read ADR 0001");
+    let roadmap = fs::read_to_string("ROADMAP.md").expect("read ROADMAP.md");
+
+    // ADR 0001 must remain proposed — awaiting owner sign-off
+    assert!(adr.contains("status: draft"));
+    assert!(adr.contains("proposed — awaiting owner sign-off"));
+    assert!(!adr.contains("**Status:** `accepted`"));
+
+    // Decision 11: flyingrobots/taskalisk selected (not merely recommended)
+    assert!(
+        adr.contains("selected") && !adr.contains("subject to owner confirmation"),
+        "ADR 0001 Decision 11 must record flyingrobots/taskalisk as selected"
+    );
+
+    // No stale future-tense text for already-completed engineering
+    for stale in [
+        "before M1 implementation",
+        "demonstration deferred to M2b",
+        "has not yet been measured on dual hardware",
+    ] {
+        assert!(
+            !adr.contains(stale),
+            "ADR 0001 must not retain stale future-tense phrase: {stale:?}"
+        );
+    }
+
+    // Cross-arch and rehearsal caveats must reflect #44 evidence honestly
+    for required in [
+        "linux/arm64",
+        "linux/amd64",
+        "ubuntu-latest",
+        "macos-latest",
+    ] {
+        assert!(
+            adr.contains(required),
+            "ADR 0001 must record #44 cross-arch evidence detail: {required:?}"
+        );
+    }
+
+    // ROADMAP.md must reflect settled pilot selection
+    assert!(
+        !roadmap.contains("Taskalisk recommended, not selected"),
+        "ROADMAP.md must not say Taskalisk is not selected"
     );
 }
