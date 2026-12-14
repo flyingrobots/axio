@@ -439,7 +439,7 @@ fn synthetic_smoke_clean_completion_allows_all_policies() {
         ));
     }
     for (name, policy) in &policies {
-        let receipt = evaluate_with_policy(policy, 180, clean_completion_obs.clone());
+        let receipt = evaluate_with_policy(policy, 200, clean_completion_obs.clone());
         assert!(
             receipt.ordinary_eligibility,
             "{name} must allow eligibility when CodeRabbit completes cleanly with no adverse findings"
