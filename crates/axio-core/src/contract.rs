@@ -4,8 +4,75 @@
 //! explanation, policy-diff, and in-toto Statement v1 envelope structures matching
 //! `contracts/v1/*.schema.json`.
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::BTreeMap;
+
+/// Three-state JSON optional field distinguishing omission, explicit `null`, and a present value.
+///
+/// Used for wire fields whose normative JSON Schema permits both omission and explicit `null`
+/// (such as [`Observation::occurrence_tick`]), ensuring RFC 8785 (JCS) canonicalization never
+/// collapses explicit `null` into an absent key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub enum OptionalField<T> {
+    /// Field was omitted from the JSON object.
+    #[default]
+    Absent,
+    /// Field was explicitly present with JSON `null`.
+    Null,
+    /// Field was explicitly present with a non-null value.
+    Value(T),
+}
+
+impl<T> OptionalField<T> {
+    /// Return `true` when the field was omitted from the JSON object.
+    pub const fn is_absent(&self) -> bool {
+        matches!(self, Self::Absent)
+    }
+
+    /// Return the inner value when present and non-null.
+    pub const fn as_value(&self) -> Option<&T> {
+        match self {
+            Self::Value(value) => Some(value),
+            Self::Absent | Self::Null => None,
+        }
+    }
+}
+
+impl<T: Serialize> Serialize for OptionalField<T> {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match self {
+            Self::Absent | Self::Null => serializer.serialize_none(),
+            Self::Value(value) => value.serialize(serializer),
+        }
+    }
+}
+
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for OptionalField<T> {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        match Option::<T>::deserialize(deserializer)? {
+            None => Ok(Self::Null),
+            Some(value) => Ok(Self::Value(value)),
+        }
+    }
+}
+
+/// Deserialize an optional-but-non-nullable JSON field: when the key is omitted,
+/// `#[serde(default)]` yields `None`; when the key is present, explicit `null` is rejected.
+pub(crate) fn deserialize_present_non_null<'de, D, T>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
+}
 
 /// Exact merge subject evaluated for eligibility.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,7 +137,11 @@ pub struct Policy {
     /// Obligation identifiers that can never be waived by an exception grant.
     pub nonwaivable: Vec<String>,
     /// Optional policy-declared data-driven obligation outcome specifications.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub obligation_specs: Option<BTreeMap<String, ObligationSpec>>,
 }
 
@@ -110,9 +181,9 @@ pub struct Observation {
     pub attempt: i64,
     /// Observation tick checked against `[window_start_tick, window_end_tick]`.
     pub tick: i64,
-    /// Optional occurrence tick preserved when supplied.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub occurrence_tick: Option<i64>,
+    /// Optional occurrence tick preserving absent vs explicit `null` vs integer value.
+    #[serde(default, skip_serializing_if = "OptionalField::is_absent")]
+    pub occurrence_tick: OptionalField<i64>,
     /// Completeness state of the observation collection.
     pub collection: CollectionState,
     /// Recorded outcome string interpreted by the obligation registry.
@@ -445,10 +516,18 @@ pub struct MergeDecisionPredicate {
     /// Decision receipt and its canonical digest.
     pub decision: DecisionPayload,
     /// Optional references to observations considered.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub evidence_references: Option<Vec<EvidenceReference>>,
     /// Optional tick window context.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub evaluation_context: Option<InTotoEvaluationContext>,
 }
 

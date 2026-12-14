@@ -27,6 +27,7 @@ SCHEMA_FILENAMES = (
     "release-publication.schema.json",
 )
 VECTORS_FILENAME = "golden-vectors.json"
+GRAPHQL_SDL_FILENAME = "axio-v1.graphql"
 
 
 class ContractValidationError(ValueError):
@@ -384,11 +385,223 @@ def _validate_golden_vectors(
     return len(vectors)
 
 
+def _parse_graphql_sdl(
+    sdl_text: str,
+) -> tuple[dict[str, dict[str, bool]], dict[str, list[str]]]:
+    """Parse GraphQL SDL input/type field maps (field -> is_non_null) and enum value lists."""
+    object_types: dict[str, dict[str, bool]] = {}
+    enums: dict[str, list[str]] = {}
+    current_kind: str | None = None
+    current_name: str | None = None
+    in_block_docstring = False
+
+    for raw_line in sdl_text.splitlines():
+        line = raw_line.strip()
+        if line.startswith('"""'):
+            if line == '"""' or line.count('"""') == 1:
+                in_block_docstring = not in_block_docstring
+            continue
+        if in_block_docstring or not line or line.startswith("#"):
+            continue
+        if line == "}":
+            current_kind = None
+            current_name = None
+            continue
+
+        obj_match = re.match(r"^(input|type)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{$", line)
+        if obj_match:
+            current_kind = "object"
+            current_name = obj_match.group(2)
+            if current_name in object_types or current_name in enums:
+                raise ContractValidationError(f"duplicate GraphQL SDL declaration: {current_name}")
+            object_types[current_name] = {}
+            continue
+
+        enum_match = re.match(r"^enum\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{$", line)
+        if enum_match:
+            current_kind = "enum"
+            current_name = enum_match.group(1)
+            if current_name in object_types or current_name in enums:
+                raise ContractValidationError(f"duplicate GraphQL SDL declaration: {current_name}")
+            enums[current_name] = []
+            continue
+
+        if current_kind == "object" and current_name is not None:
+            field_match = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.+)$", line)
+            if not field_match:
+                raise ContractValidationError(
+                    f"malformed field in GraphQL SDL {current_name}: {line!r}"
+                )
+            field_name = field_match.group(1)
+            field_type = field_match.group(2).strip()
+            if field_name in object_types[current_name]:
+                raise ContractValidationError(
+                    f"duplicate field {field_name!r} in GraphQL SDL {current_name}"
+                )
+            object_types[current_name][field_name] = field_type.endswith("!")
+        elif current_kind == "enum" and current_name is not None:
+            enums[current_name].append(line)
+
+    return object_types, enums
+
+
+def _schema_property_allows_null(prop_schema: object) -> bool:
+    if not isinstance(prop_schema, dict):
+        return False
+    if prop_schema.get("type") == "null":
+        return True
+    one_of = prop_schema.get("oneOf")
+    if isinstance(one_of, list):
+        return any(isinstance(b, dict) and b.get("type") == "null" for b in one_of)
+    return False
+
+
+def _validate_sdl_schema_drift(
+    contracts_dir: Path,
+    schemas: dict[str, dict[str, object]],
+) -> int:
+    """Verify field-level and enum-level parity between axio-v1.graphql and JSON Schemas."""
+    sdl_path = contracts_dir / GRAPHQL_SDL_FILENAME
+    if not sdl_path.is_file():
+        raise ContractValidationError(f"missing required GraphQL SDL file: {GRAPHQL_SDL_FILENAME}")
+    sdl_text = sdl_path.read_text(encoding="utf-8")
+    object_types, enums = _parse_graphql_sdl(sdl_text)
+
+    merge_input = schemas["merge-input.schema.json"]
+    receipt = schemas["receipt.schema.json"]
+    eval_error = schemas["evaluation-error.schema.json"]
+    in_toto = schemas["in-toto-decision.schema.json"]
+    release_input = schemas["release-input.schema.json"]
+    release_receipt = schemas["release-receipt.schema.json"]
+
+    def _def(schema_doc: dict[str, object], name: str) -> dict[str, object]:
+        defs = schema_doc.get("$defs")
+        if not isinstance(defs, dict) or not isinstance(defs.get(name), dict):
+            raise ContractValidationError(f"missing $defs.{name} in {schema_doc.get('$id')}")
+        return defs[name]  # type: ignore[return-value]
+
+    type_mappings: dict[str, list[tuple[str, dict[str, object]]]] = {
+        "Subject": [("merge-input.schema.json/$defs/subject", _def(merge_input, "subject"))],
+        "EvaluationContext": [
+            ("merge-input.schema.json/$defs/evaluation_context", _def(merge_input, "evaluation_context")),
+            ("release-input.schema.json/$defs/evaluation_context", _def(release_input, "evaluation_context")),
+        ],
+        "ObligationSpec": [
+            ("merge-input.schema.json/$defs/obligation_spec", _def(merge_input, "obligation_spec")),
+            ("release-input.schema.json/$defs/obligation_spec", _def(release_input, "obligation_spec")),
+        ],
+        "Policy": [
+            ("merge-input.schema.json/$defs/policy", _def(merge_input, "policy")),
+            ("release-input.schema.json/$defs/policy", _def(release_input, "policy")),
+        ],
+        "Observation": [
+            ("merge-input.schema.json/$defs/observation", _def(merge_input, "observation")),
+        ],
+        "ExceptionGrant": [
+            ("merge-input.schema.json/$defs/exception_grant", _def(merge_input, "exception_grant")),
+            ("release-input.schema.json/$defs/exception_grant", _def(release_input, "exception_grant")),
+        ],
+        "MergeInput": [("merge-input.schema.json", merge_input)],
+        "ObligationOutcome": [
+            ("receipt.schema.json/$defs/obligation_outcome", _def(receipt, "obligation_outcome")),
+            ("in-toto-decision.schema.json/$defs/obligation_outcome", _def(in_toto, "obligation_outcome")),
+            ("release-receipt.schema.json/$defs/obligation_outcome", _def(release_receipt, "obligation_outcome")),
+        ],
+        "ValidityInterval": [
+            ("receipt.schema.json/$defs/validity_interval", _def(receipt, "validity_interval")),
+            ("in-toto-decision.schema.json/$defs/validity_interval", _def(in_toto, "validity_interval")),
+            ("release-receipt.schema.json/$defs/validity_interval", _def(release_receipt, "validity_interval")),
+        ],
+        "AppliedException": [
+            ("receipt.schema.json/$defs/applied_exception", _def(receipt, "applied_exception")),
+            ("in-toto-decision.schema.json/$defs/applied_exception", _def(in_toto, "applied_exception")),
+            ("release-receipt.schema.json/$defs/applied_exception", _def(release_receipt, "applied_exception")),
+        ],
+        "MergeReceipt": [
+            ("receipt.schema.json", receipt),
+            ("in-toto-decision.schema.json/$defs/merge_receipt", _def(in_toto, "merge_receipt")),
+        ],
+        "EvaluationError": [("evaluation-error.schema.json", eval_error)],
+    }
+
+    if set(object_types.keys()) != set(type_mappings.keys()):
+        missing = sorted(set(type_mappings.keys()) - set(object_types.keys()))
+        extra = sorted(set(object_types.keys()) - set(type_mappings.keys()))
+        raise ContractValidationError(
+            f"SDL object type drift: missing={missing}, unmapped_extra={extra}"
+        )
+
+    for type_name, targets in type_mappings.items():
+        sdl_fields = object_types[type_name]
+        for label, schema_node in targets:
+            props = schema_node.get("properties")
+            if not isinstance(props, dict):
+                raise ContractValidationError(f"{label}: missing properties object")
+            required_list = schema_node.get("required")
+            required_set = (
+                set(required_list) if isinstance(required_list, list) else set()
+            )
+            sdl_names = set(sdl_fields.keys())
+            schema_names = set(props.keys())
+            if sdl_names != schema_names:
+                missing_in_schema = sorted(sdl_names - schema_names)
+                extra_in_schema = sorted(schema_names - sdl_names)
+                raise ContractValidationError(
+                    f"SDL<->JSON Schema field drift on {type_name} ({label}): "
+                    f"missing_in_schema={missing_in_schema}, extra_in_schema={extra_in_schema}"
+                )
+            for field_name, is_non_null in sdl_fields.items():
+                allows_null = _schema_property_allows_null(props[field_name])
+                is_required = field_name in required_set
+                if is_non_null and (not is_required or allows_null):
+                    raise ContractValidationError(
+                        f"SDL<->JSON Schema nullability drift on {type_name}.{field_name} ({label}): "
+                        f"SDL is non-null (!) but schema has required={is_required}, allows_null={allows_null}"
+                    )
+                if not is_non_null and (is_required and not allows_null):
+                    raise ContractValidationError(
+                        f"SDL<->JSON Schema nullability drift on {type_name}.{field_name} ({label}): "
+                        f"SDL is nullable/optional but schema requires non-null"
+                    )
+
+    obs_props = _def(merge_input, "observation").get("properties")
+    collection_schema = obs_props["collection"] if isinstance(obs_props, dict) else {}
+    enum_mappings: dict[str, list[tuple[str, object]]] = {
+        "ObligationState": [
+            ("receipt.schema.json/$defs/obligation_state", _def(receipt, "obligation_state").get("enum")),
+            ("in-toto-decision.schema.json/$defs/obligation_state", _def(in_toto, "obligation_state").get("enum")),
+            ("release-receipt.schema.json/$defs/obligation_state", _def(release_receipt, "obligation_state").get("enum")),
+        ],
+        "CollectionState": [
+            (
+                "merge-input.schema.json/$defs/observation.properties.collection",
+                collection_schema.get("enum") if isinstance(collection_schema, dict) else None,
+            ),
+        ],
+    }
+
+    if set(enums.keys()) != set(enum_mappings.keys()):
+        raise ContractValidationError(
+            f"SDL enum drift: sdl={sorted(enums.keys())}, expected={sorted(enum_mappings.keys())}"
+        )
+    for enum_name, targets in enum_mappings.items():
+        sdl_vals = enums[enum_name]
+        for label, schema_vals in targets:
+            if not isinstance(schema_vals, list) or sdl_vals != schema_vals:
+                raise ContractValidationError(
+                    f"SDL<->JSON Schema enum drift on {enum_name} ({label}): "
+                    f"sdl={sdl_vals!r}, schema={schema_vals!r}"
+                )
+
+    return len(object_types) + len(enums)
+
+
 def main() -> int:
-    """Validate all v1 schemas and RFC 8785 golden vectors in this directory."""
+    """Validate all v1 schemas, SDL field parity, and RFC 8785 golden vectors in this directory."""
     contracts_dir = Path(__file__).resolve().parent
     try:
         schemas = _validate_schemas(contracts_dir)
+        sdl_type_count = _validate_sdl_schema_drift(contracts_dir, schemas)
         vector_count = _validate_golden_vectors(contracts_dir, schemas)
     except (ContractValidationError, OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
         print(f"axio v1 independent validation FAILED: {err}", file=sys.stderr)
@@ -396,7 +609,8 @@ def main() -> int:
 
     print(
         f"axio v1 independent validation PASSED: "
-        f"{len(schemas)} schemas, {vector_count} RFC 8785 golden vectors verified."
+        f"{len(schemas)} schemas, {sdl_type_count} SDL declarations, "
+        f"{vector_count} RFC 8785 golden vectors verified."
     )
     return 0
 

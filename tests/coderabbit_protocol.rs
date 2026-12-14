@@ -128,7 +128,7 @@ fn obs(
         integration: "int111".to_owned(),
         attempt,
         tick,
-        occurrence_tick: Some(tick),
+        occurrence_tick: axio_core::OptionalField::Value(tick),
         collection: CollectionState::Complete,
         outcome: outcome.to_owned(),
     }

@@ -40,7 +40,7 @@
 
 use axio_core::{
     CollectionState, EvaluationContext, ExceptionGrant, INPUT_SCHEMA, MAX_INPUT_BYTES,
-    MAX_OBSERVATIONS, MergeInput, Observation, Policy, Subject,
+    MAX_OBSERVATIONS, MergeInput, Observation, OptionalField, Policy, Subject,
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -292,7 +292,7 @@ fn normalize_check_runs(
             integration: run.integration_sha.clone(),
             attempt: run.run_attempt,
             tick: run.completed_tick,
-            occurrence_tick: None,
+            occurrence_tick: OptionalField::Absent,
             collection,
             outcome: run.conclusion.clone(),
         });
@@ -335,7 +335,7 @@ fn normalize_reviews(
             integration: pr.merge_commit_sha.clone(),
             attempt: 1,
             tick: review.submitted_tick,
-            occurrence_tick: None,
+            occurrence_tick: OptionalField::Absent,
             collection,
             outcome: map_review_state(&review.state),
         });
@@ -376,7 +376,7 @@ fn normalize_threads(
         integration: pr.merge_commit_sha.clone(),
         attempt: 1,
         tick: threads.observed_tick,
-        occurrence_tick: None,
+        occurrence_tick: OptionalField::Absent,
         collection,
         outcome: outcome.to_owned(),
     });

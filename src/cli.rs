@@ -657,8 +657,16 @@ fn parse_explain_args(args: &[OsString]) -> ParseFlagOutcome<ExplainArgs> {
 }
 
 fn parse_receipt_bytes(bytes: &[u8]) -> Result<MergeReceipt, (&'static str, &'static str)> {
-    let receipt: MergeReceipt =
+    let value: Value =
         serde_json::from_slice(bytes).map_err(|_| ("invalid-input", "receipt.invalid"))?;
+    let Some(obj) = value.as_object() else {
+        return Err(("invalid-input", "receipt.invalid"));
+    };
+    if !obj.contains_key("exception") {
+        return Err(("invalid-input", "receipt.invalid"));
+    }
+    let receipt: MergeReceipt =
+        serde_json::from_value(value).map_err(|_| ("invalid-input", "receipt.invalid"))?;
     if receipt.schema != RECEIPT_SCHEMA
         || receipt.profile != MERGE_PROFILE
         || receipt.evaluator_semantics != EVALUATOR_SEMANTICS

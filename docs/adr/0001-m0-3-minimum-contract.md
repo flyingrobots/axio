@@ -30,8 +30,8 @@ All three M0.2 evaluator candidates (`python-baseline`, `regorus-rego`, and `rus
 | 5 | Subject, evidence, and predicate semantics | Exact opaque merge subject, bounded data-driven obligation registry, 4-valued states (`met`, `failed`, `unknown`, `na`) | Addresses closed-enum friction noted in M0.2 counter-evidence without an ad hoc expression language |
 | 6 | Trust and admission | Explicit injected trust context, no ambient keys or clocks, in-toto Statement v1 outer envelope | `experiments/m0/candidates/regorus-rego/in-toto-assessment.md` and validated witness |
 | 7 | Resource limits | Explicit `16 MiB` input cap, `64` obligations, `4096` observations, `32` dependency depth | Closes unexercised-bounds caveat observed on `rust-dedicated` and `regorus-rego` in M0.2 |
-| 8 | CLI contract | Machine JSON Lines + `--human`, distinct exit codes (`0`, `1`, `2`, `3`, `4`) | Separates eligible, negative receipt, evaluation error, usage, and I/O failures |
-| 9 | Exception model | Preserves original adverse outcome and remediation; nonwaivable integrity refusal | Verified across M0.2 `exception` and `nonwaivable` fixtures (`4/4` replay) |
+| 8 | CLI contract | Machine JSON Lines + `--human`, distinct exit codes (`0`, `1`, `2`, `3`, `4`) | Separates success, negative/mismatch/discrepancy (`1` on `stdout`), eval error (`2` on `stderr`), usage (`3`), and I/O (`4`) |
+| 9 | Exception model | Preserves original adverse outcome and remediation; nonwaivable integrity refusal; disabled in initial live pilot | Verified across M0.2 `exception` and `nonwaivable` fixtures (`4/4` replay); operational issuance deferred until pre-enforcement prerequisites are met |
 | 10 | Provider profile | Documented GitHub merge profile assumptions (demonstration deferred to M2b) | `provider.json` prior-head refusal boundary separates eligibility, authorization, and execution |
 | 11 | Pilot repository | `flyingrobots/taskalisk` recommended; existing protections preserved | Shadow-first adoption under [Axio-x-Taskalisk ADR](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) |
 
@@ -51,7 +51,21 @@ The pure Rust core remains replaceable behind the normative v1 contract so any i
 
 ### Decision 2: Schema authoring — GraphQL SDL plus normative JSON Schema 2020-12
 
-Axio authors its human-oriented structural contract in GraphQL SDL ([contracts/v1/axio-v1.graphql](../../contracts/v1/axio-v1.graphql)) and publishes normative, self-contained JSON Schema 2020-12 documents ([contracts/v1/merge-input.schema.json](../../contracts/v1/merge-input.schema.json), [contracts/v1/receipt.schema.json](../../contracts/v1/receipt.schema.json), [contracts/v1/evaluation-error.schema.json](../../contracts/v1/evaluation-error.schema.json), and [contracts/v1/in-toto-decision.schema.json](../../contracts/v1/in-toto-decision.schema.json)) for machine validation. Because M0.2 observed that `wesley-cli-rust` currently rejects typed flags, positional arguments, and multi-word subcommands (`experiments/m0/REPORT.md` Table 3.1), M0.4 does not require Wesley or any ecosystem tooling to validate or implement the v1 contract. Automated tests in `tests/m0_4_contracts.rs` and the standalone Python 3 validator prevent drift between the SDL, JSON Schemas, and golden vectors.
+Axio authors its human-oriented structural contract in GraphQL SDL ([contracts/v1/axio-v1.graphql](../../contracts/v1/axio-v1.graphql)) and publishes normative, self-contained JSON Schema 2020-12 documents ([contracts/v1/merge-input.schema.json](../../contracts/v1/merge-input.schema.json), [contracts/v1/receipt.schema.json](../../contracts/v1/receipt.schema.json), [contracts/v1/evaluation-error.schema.json](../../contracts/v1/evaluation-error.schema.json), [contracts/v1/in-toto-decision.schema.json](../../contracts/v1/in-toto-decision.schema.json), [contracts/v1/release-input.schema.json](../../contracts/v1/release-input.schema.json), [contracts/v1/release-receipt.schema.json](../../contracts/v1/release-receipt.schema.json), and [contracts/v1/release-publication.schema.json](../../contracts/v1/release-publication.schema.json)) for machine wire validation.
+
+Per Founding Design §20, Table 2.0 compares the preferred GraphQL SDL candidate against schema-authoring alternatives on the same contract requirements:
+
+| Candidate | Human readability | Independent offline validation | Strict wire bounds (`additionalProperties`, `±(2^53-1)`) | Tooling independence | Assessment |
+| --- | --- | --- | --- | --- | --- |
+| GraphQL SDL + normative JSON Schema 2020-12 (selected) | High (concise SDL types) | Standard JSON Schema 2020-12 + stdlib Python validator | Native in JSON Schema 2020-12 | Zero Rust/Wesley dependency | Selected; automated field-level drift detection enforces lockstep parity |
+| Standalone JSON Schema 2020-12 only | Moderate (verbose `$defs`) | Standard JSON Schema 2020-12 | Native | Zero Rust/Wesley dependency | Viable fallback, but loses compact human overview of the domain model |
+| GraphQL SDL + Wesley-generated codecs only | High | Requires Wesley toolchain | Not expressible in SDL alone | Fails M0.2 observation (`wesley-cli-rust` CLI limitations) | Rejected for v1 normative boundary; Wesley remains an optional adapter |
+| Protobuf / FlatBuffers / CDDL + CBOR | Moderate | Requires binary schema compiler or CBOR decoder | Requires custom canonicalization profile | Adds binary toolchain friction for operators | Rejected for v1 human-inspectable JSON wire contract |
+| Language-first structs (Rust / TypeScript) | High in one language | Ties contract to one compiler/runtime | Ad hoc per language | Violates HEXAGON replaceability | Rejected |
+
+_Table 2.0. Founding Design §20 schema-authoring comparison against v1 contract requirements._
+
+**Contract ownership and drift prevention:** The Draft 2020-12 JSON Schemas own normative wire validation (`additionalProperties: false`, required keys, explicit nullability, and IEEE-754 safe integer bounds), while `contracts/v1/axio-v1.graphql` owns the human-oriented structural summary. Automated field-level drift detection in both Rust (`tests/d1_contract_conformance.rs`) and the standalone Python 3 validator (`contracts/v1/validate_independent.py`) parses every `input`, `type`, and `enum` in `axio-v1.graphql` and fails immediately on any missing field, extra field, nullability mismatch, or enum discrepancy across all normative schemas.
 
 Independent implementers can validate all v1 documents using standard JSON Schema 2020-12 tooling without installing Rust or Wesley.
 
@@ -65,7 +79,7 @@ All v1 wire documents remain valid UTF-8 JSON conforming to their declared schem
 
 Axio adopts RFC 8785 JSON Canonicalization Scheme (JCS) over UTF-8 with SHA-256 digests (`hex` lowercase, 64 characters) for canonical document identity, policy digests, evidence manifest digests, and receipt digests. All three M0.2 implementations achieved `18/18` three-way byte-identical RFC 8785 outputs across macOS `arm64` and offline Linux Docker (`experiments/m0/results/report.json`). To close the Python large-integer edge documented in `experiments/m0/REPORT.md` Table 3.1, v1 restricts all JSON integers in canonicalized documents to IEEE-754 exact safe integer bounds (`-9_007_199_254_740_991` to `9_007_199_254_740_991`, i.e., `±(2^53 - 1)`), forbids floating-point numbers in v1 contract fields, mandates UTF-16 code-unit object-key sorting per RFC 8785 §3.2.3, enforces explicit array ordering (`obligations` sorted ascending by `id`, `evidence` sorted ascending by observation `identity`), and applies domain separation via explicit `schema`, `profile`, `evaluator_semantics`, and `result_kind` fields.
 
-Canonical identity binds both schema structure and evaluator semantics, and unsupported versions must fail closed with an evaluation error.
+Canonical identity binds every normative component necessary to interpret a receipt: `schema`, `profile`, `evaluator_semantics`, `result_kind`, `policy_digest`, and `evidence_manifest_digest` (plus `artifact_manifest_digest` on release receipts). Unsupported versions must fail closed with an evaluation error. Absent keys, explicit `null`, and present values remain strictly distinct through decoding and JCS canonicalization: in particular, `Observation.occurrence_tick` preserves all three states (`absent` -> `ea6612386599…`, explicit `null` -> `e0f92dc936ac…`, integer `95` -> `fbbecac0c3b2…`), while optional non-nullable fields (`Policy.obligation_specs`, `ReleaseObservation.{attestation_uri, predicate_type}`, `PublicationAuthorization.reason`, `ObservedPublication.detail`, `MergeDecisionPredicate.{evidence_references, evaluation_context}`) reject explicit `null`, and required nullable fields (`MergeInput.grant`, `ReleaseInput.grant`, `MergeReceipt.exception`, `ReleaseReceipt.exception`) reject omission (full audit in [contracts/v1/README.md](../../contracts/v1/README.md)).
 
 ### Decision 5: Subject, evidence, and predicate semantics — exact merge subject, bounded obligation registry, 4-valued states
 
@@ -96,23 +110,31 @@ Any input exceeding these limits or containing a dependency cycle must be refuse
 
 ### Decision 8: CLI contract — JSON Lines, `--human`, and distinct exit codes
 
-The v1 CLI emits deterministic machine-readable JSON Lines on `stdout` by default and provides an explicit `--human` flag for human-readable diagnostic summaries, reserving `stderr` for diagnostic errors. Exit codes strictly distinguish decision outcomes from operational failures so orchestrators never confuse an ineligible merge with a tool crash:
+The v1 CLI emits deterministic machine-readable JSON Lines on `stdout` by default and provides an explicit `--human` flag for human-readable diagnostic summaries, reserving `stderr` for structured evaluation/verification errors and operational CLI/I/O diagnostics. Exit codes strictly distinguish successful commands, valid negative/mismatch/discrepancy outcomes, and errors so orchestrators never confuse an ineligible merge or verification mismatch with a tool crash:
 
-| Exit code | Meaning | `stdout` contract |
+| Exit code | Meaning | Stream contract |
 | --- | --- | --- |
-| `0` | Eligible merge receipt (`effective_eligibility: true`) or successful verify/explain/compare | Canonical receipt or command result JSON line |
-| `1` | Valid negative merge receipt (`effective_eligibility: false`) | Canonical negative receipt JSON line |
-| `2` | Evaluation, schema, or offline verification error (`result_kind: "evaluation_error"`) | Structured `EvaluationError` JSON line |
-| `3` | CLI usage or argument error | Diagnostic message on `stderr` |
-| `4` | I/O or filesystem error (unreadable input, write failure) | Diagnostic message on `stderr` |
+| `0` | Successful command, including eligible evaluation (`effective_eligibility: true`), successful verification (including verification of a valid negative receipt), `explain`, `diff-policy`, and clean `reconcile-release` | Canonical result JSON line (or `--human` summary) on `stdout`; `stderr` empty |
+| `1` | Valid negative evaluation (`effective_eligibility: false`), verification mismatch (`verified: false`), or reconciliation discrepancy (`discrepancies` non-empty), according to the command | Canonical negative receipt, verification report, or reconciliation report on `stdout`; `stderr` empty |
+| `2` | Structured evaluation, schema, or verification error (`result_kind: "evaluation_error"`) | Structured `EvaluationError` JSON line (or `--human` diagnostic) emitted on `stderr`; `stdout` empty |
+| `3` | CLI usage or argument error | Structured CLI error JSON line (or `--human` diagnostic) emitted on `stderr`; `stdout` empty |
+| `4` | I/O or filesystem error (unreadable input, write failure) | Structured CLI error JSON line (or `--human` diagnostic) emitted on `stderr`; `stdout` empty |
 
-_Table 2.2. Normative v1 CLI exit codes separating eligibility from errors._
+_Table 2.2. Normative v1 CLI exit codes and stream contracts across `evaluate`, `verify`, `explain`, `diff-policy`, `evaluate-release`, `verify-release`, and `reconcile-release`._
 
 Machine consumers parse the structured JSON contract and exit code together without scraping `--human` output.
 
-### Decision 9: Exception model — preserved adverse outcome and nonwaivable integrity refusal
+### Decision 9: Exception model — preserved adverse outcome, nonwaivable integrity refusal, and pilot disablement
 
 An authorized `ExceptionGrant` (issued by a member of `context.trusted_grant_issuers`, matching exact `policy`, `subject`, and `obligation`, and valid for `first_tick <= evaluation_tick <= last_tick`) may adjust `effective_eligibility` to `true` only when `policy.exception_allowed` is `true` and the target obligation is not listed in `policy.nonwaivable`. When an exception applies, the receipt MUST preserve `ordinary_eligibility: false`, preserve the obligation's original adverse state (`failed` or `unknown`) inside `obligations`, and record the full `AppliedException` (`grant_issuer`, `obligation`, `original_state`, `reason`, `remediation`, `validity_interval`). Grants targeting a `nonwaivable` obligation, an unauthorized issuer, a mismatched subject/policy, or an expired tick interval are refused without altering eligibility.
+
+**Initial live pilot policy:** Operational exception issuance and consumption are **disabled during the initial live pilot** (`flyingrobots/taskalisk` shadow pilot: pilot policies keep `exception_allowed: false` and `trusted_grant_issuers: []`, while core exception semantics and conformance tests remain verified offline). Before operational exceptions may be enabled for any enforcement profile, all of the following pre-enforcement prerequisites MUST be designed, implemented, and verified:
+
+1. **Authorized grant issuers:** Explicit governance and trust-anchor roster defining which principals or keys may issue grants for each repository and policy.
+2. **Grant authenticity:** Cryptographic signing and offline verification of `ExceptionGrant` payloads (binding issuer identity to a verifiable signature outside the pure core).
+3. **Revocation semantics:** Deterministic revocation or early-invalidation handling (for example, short-lived validity windows, revocation lists, or superseding revocation records).
+4. **Subject and policy binding:** Strict binding of grants to exact subject coordinates (commit/integration identity) and `policy_digest` so a grant cannot be replayed across pull requests, force-pushes, or policy revisions.
+5. **Auditable issuance workflows:** Dual-control or break-glass approval workflows, mandatory follow-up remediation tracking, and immutable audit logging of every grant issued and consumed.
 
 Exceptions remain auditable overrides on top of unmodified factual outcomes rather than silent erasures of failed obligations.
 

@@ -25,7 +25,7 @@ use crate::github::AdapterError;
 use axio_core::{
     CollectionState, EVALUATOR_SEMANTICS, EvaluationContext, EvaluationError, ExceptionGrant,
     INPUT_SCHEMA, MAX_INPUT_BYTES, MAX_OBSERVATIONS, MERGE_PROFILE, MergeInput, MergeReceipt,
-    Observation, Policy, RECEIPT_SCHEMA, RESULT_KIND_RECEIPT, Subject,
+    Observation, OptionalField, Policy, RECEIPT_SCHEMA, RESULT_KIND_RECEIPT, Subject,
 };
 use serde::{Deserialize, Serialize};
 
@@ -514,7 +514,7 @@ fn normalize_checks(
             integration: check.integration_sha.clone(),
             attempt: if multi_check { 1 } else { check.attempt },
             tick: check.observed_tick,
-            occurrence_tick: None,
+            occurrence_tick: OptionalField::Absent,
             collection: effective_collection(base_complete && all_latest_complete, check.complete),
             outcome: outcome.to_owned(),
         });
@@ -568,7 +568,7 @@ fn normalize_review_receipts(
             integration: snapshot.integration_sha.clone(),
             attempt: receipt.attempt,
             tick: receipt.submitted_tick,
-            occurrence_tick: None,
+            occurrence_tick: OptionalField::Absent,
             collection: effective_collection(base_complete, receipt.complete),
             outcome: map_review_receipt_outcome(receipt),
         });
@@ -608,7 +608,7 @@ fn normalize_threads(
         integration: snapshot.integration_sha.clone(),
         attempt: 1,
         tick: threads.observed_tick,
-        occurrence_tick: None,
+        occurrence_tick: OptionalField::Absent,
         collection,
         outcome: outcome.to_owned(),
     });
