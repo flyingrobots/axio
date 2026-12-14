@@ -29,7 +29,7 @@ All three M0.2 evaluator candidates (`python-baseline`, `regorus-rego`, and `rus
 | 4 | Canonical encoding | RFC 8785 (JCS) with IEEE-754 safe integers and explicit array ordering | `18/18` 3-way byte-identical across Python, Regorus, and Rust; `±9_007_199_254_740_991` integer bound |
 | 5 | Subject, evidence, and predicate semantics | Exact opaque merge subject, bounded data-driven obligation registry, 4-valued states (`met`, `failed`, `unknown`, `na`) | Addresses closed-enum friction noted in M0.2 counter-evidence without an ad hoc expression language |
 | 6 | Trust and admission | Explicit injected trust context, no ambient keys or clocks, in-toto Statement v1 outer envelope | `experiments/m0/candidates/regorus-rego/in-toto-assessment.md` and validated witness |
-| 7 | Resource limits | Explicit `16 MiB` input cap, `64` obligations, `4096` observations, `32` dependency depth | Closes unexercised-bounds caveat observed on `rust-dedicated` and `regorus-rego` in M0.2 |
+| 7 | Resource limits | Explicit `16 MiB` input cap, `64` obligations, `4096` observations, `32` dependency depth, `256` release artifacts | Closes unexercised-bounds caveat observed on `rust-dedicated` and `regorus-rego` in M0.2 |
 | 8 | CLI contract | Machine JSON Lines + `--human`, distinct exit codes (`0`, `1`, `2`, `3`, `4`) | Separates success, negative/mismatch/discrepancy (`1` on `stdout`), eval error (`2` on `stderr`), usage (`3`), and I/O (`4`) |
 | 9 | Exception model | Preserves original adverse outcome and remediation; nonwaivable integrity refusal; disabled in initial live pilot | Verified across M0.2 `exception` and `nonwaivable` fixtures (`4/4` replay); operational issuance deferred until pre-enforcement prerequisites are met |
 | 10 | Provider profile | Documented GitHub merge profile assumptions (offline M2b adversarial conformance implemented; live enforcement unauthorized) | `provider.json` prior-head refusal boundary separates eligibility, authorization, and execution |
@@ -71,9 +71,14 @@ Independent implementers can validate all v1 documents using standard JSON Schem
 
 ### Decision 3: Wire representation — human-readable UTF-8 JSON
 
-Axio uses UTF-8 JSON as its sole v1 wire representation for merge inputs, decision receipts, evaluation errors, and outer in-toto envelopes. Every normative v1 JSON Schema sets `"additionalProperties": false`, rejects duplicate keys and non-finite numbers at the decoding boundary, and keeps missing, `null`, empty, `0`, and `false` strictly distinct. Human-readable JSON allows operators and external consumers (such as Baton and SLAPS) to inspect retained evidence bundles and receipts with standard tools without a proprietary decoder.
+Axio uses UTF-8 JSON as its sole v1 wire representation for merge inputs, release inputs, decision receipts, standalone policies, publication records, evaluation errors, and outer in-toto envelopes. Human-readable JSON allows operators and external consumers (such as Baton and SLAPS) to inspect retained evidence bundles and receipts with standard tools without a proprietary decoder.
 
-All v1 wire documents remain valid UTF-8 JSON conforming to their declared schema identifier.
+Wire admission separates **strict decoder responsibilities** from **JSON Schema 2020-12 responsibilities** uniformly across every v1 CLI and library entry point (`evaluate`, `verify`, `explain`, `diff-policy`, `evaluate-release`, `verify-release`, and `reconcile-release`):
+
+- **Strict decoder (`parse_strict_json_value`):** Enforces the pre-parse raw byte cap (`16 MiB`), valid UTF-8, duplicate JSON object-key rejection at every nesting depth (including nested policy maps such as `dependencies`, `obligation_specs`, and `trusted_producers`), IEEE-754 exact safe integer bounds (`±(2^53 - 1)`), rejection of floating-point numbers and non-finite numeric tokens, and rejection of trailing non-whitespace tokens.
+- **JSON Schema 2020-12:** Owns structural shape, required vs. optional property presence, `"additionalProperties": false`, field types, explicit nullability (`missing`, `null`, empty, `0`, and `false` strictly distinct), closed enums, string lengths, and regex patterns (such as exact 64-character lowercase SHA-256 digests).
+
+All v1 wire documents remain valid UTF-8 JSON conforming to both the strict decoder and their declared schema identifier.
 
 ### Decision 4: Canonical encoding — RFC 8785 (JCS) with safe integers and explicit array ordering
 
@@ -83,7 +88,11 @@ Canonical identity binds every normative component necessary to interpret a rece
 
 ### Decision 5: Subject, evidence, and predicate semantics — exact merge subject, bounded obligation registry, 4-valued states
 
-Axio evaluates an exact opaque merge subject (`id`, `repository`, `pull_request`, `target`, `base`, `head`, `integration`) against explicit observations bound to that exact subject, attempt, tick, producer, and collection completeness. Each required obligation evaluates to one of four closed states: `met`, `failed`, `unknown`, or `na`. To resolve the closed-enum extensibility friction identified as M0.2 counter-evidence (`experiments/m0/REPORT.md` §6), v1 publishes a normative language-independent built-in obligation registry ([contracts/v1/obligation-registry.json](../../contracts/v1/obligation-registry.json)) bound to `evaluator_semantics` (`axio.merge.eval/1` and `axio.release.eval/1`) alongside a bounded, data-driven `obligation_specs` map on `Policy` mapping obligation IDs to explicit `{positive_outcomes, adverse_outcomes}` string sets—allowing new repository obligations without recompiling `axio-core` and without introducing a Turing-complete or ad hoc expression language. Contradictory observations, untrusted producers, stale ticks outside `[window_start_tick, window_end_tick]`, subject mismatches, and incomplete collections never silently produce `met`.
+Axio evaluates an exact opaque merge subject (`id`, `repository`, `pull_request`, `target`, `base`, `head`, `integration`) against explicit observations bound to that exact subject, attempt, tick, producer, and collection completeness. Each required obligation evaluates to one of four closed states: `met`, `failed`, `unknown`, or `na`. To resolve the closed-enum extensibility friction identified as M0.2 counter-evidence (`experiments/m0/REPORT.md` §6), v1 publishes a normative language-independent built-in obligation registry ([contracts/v1/obligation-registry.json](../../contracts/v1/obligation-registry.json)) bound to `evaluator_semantics` (`axio.merge.eval/1` and `axio.release.eval/1`) alongside a bounded, data-driven `obligation_specs` map on `Policy` mapping obligation IDs to explicit `{positive_outcomes, adverse_outcomes}` string sets—allowing new repository obligations without recompiling `axio-core` and without introducing a Turing-complete or ad hoc expression language.
+
+**Supersession before completeness:** For every obligation (in both merge and release evaluation), applicability checks exact obligation ID, exact subject binding, trusted producer authority, and freshness (`window_start_tick <= tick <= window_end_tick`) *before* checking `collection` completeness or outcome polarity. The evaluator computes `max_attempt` over all applicable observations—including `collection: "incomplete"` and unrecognized outcomes. If any applicable observation at `max_attempt` has `collection: "incomplete"`, the obligation MUST evaluate to `state: "unknown"`, `reason: "evidence.missing"`, `evidence: []` and MUST NEVER fall back to an older attempt or establish `met`. Contradictory complete observations at `max_attempt`, untrusted producers, stale ticks outside `[window_start_tick, window_end_tick]`, subject mismatches, unrecognized outcomes at `max_attempt`, and incomplete collections never silently produce `met`.
+
+**Semantic compatibility assessment:** Fixing newer-incomplete-attempt supersession is a pre-ratification v1 defect fix applied while ADR 0001 remains `proposed — awaiting owner sign-off` and before freezing `axio.merge.eval/1` and `axio.release.eval/1`. Frozen M0 comparative inputs under `docs/m0/` remain untouched, and all previously published M0.4 golden vectors and cross-architecture canonical digests remain byte-identical.
 
 Evaluation errors (`result_kind: "evaluation_error"`) remain strictly distinct from valid negative receipts (`result_kind: "receipt"`, `effective_eligibility: false`).
 
@@ -95,18 +104,21 @@ Deterministic offline verification stays inside the pure core while effectful ke
 
 ### Decision 7: Resource limits — explicit input and structural caps
 
-To close the unexercised resource-limit caveat recorded for `rust-dedicated` and `regorus-rego` in `experiments/m0/REPORT.md` Table 3.1, v1 mandates explicit, pre-allocation bounds across every conforming evaluator and validator:
+To close the unexercised resource-limit caveat recorded for `rust-dedicated` and `regorus-rego` in `experiments/m0/REPORT.md` Table 3.1, v1 mandates explicit, bounded limits across every conforming evaluator and validator, with explicit enforcement timing:
 
-| Constant | Normative v1 limit | Purpose |
-| --- | --- | --- |
-| `MAX_INPUT_BYTES` | `16777216` (`16 MiB`) | Maximum raw UTF-8 byte length of an input document before JSON parsing |
-| `MAX_OBLIGATIONS` | `64` | Maximum distinct required obligations or `obligation_specs` entries per policy |
-| `MAX_OBSERVATIONS` | `4096` | Maximum observation records per merge input bundle |
-| `MAX_DEPENDENCY_DEPTH` | `32` | Maximum acyclic dependency chain depth across policy obligations (cycles refused) |
+| Constant | Normative v1 limit | Enforcement timing | Purpose |
+| --- | --- | --- | --- |
+| `MAX_INPUT_BYTES` | `16777216` (`16 MiB`) | Pre-parse (bounded file read and raw slice length check before JSON decoding) | Maximum raw UTF-8 byte length of any JSON wire document (bundles, receipts, policies, authorizations, publications) |
+| `MAX_OBLIGATIONS` | `64` | During decoding / pre-evaluation structural validation | Maximum distinct required obligations, dependency entries, nonwaivable entries, or `obligation_specs` entries per policy |
+| `MAX_OBSERVATIONS` | `4096` | During decoding (strict array cap) and pre-evaluation validation | Maximum observation records per merge or release input bundle |
+| `MAX_DEPENDENCY_DEPTH` | `32` | During decoding / pre-evaluation structural validation | Maximum acyclic dependency chain depth across policy obligations (cycles refused) |
+| `MAX_ARTIFACTS` | `256` | During decoding / pre-evaluation structural validation | Maximum artifact entries in a release subject or observed publication record |
 
-_Table 2.1. Normative v1 resource limits enforced before evaluation._
+_Table 2.1. Normative v1 resource limits and enforcement timing._
 
-Any input exceeding these limits or containing a dependency cycle must be refused deterministically with an `EvaluationError` rather than truncated or silently ignored.
+**Release artifact payload streaming:** Exact-byte release verification (`verify-release` and `verify_release_independent.py`) hashes release artifact files on disk using bounded `8 KiB` streaming SHA-256 reads independently of the `16 MiB` JSON document limit, so large release archives never require in-memory buffering while JSON metadata documents remain strictly capped at `16 MiB`.
+
+Any JSON input exceeding these limits or containing a dependency cycle must be refused deterministically with an `EvaluationError` rather than truncated or silently ignored.
 
 ### Decision 8: CLI contract — JSON Lines, `--human`, and distinct exit codes
 
@@ -126,9 +138,11 @@ Machine consumers parse the structured JSON contract and exit code together with
 
 ### Decision 9: Exception model — preserved adverse outcome, nonwaivable integrity refusal, and pilot disablement
 
-An authorized `ExceptionGrant` (issued by a member of `context.trusted_grant_issuers`, matching exact `policy`, `subject`, and `obligation`, and valid for `first_tick <= evaluation_tick <= last_tick`) may adjust `effective_eligibility` to `true` only when `policy.exception_allowed` is `true` and the target obligation is not listed in `policy.nonwaivable`. When an exception applies, the receipt MUST preserve `ordinary_eligibility: false`, preserve the obligation's original adverse state (`failed` or `unknown`) inside `obligations`, and record the full `AppliedException` (`grant_issuer`, `obligation`, `original_state` restricted to `AdverseObligationState` (`failed` or `unknown`) and matching the preserved obligation state, `reason`, `remediation`, `validity_interval`). Grants targeting a `nonwaivable` obligation, an unauthorized issuer, a mismatched subject/policy, or an expired tick interval are refused without altering eligibility.
+In the offline pure core, an `ExceptionGrant` matches by explicit string identifiers (`grant.issuer` in `context.trusted_grant_issuers`, `grant.policy == policy.id`, `grant.subject == subject.id`, `grant.obligation`, and `first_tick <= evaluation_tick <= last_tick`) and may adjust `effective_eligibility` to `true` only when `policy.exception_allowed` is `true` and the target obligation is not listed in `policy.nonwaivable`. When an exception applies, the receipt MUST preserve `ordinary_eligibility: false`, preserve the obligation's original adverse state (`failed` or `unknown`) inside `obligations`, and record the full `AppliedException` (`grant_issuer`, `obligation`, `original_state` restricted to `AdverseObligationState` (`failed` or `unknown`) and matching the preserved obligation state, `reason`, `remediation`, `validity_interval`). Grants targeting a `nonwaivable` obligation, an unauthorized issuer, a mismatched subject/policy, or an expired tick interval are refused without altering eligibility. Integrity requirements (such as `nonwaivable` obligations) remain intrinsically nonwaivable.
 
-**Initial live pilot policy:** Operational exception issuance and consumption are **disabled during the initial live pilot** (`flyingrobots/taskalisk` shadow pilot: pilot policies keep `exception_allowed: false` and `trusted_grant_issuers: []`, while core exception semantics and conformance tests remain verified offline). Before operational exceptions may be enabled for any enforcement profile, all of the following pre-enforcement prerequisites MUST be designed, implemented, and verified:
+**Offline identifier matching vs. authenticated production authorization:** Offline core evaluation matches `ExceptionGrant.policy` and `ExceptionGrant.subject` by opaque string IDs against caller-supplied trust context; it does **not** constitute authenticated production grant authorization. Production enforcement requires independently authenticated issuance cryptographically bound to `policy_digest` and complete subject coordinates (repository, pull request / release version, base/head/integration or source commit and `artifact_manifest_digest`) so a grant cannot be forged or replayed across force-pushes or policy revisions.
+
+**Initial live pilot policy:** Operational exception issuance and consumption remain **disabled during the initial live pilot** (`flyingrobots/taskalisk` shadow pilot: pilot policies keep `exception_allowed: false` and `trusted_grant_issuers: []`, while core exception semantics and conformance tests remain verified offline). Before operational exceptions may be enabled for any enforcement profile, all five of the following pre-enforcement prerequisites MUST be designed, implemented, and verified:
 
 1. **Authorized grant issuers:** Explicit governance and trust-anchor roster defining which principals or keys may issue grants for each repository and policy.
 2. **Grant authenticity:** Cryptographic signing and offline verification of `ExceptionGrant` payloads (binding issuer identity to a verifiable signature outside the pure core).
@@ -136,7 +150,7 @@ An authorized `ExceptionGrant` (issued by a member of `context.trusted_grant_iss
 4. **Subject and policy binding:** Strict binding of grants to exact subject coordinates (commit/integration identity) and `policy_digest` so a grant cannot be replayed across pull requests, force-pushes, or policy revisions.
 5. **Auditable issuance workflows:** Dual-control or break-glass approval workflows, mandatory follow-up remediation tracking, and immutable audit logging of every grant issued and consumed.
 
-Exceptions remain auditable overrides on top of unmodified factual outcomes rather than silent erasures of failed obligations.
+Exceptions remain auditable overrides on top of unmodified factual outcomes rather than silent erasures of failed obligations, and integrity requirements remain intrinsically nonwaivable.
 
 ### Decision 10: Provider profile — GitHub merge profile assumptions and offline M2b conformance
 

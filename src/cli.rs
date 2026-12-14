@@ -12,9 +12,10 @@ use axio_core::{
     VerificationError, VerificationReport, build_in_toto_decision_statement,
     build_in_toto_release_statement, diff_policy, diff_policy_batch, encode_canonical_jcs,
     evaluate, evaluate_release, explain_receipt, parse_and_validate_input,
-    parse_and_validate_release_input, parse_observed_publication, parse_publication_authorization,
-    parse_release_receipt, reconcile_publication, sha256_hex, validate_artifact_name,
-    verify_receipt, verify_release_digests,
+    parse_and_validate_policy, parse_and_validate_release_input, parse_observed_publication,
+    parse_publication_authorization, parse_release_receipt, parse_strict_json_value,
+    reconcile_publication, sha256_hex, validate_artifact_name, verify_receipt,
+    verify_release_digests,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -505,7 +506,7 @@ fn detect_incomplete_or_redacted_bundle(
     bundle_bytes: &[u8],
     receipt_bytes: &[u8],
 ) -> Option<VerificationReport> {
-    let value: Value = serde_json::from_slice(bundle_bytes).ok()?;
+    let value = parse_strict_json_value(bundle_bytes).ok()?;
     let obj = value.as_object()?;
 
     let is_redacted = obj.get("redacted").and_then(Value::as_bool) == Some(true);
@@ -657,8 +658,7 @@ fn parse_explain_args(args: &[OsString]) -> ParseFlagOutcome<ExplainArgs> {
 }
 
 fn parse_receipt_bytes(bytes: &[u8]) -> Result<MergeReceipt, (&'static str, &'static str)> {
-    let value: Value =
-        serde_json::from_slice(bytes).map_err(|_| ("invalid-input", "receipt.invalid"))?;
+    let value = parse_strict_json_value(bytes).map_err(|_| ("invalid-input", "receipt.invalid"))?;
     let Some(obj) = value.as_object() else {
         return Err(("invalid-input", "receipt.invalid"));
     };
@@ -844,12 +844,19 @@ fn parse_diff_policy_args(args: &[OsString]) -> ParseFlagOutcome<DiffPolicyArgs>
 }
 
 fn parse_policy_bytes(bytes: &[u8]) -> Result<Policy, (&'static str, &'static str)> {
-    let policy: Policy =
-        serde_json::from_slice(bytes).map_err(|_| ("invalid-policy", "policy.invalid_json"))?;
-    if policy.id.is_empty() || policy.semantics.is_empty() {
-        return Err(("invalid-policy", "policy.validation_failed"));
-    }
-    Ok(policy)
+    parse_and_validate_policy(bytes).map_err(|err| match err {
+        axio_core::InputError::InputTooLarge { .. }
+        | axio_core::InputError::ResourceLimitExceeded { .. } => {
+            ("resource-limit-exceeded", "policy.resource_limit_exceeded")
+        }
+        axio_core::InputError::DuplicateKey { .. } => ("invalid-input", "policy.duplicate_key"),
+        axio_core::InputError::UnsafeInteger { .. } => ("invalid-input", "policy.unsafe_integer"),
+        axio_core::InputError::NonIntegerFloat => ("invalid-input", "policy.non_integer_float"),
+        axio_core::InputError::InvalidUtf8 | axio_core::InputError::JsonSyntax { .. } => {
+            ("invalid-policy", "policy.invalid_json")
+        }
+        _ => ("invalid-policy", "policy.validation_failed"),
+    })
 }
 
 fn print_human_policy_diff(report: &PolicyDiffReport) {

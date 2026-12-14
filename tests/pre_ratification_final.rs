@@ -262,7 +262,7 @@ fn decision_5_merge_matrix_all_seven_cases() {
         let ci = receipt.obligations.iter().find(|o| o.id == "ci").unwrap();
         assert_eq!(ci.state, ObligationState::Unknown);
         assert_eq!(ci.reason, "evidence.missing");
-        assert!(ci.evidence.is_empty());
+        assert_eq!(ci.evidence, Vec::<String>::new());
         assert!(!receipt.ordinary_eligibility);
         assert!(!receipt.effective_eligibility);
     }
@@ -275,7 +275,7 @@ fn decision_5_merge_matrix_all_seven_cases() {
         let ci = receipt.obligations.iter().find(|o| o.id == "ci").unwrap();
         assert_eq!(ci.state, ObligationState::Unknown);
         assert_eq!(ci.reason, "evidence.missing");
-        assert!(ci.evidence.is_empty());
+        assert_eq!(ci.evidence, Vec::<String>::new());
         assert!(!receipt.ordinary_eligibility);
         assert!(!receipt.effective_eligibility);
     }
@@ -303,7 +303,7 @@ fn decision_5_merge_matrix_all_seven_cases() {
         let ci = receipt.obligations.iter().find(|o| o.id == "ci").unwrap();
         assert_eq!(ci.state, ObligationState::Unknown);
         assert_eq!(ci.reason, "evidence.missing");
-        assert!(ci.evidence.is_empty());
+        assert_eq!(ci.evidence, Vec::<String>::new());
         assert!(!receipt.ordinary_eligibility);
         assert!(!receipt.effective_eligibility);
     }
@@ -317,7 +317,7 @@ fn decision_5_merge_matrix_all_seven_cases() {
         let ci = receipt.obligations.iter().find(|o| o.id == "ci").unwrap();
         assert_eq!(ci.state, ObligationState::Unknown);
         assert_eq!(ci.reason, "evidence.missing");
-        assert!(ci.evidence.is_empty());
+        assert_eq!(ci.evidence, Vec::<String>::new());
         assert!(!receipt.ordinary_eligibility);
         assert!(!receipt.effective_eligibility);
     }
@@ -430,7 +430,7 @@ fn decision_5_release_matrix_all_seven_cases() {
             .unwrap();
         assert_eq!(sec.state, ObligationState::Unknown);
         assert_eq!(sec.reason, "evidence.missing");
-        assert!(sec.evidence.is_empty());
+        assert_eq!(sec.evidence, Vec::<String>::new());
         assert!(!receipt.ordinary_eligibility);
         assert!(!receipt.effective_eligibility);
     }
@@ -450,7 +450,7 @@ fn decision_5_release_matrix_all_seven_cases() {
             .unwrap();
         assert_eq!(sec.state, ObligationState::Unknown);
         assert_eq!(sec.reason, "evidence.missing");
-        assert!(sec.evidence.is_empty());
+        assert_eq!(sec.evidence, Vec::<String>::new());
         assert!(!receipt.effective_eligibility);
     }
 
@@ -493,7 +493,7 @@ fn decision_5_release_matrix_all_seven_cases() {
             .unwrap();
         assert_eq!(sec.state, ObligationState::Unknown);
         assert_eq!(sec.reason, "evidence.missing");
-        assert!(sec.evidence.is_empty());
+        assert_eq!(sec.evidence, Vec::<String>::new());
         assert!(!receipt.effective_eligibility);
     }
 
@@ -512,7 +512,7 @@ fn decision_5_release_matrix_all_seven_cases() {
             .unwrap();
         assert_eq!(sec.state, ObligationState::Unknown);
         assert_eq!(sec.reason, "evidence.missing");
-        assert!(sec.evidence.is_empty());
+        assert_eq!(sec.evidence, Vec::<String>::new());
         assert!(!receipt.effective_eligibility);
     }
 
@@ -784,15 +784,18 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
         1,
     );
     let rel_float = valid_rel_str.replacen(
-        "\"evaluation_tick\":",
-        "\"evaluation_tick\": 1.5, \"_x\":",
+        "\"evaluation_tick\": 1000",
+        "\"evaluation_tick\": 1000.5",
         1,
     );
     let rel_unsafe = valid_rel_str.replacen(
-        "\"evaluation_tick\": 100",
+        "\"evaluation_tick\": 1000",
         "\"evaluation_tick\": 9007199254740992",
         1,
     );
+    assert_ne!(rel_dup, valid_rel_str);
+    assert_ne!(rel_float, valid_rel_str);
+    assert_ne!(rel_unsafe, valid_rel_str);
     for (name, payload) in [
         ("eval-rel-dup.json", &rel_dup),
         ("eval-rel-float.json", &rel_float),
@@ -805,6 +808,7 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
     // 6. verify-release: duplicate key on release receipt & unsafe int on release receipt
     let rel_rec_dup =
         valid_rel_receipt_str.replacen("\"policy_id\":", "\"policy_id\":\"dup\",\"policy_id\":", 1);
+    assert_ne!(rel_rec_dup, valid_rel_receipt_str);
     let rel_rec_dup_path = write_raw(&tmp, "ver-rel-dup-rec.json", &rel_rec_dup);
     assert_eval_error_exit_2(
         &[
@@ -825,6 +829,7 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
         "\"authorizer\":\"dup\",\"authorizer\":",
         1,
     );
+    assert_ne!(auth_dup, valid_auth_str);
     let auth_dup_path = write_raw(&tmp, "rec-auth-dup.json", &auth_dup);
     assert_eval_error_exit_2(
         &[
@@ -838,10 +843,11 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
     );
 
     let pub_unsafe = valid_pub_str.replacen(
-        "\"observed_tick\": 120",
+        "\"observed_tick\": 1020",
         "\"observed_tick\": 9007199254740992",
         1,
     );
+    assert_ne!(pub_unsafe, valid_pub_str);
     let pub_unsafe_path = write_raw(&tmp, "rec-pub-unsafe.json", &pub_unsafe);
     assert_eval_error_exit_2(
         &[
@@ -853,4 +859,33 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
         ],
         "reconcile-release-unsafe-pub",
     );
+}
+
+#[test]
+fn adr_0001_decisions_3_5_7_9_amendments_present_and_consistent_status() {
+    let adr = fs::read_to_string("docs/adr/0001-m0-3-minimum-contract.md")
+        .expect("read docs/adr/0001-m0-3-minimum-contract.md");
+    let is_proposed = adr.contains("status: draft")
+        && adr.contains("**Status:** `proposed — awaiting owner sign-off`");
+    let is_accepted = adr.contains("status: accepted") && adr.contains("**Status:** `accepted`");
+    assert!(
+        is_proposed ^ is_accepted,
+        "ADR 0001 must have consistent pre-ratification (draft/proposed) or post-ratification (accepted) status"
+    );
+    for required in [
+        "strict decoder responsibilities",
+        "JSON Schema 2020-12 responsibilities",
+        "parse_strict_json_value",
+        "Supersession before completeness",
+        "Semantic compatibility assessment",
+        "MAX_ARTIFACTS",
+        "8 KiB",
+        "Offline identifier matching vs. authenticated production authorization",
+        "intrinsically nonwaivable",
+    ] {
+        assert!(
+            adr.contains(required),
+            "ADR 0001 must contain amended clause {required:?}"
+        );
+    }
 }

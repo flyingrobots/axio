@@ -110,12 +110,19 @@ fn canonicalize_jcs(value: &Value, out: &mut String) -> Result<(), String> {
 }
 
 #[test]
-fn adr_records_all_eleven_m0_3_decisions_with_pending_sign_off() {
+fn adr_records_all_eleven_m0_3_decisions_with_valid_ratification_status() {
     let md = fs::read_to_string(ADR_PATH).expect("ADR 0001 must exist");
     assert_no_machine_paths(ADR_PATH, &md);
 
+    let is_proposed = md.contains("status: draft")
+        && md.contains("**Status:** `proposed — awaiting owner sign-off`");
+    let is_accepted = md.contains("status: accepted") && md.contains("**Status:** `accepted`");
+    assert!(
+        is_proposed ^ is_accepted,
+        "{ADR_PATH} must have a consistent ratification status (either draft/proposed or accepted)"
+    );
+
     let required_phrases = [
-        "proposed — awaiting owner sign-off",
         "experiments/m0/REPORT.md",
         "experiments/m0/results/report.json",
         "axio-core",
@@ -277,6 +284,9 @@ fn golden_vectors_match_schemas_and_rfc8785_sha256_digests() {
         "evaluation-error-pre-decode",
         "utf16-key-ordering",
         "in-toto-merge-decision",
+        "merge-input-newer-incomplete-attempt",
+        "evidence-manifest-newer-incomplete-attempt",
+        "newer-incomplete-attempt-receipt",
     ] {
         assert!(
             ids.iter().any(|item| item == required_id),

@@ -42,7 +42,9 @@ pub use jcs::{
     JCS_MAX_SAFE_INT, JCS_MIN_SAFE_INT, JcsError, cmp_utf16, encode_canonical_jcs,
     encode_value_jcs, sha256_hex,
 };
-pub use parse::{InputError, parse_and_validate_input};
+pub use parse::{
+    InputError, parse_and_validate_input, parse_and_validate_policy, parse_strict_json_value,
+};
 pub use registry::{ObligationRegistry, OutcomePolarity, RegistryError};
 pub use release::{
     ArtifactMismatch, IN_TOTO_RELEASE_PREDICATE_TYPE, InTotoReleaseStatement, MAX_ARTIFACTS,
