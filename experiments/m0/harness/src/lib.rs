@@ -240,9 +240,14 @@ pub struct CaseGrade {
 pub struct CrossImplComparison {
     /// Fixture case identifier.
     pub case_id: String,
-    /// Whether all participating candidates agreed semantically.
+    /// Number of candidates that finished and were compared.
+    pub compared_count: usize,
+    /// Expected candidates missing from this comparison (e.g., timed out or omitted).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub missing_candidates: Vec<String>,
+    /// Whether at least two participating candidates finished and all agreed semantically.
     pub semantic_agreement: bool,
-    /// Whether all participating candidates produced byte-identical raw stdout.
+    /// Whether at least two participating candidates finished and produced byte-identical raw stdout.
     pub byte_identical: bool,
     /// Per-candidate raw stdout SHA-256 digests.
     pub digests_by_candidate: BTreeMap<String, String>,
@@ -346,7 +351,16 @@ pub fn compare_cross_implementation(
     case_id: &str,
     runs: &BTreeMap<String, (bool, RawCandidateRun)>,
 ) -> CrossImplComparison {
-    grade::compare_cross_implementation(case_id, runs)
+    grade::compare_cross_implementation(case_id, runs, &[])
+}
+
+/// Compare raw outputs across multiple candidates while tracking expected missing candidates.
+pub fn compare_cross_implementation_with_expected(
+    case_id: &str,
+    runs: &BTreeMap<String, (bool, RawCandidateRun)>,
+    expected_candidates: &[String],
+) -> CrossImplComparison {
+    grade::compare_cross_implementation(case_id, runs, expected_candidates)
 }
 
 /// Load and project the separate unscored `docs/m0/provider.json` boundary demonstration.
