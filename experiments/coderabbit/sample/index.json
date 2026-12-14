@@ -1,0 +1,1799 @@
+{
+  "schema": "axio.experiment.coderabbit.sample-index/1",
+  "sample_stage": "initial_feasibility_sample",
+  "collected_at": "2026-12-14T20:02:00Z",
+  "repositories": [
+    "flyingrobots/axio",
+    "flyingrobots/taskalisk"
+  ],
+  "historical_ruleset_summary": {
+    "flyingrobots/axio": {
+      "ruleset_id": 29502972,
+      "coderabbit_required_in_github": false,
+      "required_status_checks": [],
+      "required_review_thread_resolution": true
+    },
+    "flyingrobots/taskalisk": {
+      "ruleset_id": 28614815,
+      "coderabbit_required_in_github": false,
+      "required_status_checks_count": 9,
+      "required_review_thread_resolution": true
+    }
+  },
+  "pull_requests": [
+    {
+      "repository": "flyingrobots/axio",
+      "pull_request": 17,
+      "size_stratum": "medium",
+      "additions": 307,
+      "deletions": 0,
+      "changed_files": 3,
+      "base_sha": "847f25409d033ab0fee064a49ea94ba678bb0637",
+      "final_head_sha": "77a5a1fd7c1bbeb7be51e5b8e96d414a3c833966",
+      "merge_commit_sha": "aae40ca3f77f7820cb8e0fd46844b4df81f6b74d",
+      "created_at": "2026-12-14T17:29:31Z",
+      "merged_at": "2026-12-14T17:32:43Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "bounded_10m_bot_wait_convention",
+      "candidates": [
+        {
+          "candidate_id": "axio-17-77a5a1fd",
+          "repository": "flyingrobots/axio",
+          "pull_request": 17,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/axio#17@77a5a1fd@aae40ca3",
+            "repository": "flyingrobots/axio",
+            "pull_request": 17,
+            "target": "main",
+            "base": "847f25409d033ab0fee064a49ea94ba678bb0637",
+            "head": "77a5a1fd7c1bbeb7be51e5b8e96d414a3c833966",
+            "integration": "aae40ca3f77f7820cb8e0fd46844b4df81f6b74d"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T17:30:29Z",
+            "t_coderabbit_eligible": "2026-12-14T17:30:33Z",
+            "t_coderabbit_started": "2026-12-14T17:31:01Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": "2026-12-14T17:37:41Z",
+            "t_ci_completed": "2026-12-14T17:31:52Z",
+            "t_other_reviews_ready": "2026-12-14T17:32:40Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T17:32:43Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": "2026-12-14T17:37:41Z",
+            "t_coderabbit_review_submitted": "2026-12-14T17:37:41Z"
+          },
+          "coderabbit_availability": "in_progress_at_merge_with_post_merge_findings",
+          "coderabbit_check_status": "in_progress",
+          "coderabbit_check_conclusion": null,
+          "coderabbit_outcome": "completed",
+          "finding_counts": {
+            "total": 1,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1797269560,
+              "evaluation_timestamp": "2026-12-14T17:32:40Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797269563,
+              "evaluation_timestamp": "2026-12-14T17:32:43Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "post_terminal_cr",
+              "evaluation_tick": 1797269861,
+              "evaluation_timestamp": "2026-12-14T17:37:41Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/axio",
+      "pull_request": 22,
+      "size_stratum": "large",
+      "additions": 2114,
+      "deletions": 0,
+      "changed_files": 111,
+      "base_sha": "2214896583931825182f1fcfaec9a765a695e4be",
+      "final_head_sha": "c94d8313d6d5c29571f0c809a1990fd7bdf6d900",
+      "merge_commit_sha": "b0b09c1acf25e6cb90c80d7eddcad68f4fed7b05",
+      "created_at": "2026-12-14T18:01:47Z",
+      "merged_at": "2026-12-14T18:08:23Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "bounded_10m_bot_wait_convention",
+      "candidates": [
+        {
+          "candidate_id": "axio-22-7a50151c",
+          "repository": "flyingrobots/axio",
+          "pull_request": 22,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/axio#22@7a50151c@7a50151c",
+            "repository": "flyingrobots/axio",
+            "pull_request": 22,
+            "target": "main",
+            "base": "2214896583931825182f1fcfaec9a765a695e4be",
+            "head": "7a50151c57349a196f8ca739dab8a7d6fc5f72cd",
+            "integration": "7a50151c57349a196f8ca739dab8a7d6fc5f72cd"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T18:03:24Z",
+            "t_coderabbit_eligible": "2026-12-14T18:03:38Z",
+            "t_coderabbit_started": "2026-12-14T18:03:47Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-14T18:04:41Z",
+            "t_other_reviews_ready": "2026-12-14T18:06:19Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T18:06:46Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "rate_limited",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "neutral",
+          "coderabbit_outcome": "rate_limited",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-14T18:06:49Z"
+            }
+          ],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1797271579,
+              "evaluation_timestamp": "2026-12-14T18:06:19Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797271606,
+              "evaluation_timestamp": "2026-12-14T18:06:46Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "axio-22-c94d8313",
+          "repository": "flyingrobots/axio",
+          "pull_request": 22,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/axio#22@c94d8313@b0b09c1a",
+            "repository": "flyingrobots/axio",
+            "pull_request": 22,
+            "target": "main",
+            "base": "2214896583931825182f1fcfaec9a765a695e4be",
+            "head": "c94d8313d6d5c29571f0c809a1990fd7bdf6d900",
+            "integration": "b0b09c1acf25e6cb90c80d7eddcad68f4fed7b05"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T18:06:46Z",
+            "t_coderabbit_eligible": "2026-12-14T18:06:46Z",
+            "t_coderabbit_started": "2026-12-14T18:06:56Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-14T18:08:13Z",
+            "t_other_reviews_ready": null,
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T18:08:23Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "rate_limited",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "neutral",
+          "coderabbit_outcome": "rate_limited",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797271703,
+              "evaluation_timestamp": "2026-12-14T18:08:23Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/axio",
+      "pull_request": 34,
+      "size_stratum": "large",
+      "additions": 2507,
+      "deletions": 0,
+      "changed_files": 11,
+      "base_sha": "271baf32bf087e7ee3ba04e6b79c13d097c2755d",
+      "final_head_sha": "84d81adeca5ab2e7e982735101a046117b80d3e6",
+      "merge_commit_sha": "1244d8ee5cb5206950a7df345b885209222dc583",
+      "created_at": "2026-12-14T18:32:58Z",
+      "merged_at": "2026-12-14T18:43:50Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "bounded_10m_bot_wait_convention",
+      "candidates": [
+        {
+          "candidate_id": "axio-34-0f2037cc",
+          "repository": "flyingrobots/axio",
+          "pull_request": 34,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/axio#34@0f2037cc@0f2037cc",
+            "repository": "flyingrobots/axio",
+            "pull_request": 34,
+            "target": "main",
+            "base": "271baf32bf087e7ee3ba04e6b79c13d097c2755d",
+            "head": "0f2037cc82be180cb4fb54583f1ec859f5bc4e27",
+            "integration": "0f2037cc82be180cb4fb54583f1ec859f5bc4e27"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T18:35:55Z",
+            "t_coderabbit_eligible": "2026-12-14T18:36:06Z",
+            "t_coderabbit_started": "2026-12-14T18:36:21Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-14T18:37:10Z",
+            "t_other_reviews_ready": "2026-12-14T18:39:35Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T18:41:56Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "cancelled_by_supersession",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "cancelled",
+          "coderabbit_outcome": null,
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-14T18:42:19Z"
+            },
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-14T18:42:20Z"
+            },
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-14T18:42:21Z"
+            },
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-14T18:42:21Z"
+            },
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-14T18:42:22Z"
+            }
+          ],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1797273575,
+              "evaluation_timestamp": "2026-12-14T18:39:35Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797273716,
+              "evaluation_timestamp": "2026-12-14T18:41:56Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "axio-34-84d81ade",
+          "repository": "flyingrobots/axio",
+          "pull_request": 34,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/axio#34@84d81ade@1244d8ee",
+            "repository": "flyingrobots/axio",
+            "pull_request": 34,
+            "target": "main",
+            "base": "271baf32bf087e7ee3ba04e6b79c13d097c2755d",
+            "head": "84d81adeca5ab2e7e982735101a046117b80d3e6",
+            "integration": "1244d8ee5cb5206950a7df345b885209222dc583"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T18:41:56Z",
+            "t_coderabbit_eligible": "2026-12-14T18:41:56Z",
+            "t_coderabbit_started": "2026-12-14T18:42:25Z",
+            "t_coderabbit_first_finding": "2026-12-14T18:52:20Z",
+            "t_coderabbit_completed": "2026-12-14T18:52:59Z",
+            "t_ci_completed": "2026-12-14T18:43:21Z",
+            "t_other_reviews_ready": null,
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T18:43:50Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": "2026-12-14T18:52:20Z",
+            "t_coderabbit_review_submitted": "2026-12-14T18:52:20Z"
+          },
+          "coderabbit_availability": "completed_post_merge_with_findings",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "failure",
+          "coderabbit_outcome": "completed",
+          "finding_counts": {
+            "total": 4,
+            "material": 4,
+            "exclusive_material": 2
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797273830,
+              "evaluation_timestamp": "2026-12-14T18:43:50Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "post_terminal_cr",
+              "evaluation_tick": 1797274379,
+              "evaluation_timestamp": "2026-12-14T18:52:59Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/axio",
+      "pull_request": 39,
+      "size_stratum": "large",
+      "additions": 1963,
+      "deletions": 0,
+      "changed_files": 6,
+      "base_sha": "b24f5aea3a9d146a3f4b2b5b597a7aedb6fb4656",
+      "final_head_sha": "67280dca1ee988a98b3f428b0b42fd8cd21cbfb9",
+      "merge_commit_sha": "a9657403cb2d817bece852b8f5d97563e237a2d5",
+      "created_at": "2026-12-14T19:02:22Z",
+      "merged_at": "2026-12-14T19:15:19Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "bounded_10m_bot_wait_convention",
+      "candidates": [
+        {
+          "candidate_id": "axio-39-5356d697",
+          "repository": "flyingrobots/axio",
+          "pull_request": 39,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/axio#39@5356d697@5356d697",
+            "repository": "flyingrobots/axio",
+            "pull_request": 39,
+            "target": "main",
+            "base": "b24f5aea3a9d146a3f4b2b5b597a7aedb6fb4656",
+            "head": "5356d6973fd31f78f9316348743e71f2b17be121",
+            "integration": "5356d6973fd31f78f9316348743e71f2b17be121"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T19:04:21Z",
+            "t_coderabbit_eligible": "2026-12-14T19:04:25Z",
+            "t_coderabbit_started": "2026-12-14T19:04:47Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-14T19:05:53Z",
+            "t_other_reviews_ready": null,
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T19:05:47Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "rate_limited",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "neutral",
+          "coderabbit_outcome": "rate_limited",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797275147,
+              "evaluation_timestamp": "2026-12-14T19:05:47Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "axio-39-32d2ff2e",
+          "repository": "flyingrobots/axio",
+          "pull_request": 39,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/axio#39@32d2ff2e@32d2ff2e",
+            "repository": "flyingrobots/axio",
+            "pull_request": 39,
+            "target": "main",
+            "base": "b24f5aea3a9d146a3f4b2b5b597a7aedb6fb4656",
+            "head": "32d2ff2e92cc6908bbf8f5b0b1e5d5589e46245d",
+            "integration": "32d2ff2e92cc6908bbf8f5b0b1e5d5589e46245d"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T19:05:47Z",
+            "t_coderabbit_eligible": "2026-12-14T19:05:47Z",
+            "t_coderabbit_started": "2026-12-14T19:06:01Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-14T19:07:10Z",
+            "t_other_reviews_ready": null,
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T19:13:28Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "rate_limited",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "neutral",
+          "coderabbit_outcome": "rate_limited",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797275608,
+              "evaluation_timestamp": "2026-12-14T19:13:28Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "axio-39-67280dca",
+          "repository": "flyingrobots/axio",
+          "pull_request": 39,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/axio#39@67280dca@a9657403",
+            "repository": "flyingrobots/axio",
+            "pull_request": 39,
+            "target": "main",
+            "base": "b24f5aea3a9d146a3f4b2b5b597a7aedb6fb4656",
+            "head": "67280dca1ee988a98b3f428b0b42fd8cd21cbfb9",
+            "integration": "a9657403cb2d817bece852b8f5d97563e237a2d5"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T19:13:28Z",
+            "t_coderabbit_eligible": "2026-12-14T19:13:28Z",
+            "t_coderabbit_started": "2026-12-14T19:13:46Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-14T19:14:51Z",
+            "t_other_reviews_ready": null,
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T19:15:19Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "rate_limited",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "neutral",
+          "coderabbit_outcome": "rate_limited",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797275719,
+              "evaluation_timestamp": "2026-12-14T19:15:19Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/axio",
+      "pull_request": 50,
+      "size_stratum": "medium",
+      "additions": 376,
+      "deletions": 12,
+      "changed_files": 5,
+      "base_sha": "280a4677833231970d127132ef19c73c17cfa6af",
+      "final_head_sha": "c2212bc2e5a83276015f7a288f2fb1cc27cce632",
+      "merge_commit_sha": "d80bee85cec5b5af0c3cc28961aade02cd5aa7c4",
+      "created_at": "2026-12-14T19:47:09Z",
+      "merged_at": "2026-12-14T19:51:21Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "bounded_10m_bot_wait_convention",
+      "candidates": [
+        {
+          "candidate_id": "axio-50-c2212bc2",
+          "repository": "flyingrobots/axio",
+          "pull_request": 50,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/axio#50@c2212bc2@d80bee85",
+            "repository": "flyingrobots/axio",
+            "pull_request": 50,
+            "target": "main",
+            "base": "280a4677833231970d127132ef19c73c17cfa6af",
+            "head": "c2212bc2e5a83276015f7a288f2fb1cc27cce632",
+            "integration": "d80bee85cec5b5af0c3cc28961aade02cd5aa7c4"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T19:48:48Z",
+            "t_coderabbit_eligible": "2026-12-14T19:49:02Z",
+            "t_coderabbit_started": "2026-12-14T19:49:36Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": "2026-12-14T19:55:15Z",
+            "t_ci_completed": "2026-12-14T19:50:26Z",
+            "t_other_reviews_ready": null,
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T19:51:21Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": "2026-12-14T19:55:14Z",
+            "t_coderabbit_review_submitted": "2026-12-14T19:55:15Z"
+          },
+          "coderabbit_availability": "in_progress_at_merge_with_post_merge_findings",
+          "coderabbit_check_status": "in_progress",
+          "coderabbit_check_conclusion": null,
+          "coderabbit_outcome": "completed",
+          "finding_counts": {
+            "total": 4,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797277881,
+              "evaluation_timestamp": "2026-12-14T19:51:21Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "post_terminal_cr",
+              "evaluation_tick": 1797278115,
+              "evaluation_timestamp": "2026-12-14T19:55:15Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/axio",
+      "pull_request": 6,
+      "size_stratum": "large",
+      "additions": 2575,
+      "deletions": 278,
+      "changed_files": 26,
+      "base_sha": "4323a2048f5c3c2331a3e7b8f7d9005669e80217",
+      "final_head_sha": "88c582454cf607d403e7fbdf6ff66b1fa74a5195",
+      "merge_commit_sha": "847f25409d033ab0fee064a49ea94ba678bb0637",
+      "created_at": "2026-12-14T15:35:15Z",
+      "merged_at": "2026-12-14T16:39:44Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "bounded_10m_bot_wait_convention",
+      "candidates": [
+        {
+          "candidate_id": "axio-6-3564e2b3",
+          "repository": "flyingrobots/axio",
+          "pull_request": 6,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/axio#6@3564e2b3@3564e2b3",
+            "repository": "flyingrobots/axio",
+            "pull_request": 6,
+            "target": "main",
+            "base": "4323a2048f5c3c2331a3e7b8f7d9005669e80217",
+            "head": "3564e2b3e8b1214bb9668824939bf41ebb868c4f",
+            "integration": "3564e2b3e8b1214bb9668824939bf41ebb868c4f"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T15:45:50Z",
+            "t_coderabbit_eligible": "2026-12-14T15:47:37Z",
+            "t_coderabbit_started": "2026-12-14T15:48:00Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-14T15:47:05Z",
+            "t_other_reviews_ready": null,
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T15:49:24Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "cancelled_by_supersession",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "cancelled",
+          "coderabbit_outcome": null,
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797263364,
+              "evaluation_timestamp": "2026-12-14T15:49:24Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "axio-6-ba720112",
+          "repository": "flyingrobots/axio",
+          "pull_request": 6,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/axio#6@ba720112@ba720112",
+            "repository": "flyingrobots/axio",
+            "pull_request": 6,
+            "target": "main",
+            "base": "4323a2048f5c3c2331a3e7b8f7d9005669e80217",
+            "head": "ba720112ec83b1d7ca71db012055ea869550fecd",
+            "integration": "ba720112ec83b1d7ca71db012055ea869550fecd"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T15:49:24Z",
+            "t_coderabbit_eligible": "2026-12-14T15:49:24Z",
+            "t_coderabbit_started": "2026-12-14T15:49:49Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": null,
+            "t_other_reviews_ready": null,
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T15:49:59Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "cancelled_by_supersession",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "cancelled",
+          "coderabbit_outcome": null,
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797263399,
+              "evaluation_timestamp": "2026-12-14T15:49:59Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "axio-6-9ccc7927",
+          "repository": "flyingrobots/axio",
+          "pull_request": 6,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/axio#6@9ccc7927@9ccc7927",
+            "repository": "flyingrobots/axio",
+            "pull_request": 6,
+            "target": "main",
+            "base": "4323a2048f5c3c2331a3e7b8f7d9005669e80217",
+            "head": "9ccc792747aaaaccae4e4fa898ec313b15d79680",
+            "integration": "9ccc792747aaaaccae4e4fa898ec313b15d79680"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T15:49:59Z",
+            "t_coderabbit_eligible": "2026-12-14T15:49:59Z",
+            "t_coderabbit_started": "2026-12-14T15:50:16Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": "2026-12-14T16:01:10Z",
+            "t_ci_completed": "2026-12-14T15:51:18Z",
+            "t_other_reviews_ready": "2026-12-14T15:53:23Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T16:19:24Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": "2026-12-14T16:01:08Z"
+          },
+          "coderabbit_availability": "completed_clean",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "success",
+          "coderabbit_outcome": "completed",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1797263603,
+              "evaluation_timestamp": "2026-12-14T15:53:23Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797265164,
+              "evaluation_timestamp": "2026-12-14T16:19:24Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": true,
+                "p1": true,
+                "p2_5m": true,
+                "p2_10m": true,
+                "p2_15m": true,
+                "p2_30m": true
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "axio-6-88c58245",
+          "repository": "flyingrobots/axio",
+          "pull_request": 6,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/axio#6@88c58245@847f2540",
+            "repository": "flyingrobots/axio",
+            "pull_request": 6,
+            "target": "main",
+            "base": "4323a2048f5c3c2331a3e7b8f7d9005669e80217",
+            "head": "88c582454cf607d403e7fbdf6ff66b1fa74a5195",
+            "integration": "847f25409d033ab0fee064a49ea94ba678bb0637"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T16:28:37Z",
+            "t_coderabbit_eligible": "2026-12-14T16:30:17Z",
+            "t_coderabbit_started": "2026-12-14T16:30:38Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-14T16:30:02Z",
+            "t_other_reviews_ready": "2026-12-14T16:31:50Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T16:39:44Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "rate_limited",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "neutral",
+          "coderabbit_outcome": "rate_limited",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1797265910,
+              "evaluation_timestamp": "2026-12-14T16:31:50Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797266384,
+              "evaluation_timestamp": "2026-12-14T16:39:44Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": true,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 426,
+      "size_stratum": "large",
+      "additions": 3009,
+      "deletions": 26,
+      "changed_files": 16,
+      "base_sha": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+      "final_head_sha": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+      "merge_commit_sha": "214d5625d8f0df6c175684ff51424f741c992a75",
+      "created_at": "2026-12-08T08:33:12Z",
+      "merged_at": "2026-12-08T09:11:53Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "deadline_directive_bypass",
+      "candidates": [
+        {
+          "candidate_id": "taskalisk-426-41d0ea57",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 426,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/taskalisk#426@41d0ea57@214d5625",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 426,
+            "target": "main",
+            "base": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+            "head": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+            "integration": "214d5625d8f0df6c175684ff51424f741c992a75"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-08T09:03:33Z",
+            "t_coderabbit_eligible": "2026-12-08T09:11:50Z",
+            "t_coderabbit_started": "2026-12-08T09:03:46Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": "2026-12-08T09:03:45Z",
+            "t_ci_completed": "2026-12-08T09:08:32Z",
+            "t_other_reviews_ready": null,
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-08T09:11:53Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "skipped",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "skipped",
+          "coderabbit_outcome": "skipped_not_applicable",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1796721113,
+              "evaluation_timestamp": "2026-12-08T09:11:53Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 431,
+      "size_stratum": "large",
+      "additions": 2448,
+      "deletions": 14,
+      "changed_files": 20,
+      "base_sha": "f33f142309ed16e8a7ea0089521b0a72e42fdb38",
+      "final_head_sha": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+      "merge_commit_sha": "8f27d1504bbd6423167f91e1a3c6cf9b4133782a",
+      "created_at": "2026-12-08T09:18:05Z",
+      "merged_at": "2026-12-12T04:04:35Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "bounded_10m_bot_wait_convention",
+      "candidates": [
+        {
+          "candidate_id": "taskalisk-431-e232e2f0",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 431,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/taskalisk#431@e232e2f0@8f27d150",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 431,
+            "target": "main",
+            "base": "f33f142309ed16e8a7ea0089521b0a72e42fdb38",
+            "head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+            "integration": "8f27d1504bbd6423167f91e1a3c6cf9b4133782a"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-12T03:43:43Z",
+            "t_coderabbit_eligible": "2026-12-12T03:54:26Z",
+            "t_coderabbit_started": "2026-12-12T03:54:47Z",
+            "t_coderabbit_first_finding": "2026-12-12T04:04:54Z",
+            "t_coderabbit_completed": "2026-12-12T04:05:02Z",
+            "t_ci_completed": "2026-12-12T03:50:20Z",
+            "t_other_reviews_ready": "2026-12-12T03:54:04Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-12T04:04:35Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": "2026-12-12T04:04:54Z",
+            "t_coderabbit_review_submitted": "2026-12-12T04:04:55Z"
+          },
+          "coderabbit_availability": "completed_post_merge_with_findings",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "success",
+          "coderabbit_outcome": "completed",
+          "finding_counts": {
+            "total": 7,
+            "material": 5,
+            "exclusive_material": 5
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1797047666,
+              "evaluation_timestamp": "2026-12-12T03:54:26Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797048275,
+              "evaluation_timestamp": "2026-12-12T04:04:35Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": true,
+                "p2_10m": true,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "post_terminal_cr",
+              "evaluation_tick": 1797048302,
+              "evaluation_timestamp": "2026-12-12T04:05:02Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 522,
+      "size_stratum": "large",
+      "additions": 1167,
+      "deletions": 1,
+      "changed_files": 19,
+      "base_sha": "403898dbb802cc21d8b496493ebbd893bc07e4e9",
+      "final_head_sha": "2c5e73909092a4b2a56fca7e197630d109cf1eb4",
+      "merge_commit_sha": "31df7122337da3358758f88460cd55c8dd4f49c3",
+      "created_at": "2026-12-10T06:05:44Z",
+      "merged_at": "2026-12-10T13:49:46Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "bounded_10m_bot_wait_convention",
+      "candidates": [
+        {
+          "candidate_id": "taskalisk-522-42325097",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 522,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/taskalisk#522@42325097@42325097",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 522,
+            "target": "main",
+            "base": "403898dbb802cc21d8b496493ebbd893bc07e4e9",
+            "head": "42325097d468be34bc52034c4163a5184deb947f",
+            "integration": "42325097d468be34bc52034c4163a5184deb947f"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-10T06:47:18Z",
+            "t_coderabbit_eligible": "2026-12-10T08:53:00Z",
+            "t_coderabbit_started": "2026-12-10T08:53:15Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": "2026-12-10T08:59:30Z",
+            "t_ci_completed": "2026-12-10T06:53:12Z",
+            "t_other_reviews_ready": "2026-12-10T08:52:59Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-10T09:01:24Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": "2026-12-10T08:59:21Z",
+            "t_coderabbit_review_submitted": "2026-12-10T08:59:21Z"
+          },
+          "coderabbit_availability": "completed_with_findings",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "success",
+          "coderabbit_outcome": "completed",
+          "finding_counts": {
+            "total": 5,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-10T09:01:37Z"
+            },
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-10T09:01:41Z"
+            },
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-10T09:01:43Z"
+            },
+            {
+              "type": "remediation_commit_pushed",
+              "timestamp": "2026-12-10T09:01:24Z"
+            }
+          ],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1796892780,
+              "evaluation_timestamp": "2026-12-10T08:53:00Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1796893284,
+              "evaluation_timestamp": "2026-12-10T09:01:24Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "taskalisk-522-257e9087",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 522,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/taskalisk#522@257e9087@257e9087",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 522,
+            "target": "main",
+            "base": "403898dbb802cc21d8b496493ebbd893bc07e4e9",
+            "head": "257e9087fa9a51b8610cdd9a65b45ff1f5f38f57",
+            "integration": "257e9087fa9a51b8610cdd9a65b45ff1f5f38f57"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-10T09:01:24Z",
+            "t_coderabbit_eligible": "2026-12-10T09:01:24Z",
+            "t_coderabbit_started": "2026-12-10T09:01:49Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-10T09:16:01Z",
+            "t_other_reviews_ready": null,
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-10T13:25:30Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": "2026-12-10T09:03:16Z"
+          },
+          "coderabbit_availability": "rate_limited",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "neutral",
+          "coderabbit_outcome": "rate_limited",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1796909130,
+              "evaluation_timestamp": "2026-12-10T13:25:30Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "taskalisk-522-5f6f66cd",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 522,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/taskalisk#522@5f6f66cd@5f6f66cd",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 522,
+            "target": "main",
+            "base": "403898dbb802cc21d8b496493ebbd893bc07e4e9",
+            "head": "5f6f66cdf15ff3209793b2d493991289ddecab50",
+            "integration": "5f6f66cdf15ff3209793b2d493991289ddecab50"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-10T13:25:30Z",
+            "t_coderabbit_eligible": "2026-12-10T13:25:30Z",
+            "t_coderabbit_started": "2026-12-10T13:26:41Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": "2026-12-10T13:31:27Z",
+            "t_ci_completed": null,
+            "t_other_reviews_ready": "2026-12-10T13:37:15Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-10T13:38:26Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": "2026-12-10T13:31:19Z",
+            "t_coderabbit_review_submitted": "2026-12-10T13:31:19Z"
+          },
+          "coderabbit_availability": "completed_with_findings",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "success",
+          "coderabbit_outcome": "completed",
+          "finding_counts": {
+            "total": 1,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-10T13:38:34Z"
+            },
+            {
+              "type": "remediation_commit_pushed",
+              "timestamp": "2026-12-10T13:38:26Z"
+            }
+          ],
+          "frames": [
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1796909906,
+              "evaluation_timestamp": "2026-12-10T13:38:26Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "taskalisk-522-2c5e7390",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 522,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/taskalisk#522@2c5e7390@31df7122",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 522,
+            "target": "main",
+            "base": "403898dbb802cc21d8b496493ebbd893bc07e4e9",
+            "head": "2c5e73909092a4b2a56fca7e197630d109cf1eb4",
+            "integration": "31df7122337da3358758f88460cd55c8dd4f49c3"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-10T13:38:26Z",
+            "t_coderabbit_eligible": "2026-12-10T13:38:26Z",
+            "t_coderabbit_started": "2026-12-10T13:38:50Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-10T13:44:00Z",
+            "t_other_reviews_ready": "2026-12-10T13:42:15Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-10T13:49:46Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "rate_limited",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "neutral",
+          "coderabbit_outcome": "rate_limited",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1796910240,
+              "evaluation_timestamp": "2026-12-10T13:44:00Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": true,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1796910586,
+              "evaluation_timestamp": "2026-12-10T13:49:46Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": true,
+                "p2_10m": true,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 525,
+      "size_stratum": "large",
+      "additions": 1705,
+      "deletions": 43,
+      "changed_files": 10,
+      "base_sha": "a15bdd4b8c540646b4ccd3779da6172be9de3181",
+      "final_head_sha": "58a8a82168a5169e820d2f00bc346f2bbd7b5809",
+      "merge_commit_sha": "8a5397d4621e934dcd1770becb69bba83c815feb",
+      "created_at": "2026-12-10T13:55:48Z",
+      "merged_at": "2026-12-10T15:00:11Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "owner_early_merge_request",
+      "candidates": [
+        {
+          "candidate_id": "taskalisk-525-58a8a821",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 525,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/taskalisk#525@58a8a821@8a5397d4",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 525,
+            "target": "main",
+            "base": "a15bdd4b8c540646b4ccd3779da6172be9de3181",
+            "head": "58a8a82168a5169e820d2f00bc346f2bbd7b5809",
+            "integration": "8a5397d4621e934dcd1770becb69bba83c815feb"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-10T14:27:19Z",
+            "t_coderabbit_eligible": "2026-12-10T14:56:58Z",
+            "t_coderabbit_started": "2026-12-10T14:57:23Z",
+            "t_coderabbit_first_finding": "2026-12-10T15:07:53Z",
+            "t_coderabbit_completed": "2026-12-10T15:08:04Z",
+            "t_ci_completed": "2026-12-10T14:33:20Z",
+            "t_other_reviews_ready": "2026-12-10T14:56:56Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-10T15:00:11Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": "2026-12-10T15:07:53Z",
+            "t_coderabbit_review_submitted": "2026-12-10T15:07:54Z"
+          },
+          "coderabbit_availability": "completed_post_merge_with_findings",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "success",
+          "coderabbit_outcome": "completed",
+          "finding_counts": {
+            "total": 11,
+            "material": 4,
+            "exclusive_material": 4
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1796914618,
+              "evaluation_timestamp": "2026-12-10T14:56:58Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1796914811,
+              "evaluation_timestamp": "2026-12-10T15:00:11Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "post_terminal_cr",
+              "evaluation_tick": 1796915284,
+              "evaluation_timestamp": "2026-12-10T15:08:04Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 534,
+      "size_stratum": "small",
+      "additions": 63,
+      "deletions": 2,
+      "changed_files": 4,
+      "base_sha": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+      "final_head_sha": "ada06fec61679f293ecf762b52b7a72f0e101b33",
+      "merge_commit_sha": "4798444595cc14a1aa6185ec1692340400191f88",
+      "created_at": "2026-12-14T08:24:56Z",
+      "merged_at": "2026-12-14T08:48:46Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "bounded_10m_bot_wait_convention",
+      "candidates": [
+        {
+          "candidate_id": "taskalisk-534-ada06fec",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 534,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/taskalisk#534@ada06fec@47984445",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 534,
+            "target": "main",
+            "base": "12ba93eb5401531ae6e64ca948bbb273ac5b8649",
+            "head": "ada06fec61679f293ecf762b52b7a72f0e101b33",
+            "integration": "4798444595cc14a1aa6185ec1692340400191f88"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T08:28:10Z",
+            "t_coderabbit_eligible": "2026-12-14T08:42:35Z",
+            "t_coderabbit_started": "2026-12-14T08:45:09Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": "2026-12-14T08:47:34Z",
+            "t_ci_completed": "2026-12-14T08:40:20Z",
+            "t_other_reviews_ready": "2026-12-14T08:33:03Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T08:48:46Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": "2026-12-14T08:47:32Z"
+          },
+          "coderabbit_availability": "completed_clean",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "success",
+          "coderabbit_outcome": "completed",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1797237755,
+              "evaluation_timestamp": "2026-12-14T08:42:35Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797238126,
+              "evaluation_timestamp": "2026-12-14T08:48:46Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": true,
+                "p1": true,
+                "p2_5m": true,
+                "p2_10m": true,
+                "p2_15m": true,
+                "p2_30m": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 538,
+      "size_stratum": "medium",
+      "additions": 798,
+      "deletions": 32,
+      "changed_files": 9,
+      "base_sha": "d7e42f199d40fb21f9949d73f75b6e7316d63a60",
+      "final_head_sha": "eefc7193554c000f7e48de32c29a2c51242a3a85",
+      "merge_commit_sha": "e88480f889c97345414e7088d1cfc46ceea6dd95",
+      "created_at": "2026-12-14T08:25:21Z",
+      "merged_at": "2026-12-14T11:02:22Z",
+      "github_ruleset_coderabbit_required": false,
+      "operational_workflow_policy": "bounded_10m_bot_wait_convention",
+      "candidates": [
+        {
+          "candidate_id": "taskalisk-538-ffcb35e4",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 538,
+          "is_final_merged_candidate": false,
+          "subject": {
+            "id": "sub:flyingrobots/taskalisk#538@ffcb35e4@ffcb35e4",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 538,
+            "target": "main",
+            "base": "d7e42f199d40fb21f9949d73f75b6e7316d63a60",
+            "head": "ffcb35e4dac4f07ee13e75b7fb8c0f7b03298ad9",
+            "integration": "ffcb35e4dac4f07ee13e75b7fb8c0f7b03298ad9"
+          },
+          "integration_sha_observed": false,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T10:02:18Z",
+            "t_coderabbit_eligible": "2026-12-14T10:08:58Z",
+            "t_coderabbit_started": "2026-12-14T10:10:28Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": "2026-12-14T10:18:28Z",
+            "t_ci_completed": "2026-12-14T10:08:31Z",
+            "t_other_reviews_ready": "2026-12-14T10:04:34Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T10:50:53Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": "2026-12-14T10:18:20Z",
+            "t_coderabbit_review_submitted": "2026-12-14T10:18:20Z"
+          },
+          "coderabbit_availability": "completed_with_findings",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "success",
+          "coderabbit_outcome": "completed",
+          "finding_counts": {
+            "total": 1,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [
+            {
+              "type": "review_thread_reply",
+              "timestamp": "2026-12-14T10:51:14Z"
+            },
+            {
+              "type": "remediation_commit_pushed",
+              "timestamp": "2026-12-14T10:50:53Z"
+            }
+          ],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1797242938,
+              "evaluation_timestamp": "2026-12-14T10:08:58Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797245453,
+              "evaluation_timestamp": "2026-12-14T10:50:53Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": false,
+                "p2_5m": false,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        },
+        {
+          "candidate_id": "taskalisk-538-eefc7193",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 538,
+          "is_final_merged_candidate": true,
+          "subject": {
+            "id": "sub:flyingrobots/taskalisk#538@eefc7193@e88480f8",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 538,
+            "target": "main",
+            "base": "d7e42f199d40fb21f9949d73f75b6e7316d63a60",
+            "head": "eefc7193554c000f7e48de32c29a2c51242a3a85",
+            "integration": "e88480f889c97345414e7088d1cfc46ceea6dd95"
+          },
+          "integration_sha_observed": true,
+          "timestamps": {
+            "t_candidate_created": "2026-12-14T10:50:53Z",
+            "t_coderabbit_eligible": "2026-12-14T10:50:53Z",
+            "t_coderabbit_started": "2026-12-14T10:51:09Z",
+            "t_coderabbit_first_finding": null,
+            "t_coderabbit_completed": null,
+            "t_ci_completed": "2026-12-14T10:59:04Z",
+            "t_other_reviews_ready": "2026-12-14T10:53:08Z",
+            "t_findings_resolved": null,
+            "t_merged_or_superseded": "2026-12-14T11:02:22Z"
+          },
+          "auxiliary_timestamps": {
+            "t_coderabbit_first_any_comment": null,
+            "t_coderabbit_review_submitted": null
+          },
+          "coderabbit_availability": "rate_limited",
+          "coderabbit_check_status": "completed",
+          "coderabbit_check_conclusion": "neutral",
+          "coderabbit_outcome": "rate_limited",
+          "finding_counts": {
+            "total": 0,
+            "material": 0,
+            "exclusive_material": 0
+          },
+          "active_engineering_events": [],
+          "frames": [
+            {
+              "frame": "other_ready",
+              "evaluation_tick": 1797245944,
+              "evaluation_timestamp": "2026-12-14T10:59:04Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": true,
+                "p2_10m": false,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            },
+            {
+              "frame": "terminal",
+              "evaluation_tick": 1797246142,
+              "evaluation_timestamp": "2026-12-14T11:02:22Z",
+              "ordinary_eligibility_by_policy": {
+                "p0": false,
+                "p1": true,
+                "p2_5m": true,
+                "p2_10m": true,
+                "p2_15m": false,
+                "p2_30m": false
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

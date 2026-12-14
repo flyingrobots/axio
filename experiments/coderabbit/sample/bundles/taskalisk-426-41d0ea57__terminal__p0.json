@@ -1,0 +1,220 @@
+{
+  "schema": "axio.merge.input/1",
+  "subject": {
+    "id": "sub:flyingrobots/taskalisk#426@41d0ea57@214d5625",
+    "repository": "flyingrobots/taskalisk",
+    "pull_request": 426,
+    "target": "main",
+    "base": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+    "head": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+    "integration": "214d5625d8f0df6c175684ff51424f741c992a75"
+  },
+  "context": {
+    "evaluation_tick": 1796721113,
+    "window_start_tick": 1796720613,
+    "window_end_tick": 1796721113,
+    "trusted_producers": {
+      "ci": [
+        "github-actions"
+      ],
+      "review": [
+        "baker-street"
+      ],
+      "conversations_resolved": [
+        "github-threads"
+      ],
+      "coderabbit_review": [
+        "coderabbit-bot"
+      ],
+      "coderabbit_findings_clear": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_5m": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_10m": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_15m": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_30m": [
+        "axio-replay-adapter"
+      ]
+    },
+    "trusted_grant_issuers": []
+  },
+  "policy": {
+    "id": "coderabbit-exp/p0-historical/v1",
+    "semantics": "axio.merge.eval/1",
+    "required": [
+      "ci",
+      "review",
+      "conversations_resolved",
+      "coderabbit_review",
+      "coderabbit_findings_clear"
+    ],
+    "dependencies": {},
+    "exception_allowed": false,
+    "nonwaivable": [
+      "ci",
+      "review",
+      "conversations_resolved",
+      "coderabbit_review",
+      "coderabbit_findings_clear"
+    ],
+    "obligation_specs": {
+      "coderabbit_review": {
+        "positive_outcomes": [
+          "completed",
+          "skipped_not_applicable"
+        ],
+        "adverse_outcomes": [
+          "errored",
+          "rate_limited",
+          "timed_out"
+        ]
+      },
+      "coderabbit_findings_clear": {
+        "positive_outcomes": [
+          "no_adverse_findings_observed",
+          "all_findings_resolved"
+        ],
+        "adverse_outcomes": [
+          "unresolved_material_finding"
+        ]
+      }
+    }
+  },
+  "observations": [
+    {
+      "identity": "obs-taskalisk-426-41d0ea57-ci-1",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 426,
+      "target": "main",
+      "base": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+      "head": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+      "integration": "214d5625d8f0df6c175684ff51424f741c992a75",
+      "attempt": 1,
+      "tick": 1796720912,
+      "occurrence_tick": 1796720912,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "obs-taskalisk-426-41d0ea57-conv-1",
+      "obligation": "conversations_resolved",
+      "producer": "github-threads",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 426,
+      "target": "main",
+      "base": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+      "head": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+      "integration": "214d5625d8f0df6c175684ff51424f741c992a75",
+      "attempt": 1,
+      "tick": 1796721113,
+      "occurrence_tick": 1796721113,
+      "collection": "complete",
+      "outcome": "resolved"
+    },
+    {
+      "identity": "obs-taskalisk-426-41d0ea57-cr-1",
+      "obligation": "coderabbit_review",
+      "producer": "coderabbit-bot",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 426,
+      "target": "main",
+      "base": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+      "head": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+      "integration": "214d5625d8f0df6c175684ff51424f741c992a75",
+      "attempt": 1,
+      "tick": 1796720625,
+      "occurrence_tick": 1796720625,
+      "collection": "complete",
+      "outcome": "skipped_not_applicable"
+    },
+    {
+      "identity": "obs-taskalisk-426-41d0ea57-cr-clear-1",
+      "obligation": "coderabbit_findings_clear",
+      "producer": "axio-replay-adapter",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 426,
+      "target": "main",
+      "base": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+      "head": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+      "integration": "214d5625d8f0df6c175684ff51424f741c992a75",
+      "attempt": 1,
+      "tick": 1796721113,
+      "occurrence_tick": 1796721113,
+      "collection": "complete",
+      "outcome": "no_adverse_findings_observed"
+    },
+    {
+      "identity": "obs-taskalisk-426-41d0ea57-coderabbit_opportunity_5m-1",
+      "obligation": "coderabbit_opportunity_5m",
+      "producer": "axio-replay-adapter",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 426,
+      "target": "main",
+      "base": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+      "head": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+      "integration": "214d5625d8f0df6c175684ff51424f741c992a75",
+      "attempt": 1,
+      "tick": 1796720625,
+      "occurrence_tick": 1796720625,
+      "collection": "complete",
+      "outcome": "skipped_not_applicable"
+    },
+    {
+      "identity": "obs-taskalisk-426-41d0ea57-coderabbit_opportunity_10m-1",
+      "obligation": "coderabbit_opportunity_10m",
+      "producer": "axio-replay-adapter",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 426,
+      "target": "main",
+      "base": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+      "head": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+      "integration": "214d5625d8f0df6c175684ff51424f741c992a75",
+      "attempt": 1,
+      "tick": 1796720625,
+      "occurrence_tick": 1796720625,
+      "collection": "complete",
+      "outcome": "skipped_not_applicable"
+    },
+    {
+      "identity": "obs-taskalisk-426-41d0ea57-coderabbit_opportunity_15m-1",
+      "obligation": "coderabbit_opportunity_15m",
+      "producer": "axio-replay-adapter",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 426,
+      "target": "main",
+      "base": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+      "head": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+      "integration": "214d5625d8f0df6c175684ff51424f741c992a75",
+      "attempt": 1,
+      "tick": 1796720625,
+      "occurrence_tick": 1796720625,
+      "collection": "complete",
+      "outcome": "skipped_not_applicable"
+    },
+    {
+      "identity": "obs-taskalisk-426-41d0ea57-coderabbit_opportunity_30m-1",
+      "obligation": "coderabbit_opportunity_30m",
+      "producer": "axio-replay-adapter",
+      "repository": "flyingrobots/taskalisk",
+      "pull_request": 426,
+      "target": "main",
+      "base": "5524fabfed6afc193169f4ef54fc498ed7422b4b",
+      "head": "41d0ea57bbd5dd610e09c1b1a75cf0a95edb34e9",
+      "integration": "214d5625d8f0df6c175684ff51424f741c992a75",
+      "attempt": 1,
+      "tick": 1796720625,
+      "occurrence_tick": 1796720625,
+      "collection": "complete",
+      "outcome": "skipped_not_applicable"
+    }
+  ],
+  "grant": null
+}

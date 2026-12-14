@@ -1,0 +1,155 @@
+{
+  "schema": "axio.merge.input/1",
+  "subject": {
+    "id": "sub:flyingrobots/axio#17@77a5a1fd@aae40ca3",
+    "repository": "flyingrobots/axio",
+    "pull_request": 17,
+    "target": "main",
+    "base": "847f25409d033ab0fee064a49ea94ba678bb0637",
+    "head": "77a5a1fd7c1bbeb7be51e5b8e96d414a3c833966",
+    "integration": "aae40ca3f77f7820cb8e0fd46844b4df81f6b74d"
+  },
+  "context": {
+    "evaluation_tick": 1797269563,
+    "window_start_tick": 1797269429,
+    "window_end_tick": 1797269563,
+    "trusted_producers": {
+      "ci": [
+        "github-actions"
+      ],
+      "review": [
+        "baker-street"
+      ],
+      "conversations_resolved": [
+        "github-threads"
+      ],
+      "coderabbit_review": [
+        "coderabbit-bot"
+      ],
+      "coderabbit_findings_clear": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_5m": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_10m": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_15m": [
+        "axio-replay-adapter"
+      ],
+      "coderabbit_opportunity_30m": [
+        "axio-replay-adapter"
+      ]
+    },
+    "trusted_grant_issuers": []
+  },
+  "policy": {
+    "id": "coderabbit-exp/p2-bounded-15m/v1",
+    "semantics": "axio.merge.eval/1",
+    "required": [
+      "ci",
+      "review",
+      "conversations_resolved",
+      "coderabbit_opportunity_15m",
+      "coderabbit_findings_clear"
+    ],
+    "dependencies": {},
+    "exception_allowed": false,
+    "nonwaivable": [
+      "ci",
+      "review",
+      "conversations_resolved",
+      "coderabbit_opportunity_15m",
+      "coderabbit_findings_clear"
+    ],
+    "obligation_specs": {
+      "coderabbit_opportunity_15m": {
+        "positive_outcomes": [
+          "completed",
+          "skipped_not_applicable",
+          "opportunity_elapsed"
+        ],
+        "adverse_outcomes": [
+          "window_open"
+        ]
+      },
+      "coderabbit_findings_clear": {
+        "positive_outcomes": [
+          "no_adverse_findings_observed",
+          "all_findings_resolved"
+        ],
+        "adverse_outcomes": [
+          "unresolved_material_finding"
+        ]
+      }
+    }
+  },
+  "observations": [
+    {
+      "identity": "obs-axio-17-77a5a1fd-ci-1",
+      "obligation": "ci",
+      "producer": "github-actions",
+      "repository": "flyingrobots/axio",
+      "pull_request": 17,
+      "target": "main",
+      "base": "847f25409d033ab0fee064a49ea94ba678bb0637",
+      "head": "77a5a1fd7c1bbeb7be51e5b8e96d414a3c833966",
+      "integration": "aae40ca3f77f7820cb8e0fd46844b4df81f6b74d",
+      "attempt": 1,
+      "tick": 1797269512,
+      "occurrence_tick": 1797269512,
+      "collection": "complete",
+      "outcome": "success"
+    },
+    {
+      "identity": "obs-axio-17-77a5a1fd-rev-1",
+      "obligation": "review",
+      "producer": "baker-street",
+      "repository": "flyingrobots/axio",
+      "pull_request": 17,
+      "target": "main",
+      "base": "847f25409d033ab0fee064a49ea94ba678bb0637",
+      "head": "77a5a1fd7c1bbeb7be51e5b8e96d414a3c833966",
+      "integration": "aae40ca3f77f7820cb8e0fd46844b4df81f6b74d",
+      "attempt": 1,
+      "tick": 1797269560,
+      "occurrence_tick": 1797269560,
+      "collection": "complete",
+      "outcome": "approved"
+    },
+    {
+      "identity": "obs-axio-17-77a5a1fd-conv-1",
+      "obligation": "conversations_resolved",
+      "producer": "github-threads",
+      "repository": "flyingrobots/axio",
+      "pull_request": 17,
+      "target": "main",
+      "base": "847f25409d033ab0fee064a49ea94ba678bb0637",
+      "head": "77a5a1fd7c1bbeb7be51e5b8e96d414a3c833966",
+      "integration": "aae40ca3f77f7820cb8e0fd46844b4df81f6b74d",
+      "attempt": 1,
+      "tick": 1797269563,
+      "occurrence_tick": 1797269563,
+      "collection": "complete",
+      "outcome": "resolved"
+    },
+    {
+      "identity": "obs-axio-17-77a5a1fd-cr-clear-1",
+      "obligation": "coderabbit_findings_clear",
+      "producer": "axio-replay-adapter",
+      "repository": "flyingrobots/axio",
+      "pull_request": 17,
+      "target": "main",
+      "base": "847f25409d033ab0fee064a49ea94ba678bb0637",
+      "head": "77a5a1fd7c1bbeb7be51e5b8e96d414a3c833966",
+      "integration": "aae40ca3f77f7820cb8e0fd46844b4df81f6b74d",
+      "attempt": 1,
+      "tick": 1797269563,
+      "occurrence_tick": 1797269563,
+      "collection": "complete",
+      "outcome": "no_adverse_findings_observed"
+    }
+  ],
+  "grant": null
+}
