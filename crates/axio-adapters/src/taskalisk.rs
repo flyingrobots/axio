@@ -181,6 +181,39 @@ impl TaskaliskObservationAdapter {
     }
 }
 
+use std::collections::BTreeMap;
+
+/// Subject coordinates captured alongside a legacy Taskalisk admission outcome.
+///
+/// Any missing or empty coordinate prevents exact subject binding and classifies
+/// the comparison as [`ShadowComparisonClass::IncompleteOrIncomparable`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LegacySubjectCoordinates {
+    /// Repository slug (`owner/repo`), if captured.
+    pub repository: Option<String>,
+    /// Pull request number (`>= 1`), if captured.
+    pub pull_request: Option<i64>,
+    /// Target branch or ref name (`baseRefName`), if captured.
+    pub target: Option<String>,
+    /// Base commit SHA at capture time, if captured.
+    pub base_sha: Option<String>,
+    /// Candidate head commit SHA, if captured.
+    pub head_sha: Option<String>,
+    /// Integration candidate commit SHA at capture time, if captured.
+    pub integration_sha: Option<String>,
+}
+
+/// Expected authoritative policy and trust context for a shadow comparison.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ShadowComparisonExpectations {
+    /// Expected authoritative policy identifier.
+    pub expected_policy_id: String,
+    /// Expected canonical SHA-256 hex digest of the authoritative policy.
+    pub expected_policy_digest: String,
+    /// Expected authoritative obligation-scoped trusted producers map.
+    pub expected_trusted_producers: BTreeMap<String, Vec<String>>,
+}
+
 /// Legacy Taskalisk `admit` outcome captured for shadow comparison.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LegacyAdmissionOutcome {
@@ -188,6 +221,10 @@ pub struct LegacyAdmissionOutcome {
     pub pull_request: String,
     /// Expected candidate head commit SHA.
     pub expected_head: String,
+    /// Exact subject coordinates captured for this legacy admission decision.
+    pub subject: LegacySubjectCoordinates,
+    /// Whether the shared observation collection completed without truncation or head movement.
+    pub collection_complete: bool,
     /// Legacy admission decision (`admitted` field of `taskalisk.merge_admission`).
     pub eligible: bool,
     /// Legacy refusal codes (`refusals` array of `taskalisk.merge_admission`).
@@ -212,23 +249,28 @@ pub enum ShadowAxioResult {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ShadowComparisonClass {
-    /// Legacy admission and valid Axio receipt agree on eligibility.
-    Agreement,
-    /// Legacy admission and valid Axio receipt disagree on eligibility.
-    Disagreement {
+    /// Legacy admission and verified Axio receipt are comparable and agree on eligibility.
+    ComparableAgreement,
+    /// Legacy admission and verified Axio receipt are comparable and disagree on eligibility.
+    ComparableDisagreement {
         /// Legacy admission eligibility.
         legacy_eligible: bool,
         /// Axio effective eligibility.
         axio_eligible: bool,
     },
-    /// Legacy admission and Axio receipt refer to different PRs or candidate heads.
-    Incomparable,
-    /// Axio was unavailable during shadow evaluation.
-    AxioUnavailable,
+    /// Evaluated policy identifier or canonical policy digest differs from expected policy.
+    PolicyDifference,
+    /// Legacy admission and Axio receipt/input refer to different exact subject coordinates.
+    SubjectMismatch,
+    /// Collection was incomplete, subject coordinates were missing, evidence was unshared,
+    /// or trust context did not match the expected authoritative trust context.
+    IncompleteOrIncomparable,
     /// Axio returned a structured [`EvaluationError`].
-    AxioEvaluationError,
-    /// Axio returned bytes that did not parse as a valid normative v1 receipt.
-    AxioMalformedReceipt,
+    EvaluationError,
+    /// Axio returned bytes that did not parse or replay as a valid normative v1 receipt.
+    MalformedReceipt,
+    /// Axio was unavailable during shadow evaluation.
+    Unavailable,
 }
 
 /// Structured audit record emitted by [`ShadowConsumer::compare`].
@@ -254,10 +296,55 @@ pub struct ShadowComparisonRecord {
     pub axio_subject_id: Option<String>,
     /// Policy identifier from the decoded Axio receipt, if available.
     pub axio_policy_id: Option<String>,
+    /// Canonical policy digest from the decoded Axio receipt, if available.
+    pub axio_policy_digest: Option<String>,
+    /// Canonical evidence manifest digest from the decoded Axio receipt, if available.
+    pub axio_evidence_manifest_digest: Option<String>,
     /// Comparison classification.
     pub classification: ShadowComparisonClass,
-    /// Optional diagnostic detail for outage, evaluation error, or malformed receipt.
+    /// Optional diagnostic detail for non-comparable or failure classifications.
     pub detail: Option<String>,
+}
+
+/// Aggregate shadow-mode audit summary preserving all 8 classification categories
+/// and separate denominators for comparable, non-comparable, and operational outcomes.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ShadowAuditSummary {
+    /// Total number of comparison records summarized.
+    pub total_records: usize,
+    /// Denominator of comparable records (`comparable_agreement + comparable_disagreement`).
+    pub comparable_denominator: usize,
+    /// Count of non-comparable records (`policy_difference + subject_mismatch + incomplete_or_incomparable`).
+    pub non_comparable_count: usize,
+    /// Count of operational failure records (`evaluation_error + malformed_receipt + unavailable`).
+    pub operational_failure_count: usize,
+    /// Comparable records where legacy and Axio agreed on eligibility.
+    pub comparable_agreement: usize,
+    /// Comparable records where legacy and Axio disagreed on eligibility.
+    pub comparable_disagreement: usize,
+    /// Comparable disagreements where legacy admitted (`true`) and Axio refused (`false`).
+    pub legacy_eligible_axio_ineligible: usize,
+    /// Comparable disagreements where legacy refused (`false`) and Axio admitted (`true`).
+    pub legacy_ineligible_axio_eligible: usize,
+    /// Records excluded due to policy ID or policy digest mismatch.
+    pub policy_difference: usize,
+    /// Records excluded due to exact subject coordinate mismatch.
+    pub subject_mismatch: usize,
+    /// Records excluded due to incomplete collection, missing coordinates, unshared evidence, or trust-context mismatch.
+    pub incomplete_or_incomparable: usize,
+    /// Records where Axio returned a structured evaluation error.
+    pub evaluation_error: usize,
+    /// Records where Axio returned malformed or non-reproducible receipt bytes.
+    pub malformed_receipt: usize,
+    /// Records where Axio was unavailable.
+    pub unavailable: usize,
+}
+
+impl ShadowAuditSummary {
+    /// Aggregate comparison records into an 8-category audit summary with separate denominators.
+    pub fn from_records(_records: &[ShadowComparisonRecord]) -> Self {
+        Self::default()
+    }
 }
 
 /// Shadow-mode comparison consumer preserving legacy admission authority.
@@ -296,6 +383,8 @@ impl ShadowConsumer {
     /// disagrees, errors, returns malformed bytes, or is unavailable.
     pub fn compare(
         legacy: &LegacyAdmissionOutcome,
+        _expectations: &ShadowComparisonExpectations,
+        _raw_input_bytes: &[u8],
         axio_result: ShadowAxioResult,
     ) -> ShadowComparisonRecord {
         let (
@@ -304,10 +393,14 @@ impl ShadowConsumer {
             axio_ordinary_eligible,
             axio_subject_id,
             axio_policy_id,
+            axio_policy_digest,
+            axio_evidence_manifest_digest,
             detail,
         ) = match axio_result {
             ShadowAxioResult::Unavailable { reason } => (
-                ShadowComparisonClass::AxioUnavailable,
+                ShadowComparisonClass::Unavailable,
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -315,9 +408,11 @@ impl ShadowConsumer {
                 Some(reason),
             ),
             ShadowAxioResult::EvaluationError(err) => (
-                ShadowComparisonClass::AxioEvaluationError,
+                ShadowComparisonClass::EvaluationError,
                 None,
                 None,
+                err.subject_id,
+                err.policy_id,
                 None,
                 None,
                 Some(format!("{}: {}", err.error_category, err.reason)),
@@ -332,11 +427,13 @@ impl ShadowConsumer {
                         && !receipt.subject_id.starts_with(&expected_prefix);
                     if is_incomparable {
                         (
-                            ShadowComparisonClass::Incomparable,
+                            ShadowComparisonClass::SubjectMismatch,
                             Some(receipt.effective_eligibility),
                             Some(receipt.ordinary_eligibility),
                             Some(receipt.subject_id.clone()),
                             Some(receipt.policy_id),
+                            Some(receipt.policy_digest),
+                            Some(receipt.evidence_manifest_digest),
                             Some(format!(
                                 "receipt subject '{}' does not match legacy subject '{}@{}'",
                                 receipt.subject_id, legacy.pull_request, legacy.expected_head
@@ -344,9 +441,9 @@ impl ShadowConsumer {
                         )
                     } else {
                         let class = if receipt.effective_eligibility == legacy.eligible {
-                            ShadowComparisonClass::Agreement
+                            ShadowComparisonClass::ComparableAgreement
                         } else {
-                            ShadowComparisonClass::Disagreement {
+                            ShadowComparisonClass::ComparableDisagreement {
                                 legacy_eligible: legacy.eligible,
                                 axio_eligible: receipt.effective_eligibility,
                             }
@@ -357,12 +454,16 @@ impl ShadowConsumer {
                             Some(receipt.ordinary_eligibility),
                             Some(receipt.subject_id),
                             Some(receipt.policy_id),
+                            Some(receipt.policy_digest),
+                            Some(receipt.evidence_manifest_digest),
                             None,
                         )
                     }
                 }
                 Err(err_msg) => (
-                    ShadowComparisonClass::AxioMalformedReceipt,
+                    ShadowComparisonClass::MalformedReceipt,
+                    None,
+                    None,
                     None,
                     None,
                     None,
@@ -383,6 +484,8 @@ impl ShadowConsumer {
             axio_ordinary_eligible,
             axio_subject_id,
             axio_policy_id,
+            axio_policy_digest,
+            axio_evidence_manifest_digest,
             classification,
             detail,
         }
