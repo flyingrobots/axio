@@ -92,3 +92,21 @@ _Listing 6.1. Harness entrypoints for the separate provider-boundary demo and is
 Portability is verified by reproducing the comparison inside a Linux Docker container alongside the macOS host, recording host and guest operating systems, processor architecture, container image digest, compiler and runtime versions, dependency lockfiles, all five input digests, and offline network state (`--network=none` during evaluation). A Linux container on Apple Silicon demonstrates cross-environment portability rather than cross-architecture portability.
 
 Operational measurements record five phases separately — cold execution, warm execution, policy loading, receipt construction, and independent verification — alongside peak memory, source lines, installed bytes, direct and transitive dependencies, and measured maintenance effort. Unanswered questions or unavailable measurements are marked explicitly, and M0.2 stops for owner review before M0.3 ratification.
+
+## 8. Retained M0.2 evidence and reproduction
+
+All M0.2 comparison results and final reports are indexed in Table 8.1 and verified offline by `cargo test --workspace --locked`.
+
+| Artifact | Path | Role |
+| --- | --- | --- |
+| Comparative analysis (human-readable) | [REPORT.md](REPORT.md) | Unweighted ten-criterion synthesis, caveats, in-toto summary, and M0.3 recommendation with counter-evidence |
+| Comparative report (machine-readable) | [results/report.json](results/report.json) | Structured rubric synthesis verified by `tests/m0_report.rs` |
+| Semantic & diagnostic results | [results/semantic.json](results/semantic.json) | 18-case grades, 3-way canonical byte equivalence, 9 unscored diagnostics, `provider.json` demo, Baton/SLAPS consumer projection |
+| Replay & counterfactual results | [results/replay_counterfactual.json](results/replay_counterfactual.json) | Offline positive/negative `verify` replay and `minimal` vs. `missing-review` counterfactual diffs |
+| Operational & Docker results | [results/operational.json](results/operational.json) | Cold/warm/load/encode/verify timings, peak RSS, footprint, maintenance trial, and offline Linux Docker parity |
+| Linux Docker portability build | [Dockerfile](Dockerfile) | Pinned `rust:1.100.1-slim-bookworm` container evaluated with `docker run --rm --network=none` |
+| Operational measurement script | [measure_operational.py](measure_operational.py) | Reproducible host and container measurement driver |
+
+_Table 8.1. Complete index of retained M0.2 comparison artifacts under `experiments/m0/`._
+
+Reproduce the offline Linux Docker portability verification with `docker build -f experiments/m0/Dockerfile -t axio-m0-operational:local . && docker run --rm --network=none axio-m0-operational:local`.

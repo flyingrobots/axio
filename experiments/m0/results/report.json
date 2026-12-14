@@ -1,0 +1,191 @@
+{
+  "schema": "axio.m0.2.report/1",
+  "baseline_commit": "847f25409d033ab0fee064a49ea94ba678bb0637",
+  "budget_hours": 18,
+  "fixture_digests": {
+    "docs/m0/cases.csv": "81bf20d20a4b3186d57144720ebea90258e70f80f2f5d94d2cbef0632764290c",
+    "docs/m0/evidence.csv": "4188eea728138f98a215648ce207076e85b4264fd2d4790859cbf81006c89859",
+    "docs/m0/grants.csv": "a679d96075a1879423423ee76afec1039c9523a3101dccf3b907a058a998434f",
+    "docs/m0/policies.csv": "9dea5896ac5934224a716f71175e051238164dca6a0308f0792223a902445930",
+    "docs/m0/provider.json": "fe1a2ca88da5bba9061fc59d71362c137ca2ac3206b61701f8381436bc510b46"
+  },
+  "evidence_sources": {
+    "manifest": "experiments/m0/manifest.json",
+    "semantic": "experiments/m0/results/semantic.json",
+    "replay_counterfactual": "experiments/m0/results/replay_counterfactual.json",
+    "operational": "experiments/m0/results/operational.json",
+    "in_toto_assessment": "experiments/m0/candidates/regorus-rego/in-toto-assessment.md",
+    "in_toto_witness": "experiments/m0/candidates/regorus-rego/in-toto-witness.json"
+  },
+  "candidates": {
+    "python-baseline": {
+      "label": "Native protections plus Python 3 standard-library baseline",
+      "finite_outcome": "working_implementation_with_retained_results"
+    },
+    "regorus-rego": {
+      "label": "Regorus executing Rego",
+      "finite_outcome": "working_implementation_with_retained_results"
+    },
+    "rust-dedicated": {
+      "label": "Constrained dedicated Rust evaluator",
+      "finite_outcome": "working_implementation_with_retained_results"
+    }
+  },
+  "rubric": {
+    "weights_used": false,
+    "composite_score": null,
+    "criteria": {
+      "correctness": {
+        "python-baseline": { "matched": 18, "total": 18, "mismatches": 0, "false_positives": 0 },
+        "regorus-rego": { "matched": 18, "total": 18, "mismatches": 0, "false_positives": 0 },
+        "rust-dedicated": { "matched": 18, "total": 18, "mismatches": 0, "false_positives": 0 }
+      },
+      "determinism": {
+        "encoding": "rfc8785-jcs",
+        "per_candidate_repeatability": {
+          "python-baseline": "18/18 byte-identical across repeated isolated runs",
+          "regorus-rego": "18/18 byte-identical across repeated isolated runs",
+          "rust-dedicated": "18/18 byte-identical across repeated isolated runs"
+        },
+        "cross_implementation_equivalence": {
+          "semantic_agreement": "18/18",
+          "byte_identical": "18/18",
+          "combined_18_case_sha256": "06dbd77f72ed62cc09aa6ccf8057ef34e17efb140ea9e443def693f9b214ea1f"
+        }
+      },
+      "explainability": {
+        "python-baseline": "Obligation-level states, sorted evidence IDs, stable reason codes, preserved failed state and remediation on exceptions",
+        "regorus-rego": "Obligation-level states, sorted evidence IDs, stable reason codes, preserved failed state and remediation on exceptions; engine errors and undefined results kept distinct from negative receipts",
+        "rust-dedicated": "Obligation-level states, sorted evidence IDs, stable reason codes, preserved failed state and remediation on exceptions"
+      },
+      "replay": {
+        "cases_tested": ["success", "ci-failure", "missing-review", "exception"],
+        "python-baseline": { "exact_reproduced": 4, "mutated_refused": 4, "offline": true },
+        "regorus-rego": { "exact_reproduced": 4, "mutated_refused": 4, "offline": true },
+        "rust-dedicated": { "exact_reproduced": 4, "mutated_refused": 4, "offline": true }
+      },
+      "counterfactuals": {
+        "pair": "minimal (ci-only) -> missing-review (standard)",
+        "original_receipt_sha256": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+        "python-baseline": { "preserved_original": true, "added_obligations": ["review"], "missing_evidence": ["review"] },
+        "regorus-rego": { "preserved_original": true, "added_obligations": ["review"], "missing_evidence": ["review"] },
+        "rust-dedicated": { "preserved_original": true, "added_obligations": ["review"], "missing_evidence": ["review"] }
+      },
+      "boundedness": {
+        "python-baseline": {
+          "cold_eval_micros": 51323.542,
+          "warm_eval_micros": 4.737,
+          "policy_load_micros": 20.519,
+          "receipt_encode_micros": 31.872,
+          "verify_micros": 59.146,
+          "peak_rss_host_kib": 25520,
+          "peak_rss_linux_kib": 16668,
+          "cycle_refusal": true,
+          "unexercised_limits": ["No OS rlimit CPU/memory ceiling enforced inside process; input capped at 16 MiB (MAX_INPUT_BYTES)."]
+        },
+        "regorus-rego": {
+          "cold_eval_micros": 6415.583,
+          "warm_eval_micros": 531.475,
+          "policy_load_micros": 280.245,
+          "receipt_encode_micros": 5.19,
+          "verify_micros": 706.08,
+          "peak_rss_host_kib": 3968,
+          "peak_rss_linux_kib": 3608,
+          "cycle_refusal": true,
+          "unexercised_limits": ["No explicit input byte-length cap or Regorus instruction/memory quota configured in CLI wrapper."]
+        },
+        "rust-dedicated": {
+          "cold_eval_micros": 5379.667,
+          "warm_eval_micros": 0.91,
+          "policy_load_micros": 3.805,
+          "receipt_encode_micros": 2.79,
+          "verify_micros": 4.385,
+          "peak_rss_host_kib": 1776,
+          "peak_rss_linux_kib": 1824,
+          "cycle_refusal": true,
+          "unexercised_limits": ["No explicit input byte-length cap or OS memory rlimit configured in CLI wrapper."]
+        }
+      },
+      "portability": {
+        "host": "Darwin 25.6.0 (arm64), rustc 1.100.1, Python 3.13.15",
+        "second_environment": "Linux Docker (rust:1.100.1-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc, aarch64, Python 3.11.2, --network=none)",
+        "cross_env_digest_parity": true,
+        "caveat": "Linux container on Apple Silicon proves cross-environment portability, not cross-architecture (x86_64 vs. arm64) portability.",
+        "unavailable_measurements": [
+          "x86_64 cross-architecture byte comparison (not available on single arm64 host)",
+          "Optional containerized canonical Go OPA compatibility witness for Regorus (deferred within 3h spike box)"
+        ]
+      },
+      "maintenance": {
+        "measurement_caveat": "elapsed_seconds measures automated isolated patch plus dev-profile build/test turnaround time, not human authoring time.",
+        "python-baseline": { "changed_files": 2, "automated_turnaround_seconds": 0.691, "tests_passed": true },
+        "regorus-rego": { "changed_files": 2, "automated_turnaround_seconds": 15.184, "tests_passed": true },
+        "rust-dedicated": { "changed_files": 3, "automated_turnaround_seconds": 4.8, "tests_passed": true }
+      },
+      "integration": {
+        "python-baseline": "Requires host Python 3 runtime; subprocess boundary required to integrate with Rust Axio CLI / Parley-vous; assumed GitHub native protections remain unverified offline.",
+        "regorus-rego": "Embeddable in Rust (regorus =0.15.0, features=[std, graph]) without Go/OPA daemon, but requires 983 lines of Rust wrapper/JCS/CLI glue around 224 lines of Rego and does not establish canonical Go OPA compatibility.",
+        "rust-dedicated": "Native Rust library crate (#![forbid(unsafe_code)]) directly embeddable into Axio CLI and Parley-vous with zero runtime interpreter or external engine wrapper."
+      },
+      "footprint": {
+        "dependency_count_note": "Rust transitive_dependencies reflects Cargo.lock entries minus root package, which includes [dev-dependencies] such as tempfile.",
+        "python-baseline": { "code_lines": 833, "test_lines": 601, "doc_lines": 78, "total_lines": 1512, "installed_bytes": 27888, "direct_dependencies": 0, "transitive_dependencies": 0 },
+        "regorus-rego": { "code_lines": 1405, "test_lines": 545, "doc_lines": 185, "total_lines": 2135, "installed_bytes": 2693408, "direct_dependencies": 6, "transitive_dependencies": 73 },
+        "rust-dedicated": { "code_lines": 1466, "test_lines": 689, "doc_lines": 57, "total_lines": 2212, "installed_bytes": 792144, "direct_dependencies": 5, "transitive_dependencies": 35 }
+      }
+    }
+  },
+  "in_toto_assessment": {
+    "evidence_representation": "Supported with two explicit requirements: canonical subject digest convention for non-digest tokens and explicit collector snapshot attestation for pagination completeness.",
+    "decision_representation": "Supported directly via in-toto Statement v1 while keeping DSSE signatures and runtime provenance outside the canonical decision digest (validated witness at experiments/m0/candidates/regorus-rego/in-toto-witness.json).",
+    "deterministic_verification_ops": [
+      "Statement v1 schema and digest syntax validation",
+      "RFC 8785 JCS decision_digest SHA-256 recomputation",
+      "Supporting evidence digest matching",
+      "Full offline decision replay from retained inputs",
+      "Offline DSSE signature verification against pinned keys"
+    ],
+    "effectful_or_external_ops": [
+      "Trust root establishment and key discovery",
+      "Key revocation (CRL/OCSP) and transparency-log inclusion proofs",
+      "Live provider completeness and freshness checks",
+      "Independent merge authorization and conditional forge execution"
+    ]
+  },
+  "unscored_diagnostics": {
+    "count_per_candidate": 9,
+    "three_way_byte_identical": 9,
+    "all_properties_satisfied": true
+  },
+  "unscored_provider_boundary_demo": {
+    "scenario": "prior-head-refusal",
+    "eligibility_established": true,
+    "authorization_granted": true,
+    "execution_outcome": "refused",
+    "execution_reason": "prior-head-change-request",
+    "merged": false,
+    "scoring_disposition": "excluded"
+  },
+  "illustrative_baton_slaps_consumer": {
+    "evaluation": "completed",
+    "ordinary_eligibility": false,
+    "effective_eligibility": false,
+    "obligations": [
+      { "evidence": ["c2"], "id": "ci", "reason": "evidence.satisfied", "state": "met" },
+      { "evidence": [], "id": "review", "reason": "evidence.missing", "state": "unknown" }
+    ],
+    "authorizes_merge": false
+  },
+  "recommendation": {
+    "preferred_candidate": "rust-dedicated",
+    "preferred_envelope_candidate": "in-toto-statement-v1",
+    "preferred_canonical_encoding_candidate": "rfc8785-jcs",
+    "ratification_status": "pending-owner-m0.3",
+    "evidence_against_preferred": [
+      "python-baseline achieved identical 18/18 semantic, 18/18 cross-implementation canonical byte, and 9/9 diagnostic results with zero third-party dependencies (27.9 KiB vs. 792 KiB binary), showing a dedicated evaluator is not semantically necessary for M0.",
+      "rust-dedicated has the largest source footprint (2,212 total lines / 1,466 code lines) and touched the most files (3 vs. 2) in the maintenance trial, requiring recompilation (4.80 s vs. 0.69 s in Python).",
+      "Closed Rust enums create extensibility friction when repositories introduce new obligation kinds (such as ancestor-based delta reviews or rate-limited reviewer windows) unless M0.3 introduces a bounded data-driven obligation registry.",
+      "Like regorus-rego, the rust-dedicated prototype does not yet enforce an explicit input byte-length cap or OS memory rlimit (unlike python-baseline's 16 MiB MAX_INPUT_BYTES cap)."
+    ]
+  }
+}
