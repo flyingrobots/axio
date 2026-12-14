@@ -53,6 +53,24 @@ _Table 2.1. Normative RFC 8785 (JCS), array-ordering, and digest-preimage rules 
 
 Any two conforming implementations given the same canonical input MUST emit byte-identical canonical JSON and identical SHA-256 digests.
 
+### 2.1 Optional-field canonicality and nullability audit
+
+Every optional or nullable wire field across the merge and release contracts follows one of three explicit schema rules so decoding and RFC 8785 canonicalization never collapse distinct JSON representations:
+
+| Contract type | Field | JSON Schema rule | Decoding & JCS behavior |
+| --- | --- | --- | --- |
+| `Observation` | `occurrence_tick` | Optional, nullable (`oneOf: [null, safe_int]`) | 3-state (`OptionalField<i64>`): omitted (`ea6612386599…`), explicit `null` (`e0f92dc936ac…`), and safe integer (`fbbecac0c3b2…`) remain strictly distinct |
+| `MergeInput`, `ReleaseInput` | `grant` | Required, nullable (`oneOf: [null, exception_grant]`) | Omission rejected; `null` serialized as `"grant":null` |
+| `MergeReceipt`, `ReleaseReceipt` | `exception` | Required, nullable (`oneOf: [null, applied_exception]`) | Omission rejected; `null` serialized as `"exception":null` |
+| `EvaluationError` | `subject_id`, `policy_id` | Required, nullable (`oneOf: [null, non_empty_string]`) | Omission rejected; `null` serialized explicitly |
+| `Policy` | `obligation_specs` | Optional, non-nullable (`object`) | Omission preserved; explicit `null` rejected |
+| `MergeDecisionPredicate` | `evidence_references`, `evaluation_context` | Optional, non-nullable (`array` / `object`) | Omission preserved; explicit `null` rejected |
+| `ReleaseObservation` | `attestation_uri`, `predicate_type` | Optional, non-nullable (`non_empty_string`) | Omission preserved; explicit `null` and empty strings rejected |
+| `PublicationAuthorization` | `reason` | Optional, non-nullable (`non_empty_string`) | Omission preserved; explicit `null` and empty strings rejected |
+| `ObservedPublication` | `detail` | Optional, non-nullable (`non_empty_string`) | Omission preserved; explicit `null` and empty strings rejected |
+
+_Table 2.2. Complete optional-field and nullability audit across v1 merge and release contracts._
+
 ## 3. Resource limits
 
 Conforming evaluators and validators MUST enforce the following pre-allocation limits and fail closed with an `EvaluationError` when exceeded.

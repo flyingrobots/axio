@@ -18,7 +18,8 @@ use axio_adapters::{
 use axio_core::{
     CollectionState, ERROR_SCHEMA, EVALUATOR_SEMANTICS, EvaluationContext, EvaluationError,
     EvaluationOutcome, INPUT_SCHEMA, MergeInput, MergeReceipt, ObligationState, Observation,
-    Policy, RESULT_KIND_ERROR, Subject, encode_canonical_jcs, evaluate, parse_and_validate_input,
+    OptionalField, Policy, RESULT_KIND_ERROR, Subject, encode_canonical_jcs, evaluate,
+    parse_and_validate_input,
 };
 use std::collections::BTreeMap;
 
@@ -370,7 +371,7 @@ fn hexagon_adapter_substitution_produces_byte_identical_canonical_receipt() {
                 integration: INTEGRATION_SHA.to_owned(),
                 attempt: 1,
                 tick: 185,
-                occurrence_tick: None,
+                occurrence_tick: OptionalField::Absent,
                 collection: CollectionState::Complete,
                 outcome: "success".to_owned(),
             },
@@ -386,7 +387,7 @@ fn hexagon_adapter_substitution_produces_byte_identical_canonical_receipt() {
                 integration: INTEGRATION_SHA.to_owned(),
                 attempt: 1,
                 tick: 188,
-                occurrence_tick: None,
+                occurrence_tick: OptionalField::Absent,
                 collection: CollectionState::Complete,
                 outcome: "approved".to_owned(),
             },
@@ -402,7 +403,7 @@ fn hexagon_adapter_substitution_produces_byte_identical_canonical_receipt() {
                 integration: INTEGRATION_SHA.to_owned(),
                 attempt: 1,
                 tick: 190,
-                occurrence_tick: None,
+                occurrence_tick: OptionalField::Absent,
                 collection: CollectionState::Complete,
                 outcome: "resolved".to_owned(),
             },

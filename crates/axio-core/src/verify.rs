@@ -61,6 +61,16 @@ pub fn verify_receipt(
             message: err.to_string(),
         }
     })?;
+    let Some(receipt_obj) = receipt_value.as_object() else {
+        return Err(VerificationError::InvalidReceipt {
+            message: "receipt payload must be a JSON object".to_owned(),
+        });
+    };
+    if !receipt_obj.contains_key("exception") {
+        return Err(VerificationError::InvalidReceipt {
+            message: "missing required field \"exception\"".to_owned(),
+        });
+    }
     let expected_receipt: MergeReceipt =
         serde_json::from_value(receipt_value).map_err(|err| VerificationError::InvalidReceipt {
             message: err.to_string(),

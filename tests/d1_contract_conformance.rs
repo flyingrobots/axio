@@ -281,11 +281,28 @@ fn d1_1_optional_field_audit_rejects_disallowed_nulls_and_missing_required_nulla
 // D1.2 — CLI contract reconciliation & per-command exit-code/stream tests
 // ---------------------------------------------------------------------------
 
-#[test]
-fn d1_2_per_command_exit_codes_and_streams_conform() {
-    let tmp = TempDir::new().expect("tempdir");
+fn assert_exit_stdout(args: &[&str], code: i32, label: &str) {
+    let out = run_axio(args);
+    assert_eq!(out.status.code(), Some(code), "{label} -> exit {code}");
+    assert!(
+        !out.stdout.is_empty() && out.stderr.is_empty(),
+        "{label} must write to stdout with empty stderr"
+    );
+}
 
-    // Prepare positive & negative merge bundles and receipts
+fn assert_exit_stderr(args: &[&str], code: i32, label: &str) -> Output {
+    let out = run_axio(args);
+    assert_eq!(out.status.code(), Some(code), "{label} -> exit {code}");
+    assert!(
+        out.stdout.is_empty() && !out.stderr.is_empty(),
+        "{label} must write to stderr with empty stdout"
+    );
+    out
+}
+
+#[test]
+fn d1_2_merge_cli_commands_exit_codes_and_streams_conform() {
+    let tmp = TempDir::new().expect("tempdir");
     let pos_bundle_doc = merge_input_valid_doc();
     let pos_bundle = write_json(&tmp, "pos-bundle.json", &pos_bundle_doc);
 
@@ -296,306 +313,244 @@ fn d1_2_per_command_exit_codes_and_streams_conform() {
     let bad_json = tmp.path().join("bad.json");
     fs::write(&bad_json, b"{not valid json").unwrap();
     let missing_file = tmp.path().join("does-not-exist.json");
-
     let pos_receipt = tmp.path().join("pos-receipt.json");
     let neg_receipt = tmp.path().join("neg-receipt.json");
 
-    // --- 1. evaluate ---
-    let out = run_axio(&[
-        "evaluate",
-        "--bundle",
+    let (pos_b, neg_b, bad_j, miss_f, pos_r, neg_r) = (
         pos_bundle.to_str().unwrap(),
-        "--out",
-        pos_receipt.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(0), "evaluate positive -> 0");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
-
-    let out = run_axio(&[
-        "evaluate",
-        "--bundle",
         neg_bundle.to_str().unwrap(),
-        "--out",
-        neg_receipt.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(1), "evaluate negative -> 1");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
-
-    let out = run_axio(&["evaluate", "--bundle", bad_json.to_str().unwrap()]);
-    assert_eq!(out.status.code(), Some(2), "evaluate malformed -> 2");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-    let err_json: Value = serde_json::from_slice(&out.stderr).expect("eval error JSON on stderr");
-    assert_eq!(err_json["result_kind"], "evaluation_error");
-
-    let out = run_axio(&["evaluate"]);
-    assert_eq!(out.status.code(), Some(3), "evaluate usage -> 3");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    let out = run_axio(&["evaluate", "--bundle", missing_file.to_str().unwrap()]);
-    assert_eq!(out.status.code(), Some(4), "evaluate I/O -> 4");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    // --- 2. verify (including successful verification of negative receipt -> 0) ---
-    let out = run_axio(&[
-        "verify",
-        "--bundle",
-        pos_bundle.to_str().unwrap(),
-        "--receipt",
+        bad_json.to_str().unwrap(),
+        missing_file.to_str().unwrap(),
         pos_receipt.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(0), "verify positive -> 0");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
-
-    let out = run_axio(&[
-        "verify",
-        "--bundle",
-        neg_bundle.to_str().unwrap(),
-        "--receipt",
         neg_receipt.to_str().unwrap(),
-    ]);
-    assert_eq!(
-        out.status.code(),
-        Some(0),
-        "verify valid negative receipt -> 0"
     );
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
 
-    let out = run_axio(&[
-        "verify",
-        "--bundle",
-        pos_bundle.to_str().unwrap(),
-        "--receipt",
-        neg_receipt.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(1), "verify mismatch -> 1");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
+    // 1. evaluate
+    assert_exit_stdout(&["evaluate", "--bundle", pos_b, "--out", pos_r], 0, "eval+");
+    assert_exit_stdout(&["evaluate", "--bundle", neg_b, "--out", neg_r], 1, "eval-");
+    let err_out = assert_exit_stderr(&["evaluate", "--bundle", bad_j], 2, "eval err");
+    let err_json: Value = serde_json::from_slice(&err_out.stderr).expect("eval error JSON");
+    assert_eq!(err_json["result_kind"], "evaluation_error");
+    assert_exit_stderr(&["evaluate"], 3, "eval usage");
+    assert_exit_stderr(&["evaluate", "--bundle", miss_f], 4, "eval io");
 
-    let out = run_axio(&[
-        "verify",
-        "--bundle",
-        pos_bundle.to_str().unwrap(),
-        "--receipt",
-        bad_json.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(2), "verify invalid receipt -> 2");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
+    // 2. verify (including successful verification of negative receipt -> 0)
+    assert_exit_stdout(
+        &["verify", "--bundle", pos_b, "--receipt", pos_r],
+        0,
+        "ver+",
+    );
+    assert_exit_stdout(
+        &["verify", "--bundle", neg_b, "--receipt", neg_r],
+        0,
+        "ver-",
+    );
+    assert_exit_stdout(
+        &["verify", "--bundle", pos_b, "--receipt", neg_r],
+        1,
+        "ver!=",
+    );
+    assert_exit_stderr(
+        &["verify", "--bundle", pos_b, "--receipt", bad_j],
+        2,
+        "ver err",
+    );
+    assert_exit_stderr(&["verify"], 3, "ver usage");
+    assert_exit_stderr(
+        &["verify", "--bundle", miss_f, "--receipt", pos_r],
+        4,
+        "ver io",
+    );
 
-    let out = run_axio(&["verify"]);
-    assert_eq!(out.status.code(), Some(3), "verify usage -> 3");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
+    // 3. explain
+    assert_exit_stdout(&["explain", "--receipt", pos_r], 0, "explain ok");
+    assert_exit_stderr(&["explain", "--receipt", bad_j], 2, "explain err");
+    assert_exit_stderr(&["explain"], 3, "explain usage");
+    assert_exit_stderr(&["explain", "--receipt", miss_f], 4, "explain io");
 
-    let out = run_axio(&[
-        "verify",
-        "--bundle",
-        missing_file.to_str().unwrap(),
-        "--receipt",
-        pos_receipt.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(4), "verify I/O -> 4");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    // --- 3. explain ---
-    let out = run_axio(&["explain", "--receipt", pos_receipt.to_str().unwrap()]);
-    assert_eq!(out.status.code(), Some(0), "explain -> 0");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
-
-    let out = run_axio(&["explain", "--receipt", bad_json.to_str().unwrap()]);
-    assert_eq!(out.status.code(), Some(2), "explain invalid receipt -> 2");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    let out = run_axio(&["explain"]);
-    assert_eq!(out.status.code(), Some(3), "explain usage -> 3");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    let out = run_axio(&["explain", "--receipt", missing_file.to_str().unwrap()]);
-    assert_eq!(out.status.code(), Some(4), "explain I/O -> 4");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    // --- 4. diff-policy ---
+    // 4. diff-policy
     let policy_path = write_json(&tmp, "to-policy.json", &pos_bundle_doc["policy"]);
-    let out = run_axio(&[
-        "diff-policy",
-        "--bundle",
-        pos_bundle.to_str().unwrap(),
-        "--to-policy",
-        policy_path.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(0), "diff-policy -> 0");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
+    let pol = policy_path.to_str().unwrap();
+    assert_exit_stdout(
+        &["diff-policy", "--bundle", pos_b, "--to-policy", pol],
+        0,
+        "diff ok",
+    );
+    assert_exit_stderr(
+        &["diff-policy", "--bundle", pos_b, "--to-policy", bad_j],
+        2,
+        "diff err",
+    );
+    assert_exit_stderr(&["diff-policy"], 3, "diff usage");
+    assert_exit_stderr(
+        &["diff-policy", "--bundle", miss_f, "--to-policy", pol],
+        4,
+        "diff io",
+    );
+}
 
-    let out = run_axio(&[
-        "diff-policy",
-        "--bundle",
-        pos_bundle.to_str().unwrap(),
-        "--to-policy",
-        bad_json.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(2), "diff-policy invalid -> 2");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
+#[test]
+fn d1_2_release_cli_commands_exit_codes_and_streams_conform() {
+    let tmp = TempDir::new().expect("tempdir");
+    let bad_json = tmp.path().join("bad.json");
+    fs::write(&bad_json, b"{not valid json").unwrap();
+    let missing_file = tmp.path().join("does-not-exist.json");
+    let (bad_j, miss_f) = (bad_json.to_str().unwrap(), missing_file.to_str().unwrap());
 
-    let out = run_axio(&["diff-policy"]);
-    assert_eq!(out.status.code(), Some(3), "diff-policy usage -> 3");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    let out = run_axio(&[
-        "diff-policy",
-        "--bundle",
-        missing_file.to_str().unwrap(),
-        "--to-policy",
-        policy_path.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(4), "diff-policy I/O -> 4");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    // --- 5. evaluate-release ---
-    let rel_pos_path = Path::new("examples/release-acceptance/release-input.json");
+    // 5. evaluate-release
+    let rel_pos = "examples/release-acceptance/release-input.json";
     let rel_pos_receipt = tmp.path().join("rel-pos-receipt.json");
-    let out = run_axio(&[
-        "evaluate-release",
-        "--bundle",
-        rel_pos_path.to_str().unwrap(),
-        "--out",
-        rel_pos_receipt.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(0), "evaluate-release positive -> 0");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
+    let rel_pos_r = rel_pos_receipt.to_str().unwrap();
+    assert_exit_stdout(
+        &["evaluate-release", "--bundle", rel_pos, "--out", rel_pos_r],
+        0,
+        "eval-rel+",
+    );
 
-    let mut rel_neg_doc = load_json(rel_pos_path.to_str().unwrap());
+    let mut rel_neg_doc = load_json(rel_pos);
     rel_neg_doc["observations"].as_array_mut().unwrap().clear();
     let rel_neg_path = write_json(&tmp, "rel-neg-input.json", &rel_neg_doc);
     let rel_neg_receipt = tmp.path().join("rel-neg-receipt.json");
-    let out = run_axio(&[
-        "evaluate-release",
-        "--bundle",
-        rel_neg_path.to_str().unwrap(),
-        "--out",
-        rel_neg_receipt.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(1), "evaluate-release negative -> 1");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
-
-    let out = run_axio(&["evaluate-release", "--bundle", bad_json.to_str().unwrap()]);
-    assert_eq!(out.status.code(), Some(2), "evaluate-release error -> 2");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    let out = run_axio(&["evaluate-release"]);
-    assert_eq!(out.status.code(), Some(3), "evaluate-release usage -> 3");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    let out = run_axio(&[
-        "evaluate-release",
-        "--bundle",
-        missing_file.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(4), "evaluate-release I/O -> 4");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    // --- 6. verify-release ---
-    let artifacts_dir = "examples/release-acceptance/artifacts";
-    let out = run_axio(&[
-        "verify-release",
-        "--bundle",
-        rel_pos_path.to_str().unwrap(),
-        "--receipt",
-        rel_pos_receipt.to_str().unwrap(),
-        "--artifacts-dir",
-        artifacts_dir,
-    ]);
-    assert_eq!(out.status.code(), Some(0), "verify-release ok -> 0");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
-
-    let empty_artifacts = tmp.path().join("empty-artifacts");
-    fs::create_dir(&empty_artifacts).unwrap();
-    let out = run_axio(&[
-        "verify-release",
-        "--bundle",
-        rel_pos_path.to_str().unwrap(),
-        "--receipt",
-        rel_pos_receipt.to_str().unwrap(),
-        "--artifacts-dir",
-        empty_artifacts.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(1), "verify-release mismatch -> 1");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
-
-    let out = run_axio(&[
-        "verify-release",
-        "--bundle",
-        rel_pos_path.to_str().unwrap(),
-        "--receipt",
-        bad_json.to_str().unwrap(),
-        "--artifacts-dir",
-        artifacts_dir,
-    ]);
-    assert_eq!(out.status.code(), Some(2), "verify-release error -> 2");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    let out = run_axio(&["verify-release"]);
-    assert_eq!(out.status.code(), Some(3), "verify-release usage -> 3");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    let out = run_axio(&[
-        "verify-release",
-        "--bundle",
-        rel_pos_path.to_str().unwrap(),
-        "--receipt",
-        rel_pos_receipt.to_str().unwrap(),
-        "--artifacts-dir",
-        missing_file.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(4), "verify-release I/O -> 4");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
-
-    // --- 7. reconcile-release ---
-    let rel_receipt_bytes = fs::read(&rel_pos_receipt).unwrap();
-    let rel_receipt_digest = sha256_hex(&rel_receipt_bytes);
-    let mut auth_doc = load_json("examples/release-acceptance/authorization.json");
-    auth_doc["receipt_digest"] = json!(rel_receipt_digest);
-    let auth_path = write_json(&tmp, "auth.json", &auth_doc);
-
-    let out = run_axio(&[
-        "reconcile-release",
-        "--receipt",
-        rel_pos_receipt.to_str().unwrap(),
-        "--authorization",
-        auth_path.to_str().unwrap(),
-        "--publication",
-        "examples/release-acceptance/publication-published.json",
-    ]);
-    assert_eq!(out.status.code(), Some(0), "reconcile-release clean -> 0");
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
-
-    let out = run_axio(&[
-        "reconcile-release",
-        "--receipt",
-        rel_pos_receipt.to_str().unwrap(),
-        "--authorization",
-        auth_path.to_str().unwrap(),
-        "--publication",
-        "examples/release-acceptance/publication-refused.json",
-    ]);
-    assert_eq!(
-        out.status.code(),
-        Some(1),
-        "reconcile-release discrepancy -> 1"
+    assert_exit_stdout(
+        &[
+            "evaluate-release",
+            "--bundle",
+            rel_neg_path.to_str().unwrap(),
+            "--out",
+            rel_neg_receipt.to_str().unwrap(),
+        ],
+        1,
+        "eval-rel-",
     );
-    assert!(!out.stdout.is_empty() && out.stderr.is_empty());
+    assert_exit_stderr(&["evaluate-release", "--bundle", bad_j], 2, "eval-rel err");
+    assert_exit_stderr(&["evaluate-release"], 3, "eval-rel usage");
+    assert_exit_stderr(&["evaluate-release", "--bundle", miss_f], 4, "eval-rel io");
 
-    let out = run_axio(&["reconcile-release", "--receipt", bad_json.to_str().unwrap()]);
-    assert_eq!(out.status.code(), Some(2), "reconcile-release error -> 2");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
+    // 6. verify-release
+    let art_dir = "examples/release-acceptance/artifacts";
+    assert_exit_stdout(
+        &[
+            "verify-release",
+            "--bundle",
+            rel_pos,
+            "--receipt",
+            rel_pos_r,
+            "--artifacts-dir",
+            art_dir,
+        ],
+        0,
+        "ver-rel ok",
+    );
+    let empty_art = tmp.path().join("empty-artifacts");
+    fs::create_dir(&empty_art).unwrap();
+    assert_exit_stdout(
+        &[
+            "verify-release",
+            "--bundle",
+            rel_pos,
+            "--receipt",
+            rel_pos_r,
+            "--artifacts-dir",
+            empty_art.to_str().unwrap(),
+        ],
+        1,
+        "ver-rel mismatch",
+    );
+    assert_exit_stderr(
+        &[
+            "verify-release",
+            "--bundle",
+            rel_pos,
+            "--receipt",
+            bad_j,
+            "--artifacts-dir",
+            art_dir,
+        ],
+        2,
+        "ver-rel err",
+    );
+    assert_exit_stderr(&["verify-release"], 3, "ver-rel usage");
+    assert_exit_stderr(
+        &[
+            "verify-release",
+            "--bundle",
+            rel_pos,
+            "--receipt",
+            rel_pos_r,
+            "--artifacts-dir",
+            miss_f,
+        ],
+        4,
+        "ver-rel io",
+    );
+}
 
-    let out = run_axio(&["reconcile-release"]);
-    assert_eq!(out.status.code(), Some(3), "reconcile-release usage -> 3");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
+#[test]
+fn d1_2_reconcile_release_cli_exit_codes_and_streams_conform() {
+    let tmp = TempDir::new().expect("tempdir");
+    let bad_json = tmp.path().join("bad.json");
+    fs::write(&bad_json, b"{not valid json").unwrap();
+    let missing_file = tmp.path().join("does-not-exist.json");
+    let (bad_j, miss_f) = (bad_json.to_str().unwrap(), missing_file.to_str().unwrap());
 
-    let out = run_axio(&[
-        "reconcile-release",
-        "--receipt",
-        missing_file.to_str().unwrap(),
-    ]);
-    assert_eq!(out.status.code(), Some(4), "reconcile-release I/O -> 4");
-    assert!(out.stdout.is_empty() && !out.stderr.is_empty());
+    let rel_pos_receipt = tmp.path().join("rel-pos-receipt.json");
+    let rel_pos_r = rel_pos_receipt.to_str().unwrap();
+    assert_exit_stdout(
+        &[
+            "evaluate-release",
+            "--bundle",
+            "examples/release-acceptance/release-input.json",
+            "--out",
+            rel_pos_r,
+        ],
+        0,
+        "eval-rel+ setup",
+    );
+
+    // 7. reconcile-release
+    let rel_digest = sha256_hex(&fs::read(&rel_pos_receipt).unwrap());
+    let mut auth_doc = load_json("examples/release-acceptance/authorization.json");
+    auth_doc["receipt_digest"] = json!(rel_digest);
+    let auth_path = write_json(&tmp, "auth.json", &auth_doc);
+    let auth_p = auth_path.to_str().unwrap();
+
+    assert_exit_stdout(
+        &[
+            "reconcile-release",
+            "--receipt",
+            rel_pos_r,
+            "--authorization",
+            auth_p,
+            "--publication",
+            "examples/release-acceptance/publication-published.json",
+        ],
+        0,
+        "reconcile clean",
+    );
+    assert_exit_stdout(
+        &[
+            "reconcile-release",
+            "--receipt",
+            rel_pos_r,
+            "--authorization",
+            auth_p,
+            "--publication",
+            "examples/release-acceptance/publication-refused.json",
+        ],
+        1,
+        "reconcile discrepancy",
+    );
+    assert_exit_stderr(
+        &["reconcile-release", "--receipt", bad_j],
+        2,
+        "reconcile err",
+    );
+    assert_exit_stderr(&["reconcile-release"], 3, "reconcile usage");
+    assert_exit_stderr(
+        &["reconcile-release", "--receipt", miss_f],
+        4,
+        "reconcile io",
+    );
 }
 
 #[test]
@@ -770,4 +725,65 @@ fn d1_3_rust_sdl_field_level_drift_detector_matches_all_normative_schemas() {
             "SDL type {ty} fields drifted from JSON Schema properties"
         );
     }
+}
+
+#[test]
+fn d1_3_sdl_drift_detector_fails_on_extra_or_missing_field() {
+    let tmp = TempDir::new().expect("tempdir");
+    let copy_contracts = |dir: &Path| {
+        for entry in fs::read_dir("contracts/v1").expect("read contracts/v1") {
+            let entry = entry.expect("dir entry");
+            let path = entry.path();
+            if path.is_file() {
+                fs::copy(&path, dir.join(entry.file_name())).expect("copy contract file");
+            }
+        }
+    };
+
+    // Case 1: Extra field in SDL Subject must fail validate_independent.py
+    let extra_dir = tmp.path().join("extra");
+    fs::create_dir(&extra_dir).unwrap();
+    copy_contracts(&extra_dir);
+    let sdl_extra_path = extra_dir.join("axio-v1.graphql");
+    let sdl_extra = fs::read_to_string(&sdl_extra_path).unwrap().replace(
+        "  integration: String!\n}",
+        "  integration: String!\n  drifted_extra: String!\n}",
+    );
+    fs::write(&sdl_extra_path, sdl_extra).unwrap();
+    let out = Command::new("python3")
+        .arg(extra_dir.join("validate_independent.py"))
+        .output()
+        .expect("run validate_independent.py");
+    assert!(
+        !out.status.success(),
+        "validate_independent.py must fail when SDL adds an extra field"
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("field drift") && stderr.contains("drifted_extra"),
+        "expected field drift diagnostic for drifted_extra, got: {stderr}"
+    );
+
+    // Case 2: Missing field in SDL Subject must fail validate_independent.py
+    let missing_dir = tmp.path().join("missing");
+    fs::create_dir(&missing_dir).unwrap();
+    copy_contracts(&missing_dir);
+    let sdl_missing_path = missing_dir.join("axio-v1.graphql");
+    let sdl_missing = fs::read_to_string(&sdl_missing_path)
+        .unwrap()
+        .replace("  integration: String!\n}", "}");
+    fs::write(&sdl_missing_path, sdl_missing).unwrap();
+    let out = Command::new("python3")
+        .arg(missing_dir.join("validate_independent.py"))
+        .output()
+        .expect("run validate_independent.py");
+    assert!(
+        !out.status.success(),
+        "validate_independent.py must fail when SDL omits a schema field"
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("field drift") && stderr.contains("integration"),
+        "expected field drift diagnostic for missing integration, got: {stderr}"
+    );
 }

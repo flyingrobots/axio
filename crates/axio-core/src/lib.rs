@@ -31,8 +31,8 @@ pub use contract::{
     EvaluationContext, EvaluationError, EvaluationOutcome, EvidenceReference, ExceptionGrant,
     InTotoDecisionStatement, InTotoEvaluationContext, MergeDecisionPredicate, MergeInput,
     MergeReceipt, ObligationExplanation, ObligationOutcome, ObligationSpec, ObligationState,
-    Observation, Policy, PolicyDiffReport, ReceiptExplanation, ResourceDescriptor, Subject,
-    ValidityInterval, VerificationReport,
+    Observation, OptionalField, Policy, PolicyDiffReport, ReceiptExplanation, ResourceDescriptor,
+    Subject, ValidityInterval, VerificationReport,
 };
 pub use diff::{DiffPolicyError, diff_policy, diff_policy_batch, diff_policy_inputs};
 pub use eval::evaluate;
