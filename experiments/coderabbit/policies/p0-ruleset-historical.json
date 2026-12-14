@@ -1,0 +1,16 @@
+{
+  "id": "coderabbit-exp/p0-ruleset-historical/v1",
+  "semantics": "axio.merge.eval/1",
+  "required": [
+    "ci",
+    "review",
+    "conversations_resolved"
+  ],
+  "dependencies": {},
+  "exception_allowed": false,
+  "nonwaivable": [
+    "ci",
+    "review",
+    "conversations_resolved"
+  ]
+}

@@ -9,6 +9,21 @@
       "sha256": "7ce0bd1a53892bd226bbe2c4476bcb5ee660f8609f29ce0615ebe58b73a5adbb"
     },
     {
+      "id": "coderabbit-exp/p0-ruleset-historical/v1",
+      "path": "experiments/coderabbit/policies/p0-ruleset-historical.json",
+      "sha256": "c126cf6faf895e9cce43321825476901c18e292adbd42d0de9b4db632b903209"
+    },
+    {
+      "id": "coderabbit-exp/p0-workflow-operational/v1",
+      "path": "experiments/coderabbit/policies/p0-workflow-operational.json",
+      "sha256": "611a30c2239ba2367b9b658230b9ebdc8aac4e897055a71bdbda43febe2a27da"
+    },
+    {
+      "id": "coderabbit-exp/p0-strict-completion/v1",
+      "path": "experiments/coderabbit/policies/p0-strict-completion.json",
+      "sha256": "1e561b64365a3f3e3a874b09d8673a7d697b4341e2336b29a88502c0364951d5"
+    },
+    {
       "id": "coderabbit-exp/p1-advisory/v1",
       "path": "experiments/coderabbit/policies/p1-advisory.json",
       "sha256": "08bfb6d665868feb6801b99dec7a02736e0ecd68dae3de3a4e029c4a68850612"
