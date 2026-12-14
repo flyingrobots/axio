@@ -6,29 +6,446 @@
 #![deny(clippy::arithmetic_side_effects)]
 
 use crate::{
-    DecisionReceipt, EvaluationInput, EvaluationOutcome, PolicyDiffReport, VerificationReport,
+    AppliedException, DecisionReceipt, ERROR_SCHEMA, EVALUATOR_SEMANTICS, ErrorCategory,
+    ErrorReason, EvaluationContext, EvaluationError, EvaluationInput, EvaluationOutcome,
+    ObligationKind, ObligationReason, ObligationResult, ObligationState, Observation,
+    ObservationOutcome, Policy, PolicyDiffReport, RECEIPT_SCHEMA, RESULT_KIND_ERROR,
+    RESULT_KIND_RECEIPT, Subject, VerificationReport,
     jcs::{JcsValue, to_canonical_bytes},
 };
 use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet};
 
-/// Evaluate a self-contained semantic input without I/O, clocks, or ambient state.
-pub fn evaluate(input: &EvaluationInput) -> EvaluationOutcome {
-    EvaluationOutcome::Receipt(DecisionReceipt {
-        schema: crate::RECEIPT_SCHEMA.to_owned(),
-        result_kind: crate::RESULT_KIND_RECEIPT.to_owned(),
-        evaluator_semantics: crate::EVALUATOR_SEMANTICS.to_owned(),
-        policy_id: input.policy.id.clone(),
-        subject_id: input.subject.id.clone(),
-        obligations: Vec::new(),
-        ordinary_eligibility: false,
-        effective_eligibility: false,
-        exception: None,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OutcomePolarity {
+    Positive,
+    Adverse,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum VisitState {
+    Visiting,
+    Visited,
+}
+
+fn outcome_polarity(kind: ObligationKind, outcome: &str) -> Option<OutcomePolarity> {
+    let parsed = ObservationOutcome::parse(outcome)?;
+    match (kind, parsed) {
+        (ObligationKind::Ci, ObservationOutcome::Success)
+        | (ObligationKind::Review, ObservationOutcome::Approved) => Some(OutcomePolarity::Positive),
+        (ObligationKind::Ci, ObservationOutcome::Failure)
+        | (ObligationKind::Review, ObservationOutcome::ChangesRequested) => {
+            Some(OutcomePolarity::Adverse)
+        }
+        _ => None,
+    }
+}
+
+fn has_dependency_cycle(policy: &Policy) -> bool {
+    let mut graph: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    let mut nodes: BTreeSet<&str> = BTreeSet::new();
+    for dep in &policy.dependencies {
+        nodes.insert(dep.from.as_str());
+        nodes.insert(dep.to.as_str());
+        graph
+            .entry(dep.from.as_str())
+            .or_default()
+            .insert(dep.to.as_str());
+    }
+
+    let mut state: BTreeMap<&str, VisitState> = BTreeMap::new();
+    for node in nodes {
+        if !state.contains_key(node) && dfs_cycle(node, &graph, &mut state) {
+            return true;
+        }
+    }
+    false
+}
+
+fn dfs_cycle<'a>(
+    node: &'a str,
+    graph: &BTreeMap<&'a str, BTreeSet<&'a str>>,
+    state: &mut BTreeMap<&'a str, VisitState>,
+) -> bool {
+    state.insert(node, VisitState::Visiting);
+    if let Some(neighbors) = graph.get(node) {
+        for &next in neighbors {
+            match state.get(next) {
+                Some(VisitState::Visiting) => return true,
+                Some(VisitState::Visited) => {}
+                None => {
+                    if dfs_cycle(next, graph, state) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    state.insert(node, VisitState::Visited);
+    false
+}
+
+/// Validate policy semantics, obligation vocabulary, and dependency acyclicity.
+///
+/// # Errors
+///
+/// Returns `(ErrorCategory, ErrorReason)` when policy semantics or obligations are
+/// unsupported or when the dependency graph contains a cycle.
+pub fn validate_policy(
+    policy: &Policy,
+) -> Result<Vec<ObligationKind>, (ErrorCategory, ErrorReason)> {
+    if policy.semantics != "baseline" {
+        return Err((
+            ErrorCategory::UnsupportedSemantics,
+            ErrorReason::PolicyUnsupportedSemantics,
+        ));
+    }
+
+    let mut required = BTreeSet::new();
+    for token in &policy.required {
+        let Some(kind) = ObligationKind::parse(token) else {
+            return Err((
+                ErrorCategory::UnsupportedSemantics,
+                ErrorReason::PolicyUnsupportedSemantics,
+            ));
+        };
+        required.insert(kind);
+    }
+
+    if has_dependency_cycle(policy) {
+        return Err((
+            ErrorCategory::InvalidPolicy,
+            ErrorReason::PolicyDependencyCycle,
+        ));
+    }
+
+    Ok(required.into_iter().collect())
+}
+
+fn detect_duplicate_identities(
+    observations: &[Observation],
+) -> Result<(), (ErrorCategory, ErrorReason)> {
+    let mut seen: BTreeMap<&str, &Observation> = BTreeMap::new();
+    for obs in observations {
+        if let Some(previous) = seen.insert(obs.identity.as_str(), obs)
+            && previous != obs
+        {
+            return Err((
+                ErrorCategory::DuplicateIdentity,
+                ErrorReason::EvidenceDuplicateIdentity,
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn subject_matches(obs: &Observation, subject: &Subject) -> bool {
+    obs.repository == subject.repository
+        && obs.pull_request == subject.pull_request
+        && obs.target == subject.target
+        && obs.base == subject.base
+        && obs.head == subject.head
+        && obs.integration == subject.integration
+}
+
+fn producer_trusted(kind: ObligationKind, producer: &str, context: &EvaluationContext) -> bool {
+    context
+        .trusted_producers
+        .get(kind.as_str())
+        .is_some_and(|allowed| allowed.iter().any(|id| id == producer))
+}
+
+fn is_fresh(tick: i64, context: &EvaluationContext) -> bool {
+    tick >= context.window_start_tick && tick <= context.window_end_tick
+}
+
+fn applicable_polarity(
+    kind: ObligationKind,
+    obs: &Observation,
+    subject: &Subject,
+    context: &EvaluationContext,
+) -> Option<OutcomePolarity> {
+    if obs.obligation != kind.as_str()
+        || !subject_matches(obs, subject)
+        || !producer_trusted(kind, &obs.producer, context)
+        || !is_fresh(obs.tick, context)
+        || obs.collection != "complete"
+    {
+        return None;
+    }
+    outcome_polarity(kind, &obs.outcome)
+}
+
+fn evaluate_obligation(kind: ObligationKind, input: &EvaluationInput) -> ObligationResult {
+    let applicable: Vec<(&Observation, OutcomePolarity)> = input
+        .observations
+        .iter()
+        .filter_map(|obs| {
+            applicable_polarity(kind, obs, &input.subject, &input.context)
+                .map(|polarity| (obs, polarity))
+        })
+        .collect();
+
+    let Some(max_attempt) = applicable.iter().map(|(obs, _)| obs.attempt).max() else {
+        return ObligationResult {
+            id: kind.as_str().to_owned(),
+            state: ObligationState::Unknown,
+            reason: ObligationReason::EvidenceMissing,
+            evidence: Vec::new(),
+        };
+    };
+
+    let mut evidence_ids = BTreeSet::new();
+    let mut has_positive = false;
+    let mut has_adverse = false;
+    for (obs, polarity) in applicable {
+        if obs.attempt == max_attempt {
+            evidence_ids.insert(obs.identity.clone());
+            match polarity {
+                OutcomePolarity::Positive => has_positive = true,
+                OutcomePolarity::Adverse => has_adverse = true,
+            }
+        }
+    }
+
+    let (state, reason) = match (has_positive, has_adverse) {
+        (true, true) => (
+            ObligationState::Unknown,
+            ObligationReason::EvidenceContradiction,
+        ),
+        (true, false) => (ObligationState::Met, ObligationReason::EvidenceSatisfied),
+        (false, true) => (ObligationState::Failed, ObligationReason::EvidenceFailed),
+        (false, false) => (ObligationState::Unknown, ObligationReason::EvidenceMissing),
+    };
+
+    ObligationResult {
+        id: kind.as_str().to_owned(),
+        state,
+        reason,
+        evidence: evidence_ids.into_iter().collect(),
+    }
+}
+
+fn evaluate_exception(
+    input: &EvaluationInput,
+    obligations: &[ObligationResult],
+) -> Option<AppliedException> {
+    let grant = input.grant.as_ref()?;
+    let issuer_trusted = input
+        .context
+        .trusted_grant_issuers
+        .iter()
+        .any(|issuer| issuer == &grant.issuer);
+    let policy_allows = input
+        .policy
+        .exception_allowed
+        .iter()
+        .any(|ob| ob == &grant.obligation);
+    let within_interval = input.context.evaluation_tick >= grant.first_tick
+        && input.context.evaluation_tick <= grant.last_tick;
+    let obligation_failed = obligations
+        .iter()
+        .any(|ob| ob.id == grant.obligation && ob.state == ObligationState::Failed);
+
+    if !issuer_trusted
+        || grant.policy != input.policy.id
+        || grant.subject != input.subject.id
+        || !policy_allows
+        || !within_interval
+        || !obligation_failed
+    {
+        return None;
+    }
+
+    Some(AppliedException {
+        grant_issuer: grant.issuer.clone(),
+        obligation: grant.obligation.clone(),
+        original_state: ObligationState::Failed,
+        reason: grant.reason.clone(),
+        remediation: grant.remediation.clone(),
+        validity_interval: [grant.first_tick, grant.last_tick],
     })
 }
 
+fn build_error(
+    input: &EvaluationInput,
+    error_category: ErrorCategory,
+    reason: ErrorReason,
+) -> EvaluationOutcome {
+    EvaluationOutcome::Error(EvaluationError {
+        schema: ERROR_SCHEMA.to_owned(),
+        result_kind: RESULT_KIND_ERROR.to_owned(),
+        evaluator_semantics: EVALUATOR_SEMANTICS.to_owned(),
+        policy_id: input.policy.id.clone(),
+        subject_id: input.subject.id.clone(),
+        error_category,
+        reason,
+    })
+}
+
+/// Evaluate a self-contained semantic input without I/O, clocks, or ambient state.
+pub fn evaluate(input: &EvaluationInput) -> EvaluationOutcome {
+    let required = match validate_policy(&input.policy) {
+        Ok(kinds) => kinds,
+        Err((category, reason)) => return build_error(input, category, reason),
+    };
+
+    if let Err((category, reason)) = detect_duplicate_identities(&input.observations) {
+        return build_error(input, category, reason);
+    }
+
+    let obligations: Vec<ObligationResult> = required
+        .into_iter()
+        .map(|kind| evaluate_obligation(kind, input))
+        .collect();
+
+    let ordinary_eligibility = !obligations.is_empty()
+        && obligations
+            .iter()
+            .all(|ob| ob.state == ObligationState::Met);
+    let exception = evaluate_exception(input, &obligations);
+    let effective_eligibility = !obligations.is_empty()
+        && obligations.iter().all(|ob| {
+            ob.state == ObligationState::Met
+                || exception.as_ref().is_some_and(|ex| ex.obligation == ob.id)
+        });
+
+    EvaluationOutcome::Receipt(DecisionReceipt {
+        schema: RECEIPT_SCHEMA.to_owned(),
+        result_kind: RESULT_KIND_RECEIPT.to_owned(),
+        evaluator_semantics: EVALUATOR_SEMANTICS.to_owned(),
+        policy_id: input.policy.id.clone(),
+        subject_id: input.subject.id.clone(),
+        obligations,
+        ordinary_eligibility,
+        effective_eligibility,
+        exception,
+    })
+}
+
+fn obligation_to_jcs(ob: &ObligationResult) -> JcsValue {
+    let mut evidence = ob.evidence.clone();
+    evidence.sort();
+    JcsValue::Object(vec![
+        (
+            "evidence".to_owned(),
+            JcsValue::Array(evidence.into_iter().map(JcsValue::String).collect()),
+        ),
+        ("id".to_owned(), JcsValue::String(ob.id.clone())),
+        (
+            "reason".to_owned(),
+            JcsValue::String(ob.reason.as_str().to_owned()),
+        ),
+        (
+            "state".to_owned(),
+            JcsValue::String(ob.state.as_str().to_owned()),
+        ),
+    ])
+}
+
+fn exception_to_jcs(ex: &AppliedException) -> JcsValue {
+    JcsValue::Object(vec![
+        (
+            "grant_issuer".to_owned(),
+            JcsValue::String(ex.grant_issuer.clone()),
+        ),
+        (
+            "obligation".to_owned(),
+            JcsValue::String(ex.obligation.clone()),
+        ),
+        (
+            "original_state".to_owned(),
+            JcsValue::String(ex.original_state.as_str().to_owned()),
+        ),
+        ("reason".to_owned(), JcsValue::String(ex.reason.clone())),
+        (
+            "remediation".to_owned(),
+            JcsValue::String(ex.remediation.clone()),
+        ),
+        (
+            "validity_interval".to_owned(),
+            JcsValue::Array(vec![
+                JcsValue::Int(ex.validity_interval[0]),
+                JcsValue::Int(ex.validity_interval[1]),
+            ]),
+        ),
+    ])
+}
+
 /// Convert an [`EvaluationOutcome`] into its canonical RFC 8785 JCS value tree.
-pub fn outcome_to_jcs(_outcome: &EvaluationOutcome) -> JcsValue {
-    JcsValue::Null
+pub fn outcome_to_jcs(outcome: &EvaluationOutcome) -> JcsValue {
+    match outcome {
+        EvaluationOutcome::Receipt(receipt) => {
+            let mut obligations = receipt.obligations.clone();
+            obligations.sort_by(|left, right| left.id.cmp(&right.id));
+            let exception_val = receipt
+                .exception
+                .as_ref()
+                .map_or(JcsValue::Null, exception_to_jcs);
+            JcsValue::Object(vec![
+                (
+                    "effective_eligibility".to_owned(),
+                    JcsValue::Bool(receipt.effective_eligibility),
+                ),
+                (
+                    "evaluator_semantics".to_owned(),
+                    JcsValue::String(receipt.evaluator_semantics.clone()),
+                ),
+                ("exception".to_owned(), exception_val),
+                (
+                    "obligations".to_owned(),
+                    JcsValue::Array(obligations.iter().map(obligation_to_jcs).collect()),
+                ),
+                (
+                    "ordinary_eligibility".to_owned(),
+                    JcsValue::Bool(receipt.ordinary_eligibility),
+                ),
+                (
+                    "policy_id".to_owned(),
+                    JcsValue::String(receipt.policy_id.clone()),
+                ),
+                (
+                    "result_kind".to_owned(),
+                    JcsValue::String(receipt.result_kind.clone()),
+                ),
+                (
+                    "schema".to_owned(),
+                    JcsValue::String(receipt.schema.clone()),
+                ),
+                (
+                    "subject_id".to_owned(),
+                    JcsValue::String(receipt.subject_id.clone()),
+                ),
+            ])
+        }
+        EvaluationOutcome::Error(err) => JcsValue::Object(vec![
+            (
+                "error_category".to_owned(),
+                JcsValue::String(err.error_category.as_str().to_owned()),
+            ),
+            (
+                "evaluator_semantics".to_owned(),
+                JcsValue::String(err.evaluator_semantics.clone()),
+            ),
+            (
+                "policy_id".to_owned(),
+                JcsValue::String(err.policy_id.clone()),
+            ),
+            (
+                "reason".to_owned(),
+                JcsValue::String(err.reason.as_str().to_owned()),
+            ),
+            (
+                "result_kind".to_owned(),
+                JcsValue::String(err.result_kind.clone()),
+            ),
+            ("schema".to_owned(), JcsValue::String(err.schema.clone())),
+            (
+                "subject_id".to_owned(),
+                JcsValue::String(err.subject_id.clone()),
+            ),
+        ]),
+    }
 }
 
 /// Encode an [`EvaluationOutcome`] to canonical RFC 8785 bytes with no trailing newline.
@@ -54,12 +471,52 @@ pub fn verify_bytes(input: &EvaluationInput, expected_bytes: &[u8]) -> Verificat
     }
 }
 
+fn receipt_obligations(outcome: &EvaluationOutcome) -> BTreeMap<&str, &ObligationResult> {
+    match outcome {
+        EvaluationOutcome::Receipt(receipt) => receipt
+            .obligations
+            .iter()
+            .map(|ob| (ob.id.as_str(), ob))
+            .collect(),
+        EvaluationOutcome::Error(_) => BTreeMap::new(),
+    }
+}
+
 /// Compare two policy evaluations counterfactually while preserving the original decision.
 pub fn diff_policy(from_input: &EvaluationInput, to_input: &EvaluationInput) -> PolicyDiffReport {
     let from_outcome = evaluate(from_input);
     let to_outcome = evaluate(to_input);
     let from_bytes = encode_outcome_jcs(&from_outcome);
     let to_bytes = encode_outcome_jcs(&to_outcome);
+
+    let from_obs = receipt_obligations(&from_outcome);
+    let to_obs = receipt_obligations(&to_outcome);
+
+    let added_obligations: Vec<String> = to_obs
+        .keys()
+        .filter(|id| !from_obs.contains_key(*id))
+        .map(|id| (*id).to_owned())
+        .collect();
+    let removed_obligations: Vec<String> = from_obs
+        .keys()
+        .filter(|id| !to_obs.contains_key(*id))
+        .map(|id| (*id).to_owned())
+        .collect();
+    let missing_evidence_obligations: Vec<String> = to_obs
+        .values()
+        .filter(|ob| ob.reason == ObligationReason::EvidenceMissing)
+        .map(|ob| ob.id.clone())
+        .collect();
+
+    let (ordinary_eligibility_changed, effective_eligibility_changed) =
+        match (&from_outcome, &to_outcome) {
+            (EvaluationOutcome::Receipt(from_r), EvaluationOutcome::Receipt(to_r)) => (
+                from_r.ordinary_eligibility != to_r.ordinary_eligibility,
+                from_r.effective_eligibility != to_r.effective_eligibility,
+            ),
+            _ => (false, false),
+        };
+
     PolicyDiffReport {
         from_policy_id: from_input.policy.id.clone(),
         to_policy_id: to_input.policy.id.clone(),
@@ -67,10 +524,10 @@ pub fn diff_policy(from_input: &EvaluationInput, to_input: &EvaluationInput) -> 
         to_digest: sha256_hex(&to_bytes),
         from_outcome,
         to_outcome,
-        added_obligations: Vec::new(),
-        removed_obligations: Vec::new(),
-        missing_evidence_obligations: Vec::new(),
-        ordinary_eligibility_changed: false,
-        effective_eligibility_changed: false,
+        added_obligations,
+        removed_obligations,
+        missing_evidence_obligations,
+        ordinary_eligibility_changed,
+        effective_eligibility_changed,
     }
 }
