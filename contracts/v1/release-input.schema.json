@@ -266,7 +266,9 @@
         "obligation",
         "producer",
         "subject_id",
+        "repository",
         "version",
+        "source_commit",
         "target_registry",
         "artifact_manifest_digest",
         "attempt",
@@ -291,7 +293,15 @@
           "type": "string",
           "minLength": 1
         },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
         "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_commit": {
           "type": "string",
           "minLength": 1
         },

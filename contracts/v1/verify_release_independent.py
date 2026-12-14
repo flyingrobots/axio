@@ -212,7 +212,70 @@ def _extract_receipt(doc: object) -> tuple[dict[str, object], str]:
     return doc, "release-receipt-v1"
 
 
+RECEIPT_REQUIRED_KEYS = frozenset(
+    {
+        "schema",
+        "profile",
+        "evaluator_semantics",
+        "result_kind",
+        "subject_id",
+        "version",
+        "target_registry",
+        "source_commit",
+        "artifacts",
+        "artifact_manifest_digest",
+        "policy_id",
+        "policy_digest",
+        "evidence_manifest_digest",
+        "ordinary_eligibility",
+        "effective_eligibility",
+        "obligations",
+        "exception",
+    }
+)
+OBLIGATION_REQUIRED_KEYS = frozenset({"id", "state", "reason", "evidence"})
+OBLIGATION_STATES = frozenset({"met", "failed", "unknown", "na"})
+EXCEPTION_REQUIRED_KEYS = frozenset(
+    {
+        "grant_issuer",
+        "obligation",
+        "original_state",
+        "reason",
+        "remediation",
+        "validity_interval",
+    }
+)
+
+
+def _require_non_empty_str(obj: dict[str, object], key: str) -> str:
+    val = obj.get(key)
+    if not isinstance(val, str) or not val.strip():
+        raise ReleaseVerificationError(f"receipt.{key} must be a non-empty string")
+    return val
+
+
+def _require_sha256_str(obj: dict[str, object], key: str) -> str:
+    val = obj.get(key)
+    if not isinstance(val, str) or not SHA256_RE.match(val):
+        raise ReleaseVerificationError(
+            f"receipt.{key} must be 64 lowercase hex characters"
+        )
+    return val
+
+
 def _validate_receipt_structure(receipt: dict[str, object]) -> list[dict[str, object]]:
+    keys = set(receipt.keys())
+    missing = sorted(RECEIPT_REQUIRED_KEYS - keys)
+    if missing:
+        raise ReleaseVerificationError(
+            f"receipt missing required field(s): {', '.join(missing)}"
+        )
+    extra = sorted(keys - RECEIPT_REQUIRED_KEYS)
+    if extra:
+        raise ReleaseVerificationError(
+            f"receipt contains unknown field(s): {', '.join(extra)}"
+        )
+
     if receipt.get("schema") != RELEASE_RECEIPT_SCHEMA:
         raise ReleaseVerificationError(
             f"unsupported release receipt schema: {receipt.get('schema')!r}"
@@ -230,6 +293,47 @@ def _validate_receipt_structure(receipt: dict[str, object]) -> list[dict[str, ob
             f"invalid result_kind: {receipt.get('result_kind')!r}"
         )
 
+    for str_key in ("subject_id", "version", "target_registry", "source_commit", "policy_id"):
+        _require_non_empty_str(receipt, str_key)
+    for digest_key in ("policy_digest", "evidence_manifest_digest", "artifact_manifest_digest"):
+        _require_sha256_str(receipt, digest_key)
+    for bool_key in ("ordinary_eligibility", "effective_eligibility"):
+        if not isinstance(receipt.get(bool_key), bool):
+            raise ReleaseVerificationError(f"receipt.{bool_key} must be boolean")
+
+    raw_obligations = receipt.get("obligations")
+    if not isinstance(raw_obligations, list) or len(raw_obligations) > 64:
+        raise ReleaseVerificationError("receipt.obligations must be a bounded list")
+    for ob in raw_obligations:
+        if not isinstance(ob, dict) or set(ob.keys()) != OBLIGATION_REQUIRED_KEYS:
+            raise ReleaseVerificationError("invalid obligation entry in receipt.obligations")
+        _require_non_empty_str(ob, "id")
+        _require_non_empty_str(ob, "reason")
+        if ob.get("state") not in OBLIGATION_STATES:
+            raise ReleaseVerificationError(f"invalid obligation state: {ob.get('state')!r}")
+        ev = ob.get("evidence")
+        if not isinstance(ev, list) or not all(isinstance(x, str) and x for x in ev):
+            raise ReleaseVerificationError("obligation.evidence must be a list of non-empty strings")
+
+    exc = receipt.get("exception")
+    if exc is not None:
+        if not isinstance(exc, dict) or set(exc.keys()) != EXCEPTION_REQUIRED_KEYS:
+            raise ReleaseVerificationError("invalid receipt.exception object")
+        for ek in ("grant_issuer", "obligation", "reason", "remediation"):
+            _require_non_empty_str(exc, ek)
+        if exc.get("original_state") not in OBLIGATION_STATES:
+            raise ReleaseVerificationError("invalid receipt.exception.original_state")
+        interval = exc.get("validity_interval")
+        if (
+            not isinstance(interval, dict)
+            or set(interval.keys()) != {"first_tick", "last_tick"}
+            or not isinstance(interval.get("first_tick"), int)
+            or isinstance(interval.get("first_tick"), bool)
+            or not isinstance(interval.get("last_tick"), int)
+            or isinstance(interval.get("last_tick"), bool)
+        ):
+            raise ReleaseVerificationError("invalid receipt.exception.validity_interval")
+
     raw_artifacts = receipt.get("artifacts")
     if not isinstance(raw_artifacts, list) or not raw_artifacts:
         raise ReleaseVerificationError("receipt.artifacts must be a non-empty list")
@@ -241,8 +345,8 @@ def _validate_receipt_structure(receipt: dict[str, object]) -> list[dict[str, ob
     validated: list[dict[str, object]] = []
     seen_names: set[str] = set()
     for entry in raw_artifacts:
-        if not isinstance(entry, dict):
-            raise ReleaseVerificationError("artifact entry must be a JSON object")
+        if not isinstance(entry, dict) or set(entry.keys()) != {"name", "sha256", "size_bytes"}:
+            raise ReleaseVerificationError("artifact entry must have exact keys name, sha256, size_bytes")
         name = _validate_artifact_name(entry.get("name"))
         if name in seen_names:
             raise ReleaseVerificationError(f"duplicate artifact filename: {name!r}")

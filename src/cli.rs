@@ -14,10 +14,11 @@ use axio_core::{
     evaluate, evaluate_release, explain_receipt, parse_and_validate_input,
     parse_and_validate_release_input, parse_observed_publication, parse_publication_authorization,
     parse_release_receipt, reconcile_publication, sha256_hex, validate_artifact_name,
-    verify_receipt, verify_release_bytes,
+    verify_receipt, verify_release_digests,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     ffi::OsString,
@@ -1251,11 +1252,100 @@ fn emit_release_verification_report(report: &ReleaseVerificationReport, human: b
     }
 }
 
-fn load_confined_artifacts(
+fn hash_file_streaming(path: &Path) -> std::io::Result<(String, u64)> {
+    let mut file = fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 8_192];
+    let mut total: u64 = 0;
+    loop {
+        let read = file.read(&mut buf)?;
+        if read == 0 {
+            break;
+        }
+        if let Some(chunk) = buf.get(..read) {
+            hasher.update(chunk);
+        }
+        total = total.saturating_add(u64::try_from(read).unwrap_or(u64::MAX));
+    }
+    let digest = hex::encode(hasher.finalize());
+    Ok((digest, total))
+}
+
+fn collect_undeclared_artifacts(
+    canonical_root: &Path,
+    dir: &Path,
+    digests: &mut BTreeMap<String, (String, u64)>,
+    human: bool,
+) -> Result<(), ExitCode> {
+    let entries = fs::read_dir(dir).map_err(|io_err| {
+        emit_cli_error(
+            "cli.io",
+            &format!("failed to list {}: {io_err}", dir.display()),
+            human,
+            EXIT_IO,
+        )
+    })?;
+    for entry_res in entries {
+        let entry = entry_res.map_err(|io_err| {
+            emit_cli_error(
+                "cli.io",
+                &format!(
+                    "failed to read directory entry in {}: {io_err}",
+                    dir.display()
+                ),
+                human,
+                EXIT_IO,
+            )
+        })?;
+        let path = entry.path();
+        let resolved = fs::canonicalize(&path).map_err(|io_err| {
+            emit_cli_error(
+                "cli.io",
+                &format!("failed to resolve {}: {io_err}", path.display()),
+                human,
+                EXIT_IO,
+            )
+        })?;
+        if !resolved.starts_with(canonical_root) || resolved == canonical_root {
+            return Err(emit_eval_error(
+                &make_release_eval_error("invalid-input", "artifact.path_escape"),
+                human,
+            ));
+        }
+        if resolved.is_dir() {
+            collect_undeclared_artifacts(canonical_root, &resolved, digests, human)?;
+        } else if resolved.is_file() {
+            let rel = resolved
+                .strip_prefix(canonical_root)
+                .map_err(|_| {
+                    emit_eval_error(
+                        &make_release_eval_error("invalid-input", "artifact.path_escape"),
+                        human,
+                    )
+                })?
+                .to_string_lossy()
+                .replace('\\', "/");
+            if let std::collections::btree_map::Entry::Vacant(slot) = digests.entry(rel) {
+                let hashed = hash_file_streaming(&resolved).map_err(|io_err| {
+                    emit_cli_error(
+                        "cli.io",
+                        &format!("failed to hash {}: {io_err}", resolved.display()),
+                        human,
+                        EXIT_IO,
+                    )
+                })?;
+                slot.insert(hashed);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn load_confined_artifact_digests(
     artifacts_dir: &Path,
     artifacts: &[axio_core::ReleaseArtifact],
     human: bool,
-) -> Result<BTreeMap<String, Vec<u8>>, ExitCode> {
+) -> Result<BTreeMap<String, (String, u64)>, ExitCode> {
     let canonical_artifacts_dir = fs::canonicalize(artifacts_dir).map_err(|io_err| {
         emit_cli_error(
             "cli.io",
@@ -1268,7 +1358,7 @@ fn load_confined_artifacts(
         )
     })?;
 
-    let mut artifact_files = BTreeMap::new();
+    let mut artifact_digests = BTreeMap::new();
     for artifact in artifacts {
         if let Err(err) = validate_artifact_name(&artifact.name) {
             return Err(emit_eval_error(&input_error_to_release_eval(&err), human));
@@ -1292,15 +1382,28 @@ fn load_confined_artifacts(
                 human,
             ));
         }
-        match read_bounded_file(&resolved) {
-            Ok(bytes) => {
-                artifact_files.insert(artifact.name.clone(), bytes);
+        match hash_file_streaming(&resolved) {
+            Ok(hashed) => {
+                artifact_digests.insert(artifact.name.clone(), hashed);
             }
-            Err(ReadFileError::Io(io_err)) if io_err.kind() == ErrorKind::NotFound => {}
-            Err(err) => return Err(emit_release_read_error(&err, &resolved, human)),
+            Err(io_err) if io_err.kind() == ErrorKind::NotFound => {}
+            Err(io_err) => {
+                return Err(emit_cli_error(
+                    "cli.io",
+                    &format!("failed to hash {}: {io_err}", resolved.display()),
+                    human,
+                    EXIT_IO,
+                ));
+            }
         }
     }
-    Ok(artifact_files)
+    collect_undeclared_artifacts(
+        &canonical_artifacts_dir,
+        &canonical_artifacts_dir,
+        &mut artifact_digests,
+        human,
+    )?;
+    Ok(artifact_digests)
 }
 
 fn run_verify_release(args: &[OsString]) -> ExitCode {
@@ -1344,16 +1447,16 @@ fn run_verify_release(args: &[OsString]) -> ExitCode {
         Err(err) => return emit_eval_error(&input_error_to_release_eval(&err), parsed.human),
     };
 
-    let artifact_files = match load_confined_artifacts(
+    let artifact_digests = match load_confined_artifact_digests(
         &parsed.artifacts_dir,
         &parsed_receipt.artifacts,
         parsed.human,
     ) {
-        Ok(files) => files,
+        Ok(digests) => digests,
         Err(code) => return code,
     };
 
-    match verify_release_bytes(&bundle_bytes, &receipt_bytes, &artifact_files) {
+    match verify_release_digests(&bundle_bytes, &receipt_bytes, &artifact_digests) {
         Ok(report) => emit_release_verification_report(&report, parsed.human),
         Err(ReleaseVerificationError::Input(input_err)) => {
             emit_eval_error(&input_error_to_release_eval(&input_err), parsed.human)

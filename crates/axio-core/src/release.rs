@@ -90,8 +90,12 @@ pub struct ReleaseObservation {
     pub producer: String,
     /// Observed release subject identifier.
     pub subject_id: String,
+    /// Observed source repository identifier.
+    pub repository: String,
     /// Observed release version.
     pub version: String,
+    /// Observed source commit identifier.
+    pub source_commit: String,
     /// Observed target registry.
     pub target_registry: String,
     /// Canonical SHA-256 digest of the observed artifact manifest.
@@ -640,7 +644,9 @@ fn validate_release_input_structure(input: &ReleaseInput) -> Result<(), InputErr
         require_non_empty(&obs.obligation, "observation.obligation")?;
         require_non_empty(&obs.producer, "observation.producer")?;
         require_non_empty(&obs.subject_id, "observation.subject_id")?;
+        require_non_empty(&obs.repository, "observation.repository")?;
         require_non_empty(&obs.version, "observation.version")?;
+        require_non_empty(&obs.source_commit, "observation.source_commit")?;
         require_non_empty(&obs.target_registry, "observation.target_registry")?;
         if !is_valid_sha256_hex(&obs.artifact_manifest_digest) {
             return Err(InputError::Validation {
@@ -1233,7 +1239,9 @@ fn release_observation_applicable(
     let fresh = obs.tick >= context.window_start_tick && obs.tick <= context.window_end_tick;
     obs.obligation == obligation_id
         && obs.subject_id == subject.id
+        && obs.repository == subject.repository
         && obs.version == subject.version
+        && obs.source_commit == subject.source_commit
         && obs.target_registry == subject.target_registry
         && obs.artifact_manifest_digest == artifact_manifest_digest
         && trusted
@@ -1485,17 +1493,19 @@ pub fn build_in_toto_release_statement(
 }
 
 /// Verify that a retained release receipt reproduces byte-for-byte from `bundle_bytes`
-/// AND that every declared artifact's exact bytes in `artifact_files` match the receipt's
-/// SHA-256 digests and byte lengths.
+/// AND that every declared artifact's exact `(sha256_hex, size_bytes)` in `artifact_digests`
+/// matches the receipt's declared artifacts with no missing or unexpected artifacts.
+///
+/// This streaming-friendly entry point avoids holding large release archives in memory.
 ///
 /// # Errors
 ///
 /// Returns [`ReleaseVerificationError`] if `bundle_bytes` or `receipt_bytes` fail
 /// strict parsing or if evaluating the bundle yields an evaluation error.
-pub fn verify_release_bytes(
+pub fn verify_release_digests(
     bundle_bytes: &[u8],
     receipt_bytes: &[u8],
-    artifact_files: &BTreeMap<String, Vec<u8>>,
+    artifact_digests: &BTreeMap<String, (String, u64)>,
 ) -> Result<ReleaseVerificationReport, ReleaseVerificationError> {
     let input = parse_and_validate_release_input(bundle_bytes)?;
     let _parsed_receipt = parse_release_receipt(receipt_bytes).map_err(|err| {
@@ -1522,7 +1532,7 @@ pub fn verify_release_bytes(
 
     for artifact in &receipt.artifacts {
         declared_names.insert(artifact.name.as_str());
-        match artifact_files.get(&artifact.name) {
+        match artifact_digests.get(&artifact.name) {
             None => {
                 mismatched_artifacts.push(ArtifactMismatch {
                     name: artifact.name.clone(),
@@ -1531,22 +1541,21 @@ pub fn verify_release_bytes(
                     actual_sha256: None,
                 });
             }
-            Some(bytes) => {
-                let actual_sha = sha256_hex(bytes);
-                let size_matches = i64::try_from(bytes.len()).ok() == Some(artifact.size_bytes);
-                if actual_sha != artifact.sha256 {
+            Some((actual_sha, actual_size)) => {
+                let size_matches = i64::try_from(*actual_size).ok() == Some(artifact.size_bytes);
+                if actual_sha != &artifact.sha256 {
                     mismatched_artifacts.push(ArtifactMismatch {
                         name: artifact.name.clone(),
                         reason: "artifact.digest_mismatch".to_owned(),
                         expected_sha256: artifact.sha256.clone(),
-                        actual_sha256: Some(actual_sha),
+                        actual_sha256: Some(actual_sha.clone()),
                     });
                 } else if !size_matches {
                     mismatched_artifacts.push(ArtifactMismatch {
                         name: artifact.name.clone(),
                         reason: "artifact.size_mismatch".to_owned(),
                         expected_sha256: artifact.sha256.clone(),
-                        actual_sha256: Some(actual_sha),
+                        actual_sha256: Some(actual_sha.clone()),
                     });
                 } else {
                     verified_artifacts.push(artifact.name.clone());
@@ -1555,13 +1564,13 @@ pub fn verify_release_bytes(
         }
     }
 
-    for (name, bytes) in artifact_files {
+    for (name, (actual_sha, _)) in artifact_digests {
         if !declared_names.contains(name.as_str()) {
             mismatched_artifacts.push(ArtifactMismatch {
                 name: name.clone(),
                 reason: "artifact.unexpected".to_owned(),
                 expected_sha256: String::new(),
-                actual_sha256: Some(sha256_hex(bytes)),
+                actual_sha256: Some(actual_sha.clone()),
             });
         }
     }
@@ -1589,6 +1598,34 @@ pub fn verify_release_bytes(
         mismatched_artifacts,
         mismatch_reason,
     })
+}
+
+/// Verify that a retained release receipt reproduces byte-for-byte from `bundle_bytes`
+/// AND that every declared artifact's exact bytes in `artifact_files` match the receipt's
+/// SHA-256 digests and byte lengths.
+///
+/// # Errors
+///
+/// Returns [`ReleaseVerificationError`] if `bundle_bytes` or `receipt_bytes` fail
+/// strict parsing or if evaluating the bundle yields an evaluation error.
+pub fn verify_release_bytes(
+    bundle_bytes: &[u8],
+    receipt_bytes: &[u8],
+    artifact_files: &BTreeMap<String, Vec<u8>>,
+) -> Result<ReleaseVerificationReport, ReleaseVerificationError> {
+    let artifact_digests: BTreeMap<String, (String, u64)> = artifact_files
+        .iter()
+        .map(|(name, bytes)| {
+            (
+                name.clone(),
+                (
+                    sha256_hex(bytes),
+                    u64::try_from(bytes.len()).unwrap_or(u64::MAX),
+                ),
+            )
+        })
+        .collect();
+    verify_release_digests(bundle_bytes, receipt_bytes, &artifact_digests)
 }
 
 fn reconcile_observed_publication(

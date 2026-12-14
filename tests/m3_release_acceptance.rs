@@ -807,3 +807,97 @@ fn verify_release_cli_and_python_refuse_symlink_escape_outside_artifacts_dir() {
         .unwrap();
     assert_ne!(py_out.status.code(), Some(0));
 }
+
+#[test]
+fn source_commit_change_invalidates_observations_and_cli_catches_undeclared_artifacts_and_partial_receipts()
+ {
+    use axio_core::{ReleaseEvaluationOutcome, evaluate_release, parse_and_validate_release_input};
+
+    // 1. Changing subject.source_commit invalidates all prior observations (Codex P1)
+    let bundle_bytes = fs::read("examples/release-acceptance/release-input.json").unwrap();
+    let mut input = parse_and_validate_release_input(&bundle_bytes).unwrap();
+    input.subject.source_commit = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_owned();
+    let ReleaseEvaluationOutcome::Receipt(receipt) = evaluate_release(&input) else {
+        panic!("expected negative receipt");
+    };
+    assert!(!receipt.ordinary_eligibility);
+    assert!(!receipt.effective_eligibility);
+
+    // 2. Undeclared extra file in --artifacts-dir causes axio verify-release to exit 1 (Codex P2)
+    let dir = TempDir::new().unwrap();
+    let artifacts_dir = dir.path().join("artifacts");
+    fs::create_dir_all(&artifacts_dir).unwrap();
+    let receipt_path = dir.path().join("receipt.json");
+    let eval_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "evaluate-release",
+            "--bundle",
+            "examples/release-acceptance/release-input.json",
+            "--out",
+            receipt_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(eval_out.status.code(), Some(0));
+
+    for name in [
+        "axio-1.0.0-darwin-aarch64.tar.gz",
+        "axio-1.0.0-linux-x86_64.tar.gz",
+        "sbom.cdx.json",
+    ] {
+        fs::copy(
+            Path::new("examples/release-acceptance/artifacts").join(name),
+            artifacts_dir.join(name),
+        )
+        .unwrap();
+    }
+    fs::write(artifacts_dir.join("extra-unlisted.bin"), b"surprise").unwrap();
+
+    let verify_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "verify-release",
+            "--bundle",
+            "examples/release-acceptance/release-input.json",
+            "--receipt",
+            receipt_path.to_str().unwrap(),
+            "--artifacts-dir",
+            artifacts_dir.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(verify_out.status.code(), Some(1));
+    let report = parse_stdout_json(&verify_out);
+    assert_eq!(report["verified"], Value::Bool(false));
+    assert!(
+        report["mismatched_artifacts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["name"] == "extra-unlisted.bin" && m["reason"] == "artifact.unexpected")
+    );
+
+    // 3. Partial receipt missing required fields is rejected by verify_release_independent.py (Codex P2)
+    let full_receipt: Value = serde_json::from_slice(&fs::read(&receipt_path).unwrap()).unwrap();
+    let partial_receipt = json!({
+        "schema": full_receipt["schema"],
+        "profile": full_receipt["profile"],
+        "evaluator_semantics": full_receipt["evaluator_semantics"],
+        "result_kind": full_receipt["result_kind"],
+        "artifacts": full_receipt["artifacts"],
+        "artifact_manifest_digest": full_receipt["artifact_manifest_digest"],
+        "effective_eligibility": true
+    });
+    let partial_path = dir.path().join("partial-receipt.json");
+    fs::write(&partial_path, serde_json::to_vec(&partial_receipt).unwrap()).unwrap();
+    let py_out = Command::new("python3")
+        .args([
+            "contracts/v1/verify_release_independent.py",
+            "--receipt",
+            partial_path.to_str().unwrap(),
+            "--artifacts-dir",
+            "examples/release-acceptance/artifacts",
+        ])
+        .output()
+        .unwrap();
+    assert_ne!(py_out.status.code(), Some(0));
+}

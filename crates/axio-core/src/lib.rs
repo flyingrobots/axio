@@ -55,7 +55,7 @@ pub use release::{
     build_in_toto_release_statement, compute_artifact_manifest_digest, evaluate_release,
     is_valid_sha256_hex, parse_and_validate_release_input, parse_observed_publication,
     parse_publication_authorization, parse_release_receipt, reconcile_publication,
-    validate_artifact_name, verify_release_bytes,
+    validate_artifact_name, verify_release_bytes, verify_release_digests,
 };
 pub use verify::{VerificationError, verify_receipt};
 
