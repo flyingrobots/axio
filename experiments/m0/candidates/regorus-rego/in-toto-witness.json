@@ -1,0 +1,70 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": "axio:subject:example/project/pr/7:B2..H2:I2",
+      "digest": {
+        "sha256": "67c708b099971e9ccead49a793a2c21d6f649f48c3a2d142d659965579777a8e"
+      }
+    }
+  ],
+  "predicateType": "https://axio.example/predicates/m0.2-decision/v1",
+  "predicate": {
+    "decision": {
+      "decision_digest": {
+        "sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      },
+      "receipt": {
+        "effective_eligibility": true,
+        "evaluator_semantics": "axio.m0.2.eval/1",
+        "exception": null,
+        "obligations": [
+          {
+            "evidence": [
+              "c2"
+            ],
+            "id": "ci",
+            "reason": "evidence.satisfied",
+            "state": "met"
+          },
+          {
+            "evidence": [
+              "r2"
+            ],
+            "id": "review",
+            "reason": "evidence.satisfied",
+            "state": "met"
+          }
+        ],
+        "ordinary_eligibility": true,
+        "policy_id": "standard",
+        "result_kind": "receipt",
+        "schema": "axio.m0.2.receipt/1",
+        "subject_id": "S"
+      }
+    },
+    "evidence_references": [
+      {
+        "identity": "c2",
+        "obligation": "ci",
+        "producer": "runner",
+        "digest": {
+          "sha256": "b8d7e0924128b29d3f08bb76056389f4247121e35ee370d34cd566b05f4b8b39"
+        }
+      },
+      {
+        "identity": "r2",
+        "obligation": "review",
+        "producer": "reviewer",
+        "digest": {
+          "sha256": "b484b2bba28b057bad35ece905a58f331dfa6de74936f7975a563fa1fd088294"
+        }
+      }
+    ],
+    "evaluation_context": {
+      "evaluation_tick": 100,
+      "window_start_tick": 80,
+      "window_end_tick": 100
+    }
+  }
+}
