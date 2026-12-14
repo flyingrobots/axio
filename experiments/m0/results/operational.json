@@ -1,0 +1,200 @@
+{
+  "candidates": {
+    "python-baseline": {
+      "boundedness": {
+        "peak_rss_kib": 25520,
+        "refusal_probe": {
+          "duration_micros": 54236.041,
+          "error_reason": "policy.dependency_cycle",
+          "exit_code": 1,
+          "refused": true,
+          "workload": "cyclic-obligation-dependency-graph (ci <-> review)"
+        },
+        "rss_measurement_tool": "/usr/bin/time -l (macOS max RSS bytes / 1024)",
+        "unexercised_limits": [
+          "No OS rlimit CPU or memory ceiling enforced inside evaluator process; input size capped at 16 MiB (MAX_INPUT_BYTES)."
+        ]
+      },
+      "footprint": {
+        "direct_dependencies": 0,
+        "installed_bytes": 27888,
+        "source_lines": {
+          "code": 833,
+          "docs": 78,
+          "tests": 601,
+          "total": 1512
+        },
+        "transitive_dependencies": 0,
+        "wrapper_and_canonicalizer_notes": "Zero third-party packages; stdlib Python 3 evaluator plus self-contained RFC 8785 JCS serializer (jcs.py). Requires host Python 3 interpreter."
+      },
+      "maintenance_trial": {
+        "changed_files": [
+          "experiments/m0/candidates/python-baseline/evaluator.py",
+          "experiments/m0/candidates/python-baseline/test_evaluator.py"
+        ],
+        "elapsed_seconds": 0.691,
+        "isolated_copy_only": true,
+        "task_description": "Add 'security' obligation (passed/failed outcomes) and contract test in isolated copy",
+        "tests_passed": true
+      },
+      "phases": {
+        "bench_iterations": 200,
+        "cold_eval_micros": 51323.542,
+        "policy_load_micros": 20.519,
+        "receipt_encode_micros": 31.872,
+        "verify_micros": 59.146,
+        "warm_eval_micros": 4.737
+      }
+    },
+    "regorus-rego": {
+      "boundedness": {
+        "peak_rss_kib": 3968,
+        "refusal_probe": {
+          "duration_micros": 6759.542,
+          "error_reason": "policy.dependency_cycle",
+          "exit_code": 1,
+          "refused": true,
+          "workload": "cyclic-obligation-dependency-graph (ci <-> review)"
+        },
+        "rss_measurement_tool": "/usr/bin/time -l (macOS max RSS bytes / 1024)",
+        "unexercised_limits": [
+          "No explicit input byte-length cap or Regorus instruction/memory quota configured in CLI wrapper."
+        ]
+      },
+      "footprint": {
+        "direct_dependencies": 6,
+        "installed_bytes": 2693408,
+        "source_lines": {
+          "code": 1405,
+          "docs": 185,
+          "tests": 545,
+          "total": 2135
+        },
+        "transitive_dependencies": 73,
+        "wrapper_and_canonicalizer_notes": "Rust CLI wrapper around regorus =0.15.0 (std, graph features) plus embedded policy/axio.rego and custom RFC 8785 JCS canonicalizer (src/jcs.rs)."
+      },
+      "maintenance_trial": {
+        "changed_files": [
+          "experiments/m0/candidates/regorus-rego/policy/axio.rego",
+          "experiments/m0/candidates/regorus-rego/tests/contract.rs"
+        ],
+        "elapsed_seconds": 15.184,
+        "isolated_copy_only": true,
+        "task_description": "Add 'security' obligation (passed/failed outcomes) in Rego policy and contract test in isolated copy",
+        "tests_passed": true
+      },
+      "phases": {
+        "bench_iterations": 200,
+        "cold_eval_micros": 6415.583,
+        "policy_load_micros": 280.245,
+        "receipt_encode_micros": 5.19,
+        "verify_micros": 706.08,
+        "warm_eval_micros": 531.475
+      }
+    },
+    "rust-dedicated": {
+      "boundedness": {
+        "peak_rss_kib": 1776,
+        "refusal_probe": {
+          "duration_micros": 7099.5,
+          "error_reason": "policy.dependency_cycle",
+          "exit_code": 1,
+          "refused": true,
+          "workload": "cyclic-obligation-dependency-graph (ci <-> review)"
+        },
+        "rss_measurement_tool": "/usr/bin/time -l (macOS max RSS bytes / 1024)",
+        "unexercised_limits": [
+          "No explicit input byte-length cap or OS memory rlimit configured in CLI wrapper."
+        ]
+      },
+      "footprint": {
+        "direct_dependencies": 5,
+        "installed_bytes": 792144,
+        "source_lines": {
+          "code": 1466,
+          "docs": 57,
+          "tests": 689,
+          "total": 2212
+        },
+        "transitive_dependencies": 35,
+        "wrapper_and_canonicalizer_notes": "Standalone Rust binary with pure typed evaluator (src/eval.rs), closed obligation enums, and custom RFC 8785 JCS canonicalizer (src/jcs.rs); no external policy engine."
+      },
+      "maintenance_trial": {
+        "changed_files": [
+          "experiments/m0/candidates/rust-dedicated/src/lib.rs",
+          "experiments/m0/candidates/rust-dedicated/src/eval.rs",
+          "experiments/m0/candidates/rust-dedicated/tests/evaluator.rs"
+        ],
+        "elapsed_seconds": 4.8,
+        "isolated_copy_only": true,
+        "task_description": "Add 'security' obligation enum variant (passed/failed outcomes) and contract test in isolated copy",
+        "tests_passed": true
+      },
+      "phases": {
+        "bench_iterations": 200,
+        "cold_eval_micros": 5379.667,
+        "policy_load_micros": 3.805,
+        "receipt_encode_micros": 2.79,
+        "verify_micros": 4.385,
+        "warm_eval_micros": 0.91
+      }
+    }
+  },
+  "environments": {
+    "host": {
+      "arch": "arm64",
+      "cargo_version": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+      "lockfile_digests": {
+        "Cargo.lock": "11555da1eb77cb927bf8648ee3010dd367d3d9cba8746d78e8b9fdfd7d89d34b",
+        "experiments/m0/candidates/regorus-rego/Cargo.lock": "3516f7433bd89cd77ea4faad5a076666a5e2b020eef3179c0479fa9642d186a6",
+        "experiments/m0/candidates/rust-dedicated/Cargo.lock": "27348bb720bd854f5ec50f0562a9b0036929b91563cea6141970c115215af81a",
+        "experiments/m0/harness/Cargo.lock": "4189173261cd3463e044be4c24a912e338a77fa72c7147218875ff87f85536bd"
+      },
+      "network_during_eval": "offline",
+      "os": "Darwin 25.6.0",
+      "python_version": "Python 3.13.15",
+      "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)"
+    },
+    "linux_docker": {
+      "candidate_digests": {
+        "python-baseline": {
+          "host_sha256": "06dbd77f72ed62cc09aa6ccf8057ef34e17efb140ea9e443def693f9b214ea1f",
+          "linux_peak_rss_kib": 16668,
+          "linux_sha256": "06dbd77f72ed62cc09aa6ccf8057ef34e17efb140ea9e443def693f9b214ea1f",
+          "match": true
+        },
+        "regorus-rego": {
+          "host_sha256": "06dbd77f72ed62cc09aa6ccf8057ef34e17efb140ea9e443def693f9b214ea1f",
+          "linux_peak_rss_kib": 3608,
+          "linux_sha256": "06dbd77f72ed62cc09aa6ccf8057ef34e17efb140ea9e443def693f9b214ea1f",
+          "match": true
+        },
+        "rust-dedicated": {
+          "host_sha256": "06dbd77f72ed62cc09aa6ccf8057ef34e17efb140ea9e443def693f9b214ea1f",
+          "linux_peak_rss_kib": 1824,
+          "linux_sha256": "06dbd77f72ed62cc09aa6ccf8057ef34e17efb140ea9e443def693f9b214ea1f",
+          "match": true
+        }
+      },
+      "cargo_version": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "cross_architecture_caveat": "Linux Docker execution on Apple Silicon runs a linux/arm64 guest on arm64 hardware; this demonstrates cross-environment portability (macOS host vs. offline Linux container) but does not demonstrate cross-architecture (x86_64 vs. arm64) portability.",
+      "cross_env_digest_parity": true,
+      "guest_arch": "aarch64",
+      "guest_os": "Linux 7.2.12-orbstack-00394-gbecdd6130068",
+      "image_digest": "sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc",
+      "image_ref": "rust:1.100.1-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc",
+      "network_during_eval": "none",
+      "python_version": "Python 3.11.2",
+      "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "status": "passed"
+    }
+  },
+  "fixture_digests": {
+    "docs/m0/cases.csv": "81bf20d20a4b3186d57144720ebea90258e70f80f2f5d94d2cbef0632764290c",
+    "docs/m0/evidence.csv": "4188eea728138f98a215648ce207076e85b4264fd2d4790859cbf81006c89859",
+    "docs/m0/grants.csv": "a679d96075a1879423423ee76afec1039c9523a3101dccf3b907a058a998434f",
+    "docs/m0/policies.csv": "9dea5896ac5934224a716f71175e051238164dca6a0308f0792223a902445930",
+    "docs/m0/provider.json": "fe1a2ca88da5bba9061fc59d71362c137ca2ac3206b61701f8381436bc510b46"
+  },
+  "schema": "axio.m0.2.operational_results/1"
+}
