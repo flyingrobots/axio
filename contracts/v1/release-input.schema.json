@@ -1,0 +1,378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axio.flyingrobots.dev/schemas/v1/release-input.schema.json",
+  "title": "Axio v1 ReleaseInput",
+  "description": "Normative v1 self-contained release acceptance evaluation input bundle.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "subject",
+    "context",
+    "policy",
+    "observations",
+    "grant"
+  ],
+  "properties": {
+    "schema": {
+      "const": "axio.release.input/1"
+    },
+    "subject": {
+      "$ref": "#/$defs/release_subject"
+    },
+    "context": {
+      "$ref": "#/$defs/evaluation_context"
+    },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
+    "observations": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/release_observation"
+      }
+    },
+    "grant": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/exception_grant"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "safe_int": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "non_negative_safe_int": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "release_artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256",
+        "size_bytes"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "size_bytes": {
+          "$ref": "#/$defs/non_negative_safe_int"
+        }
+      }
+    },
+    "release_subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "repository",
+        "version",
+        "source_commit",
+        "target_registry",
+        "artifacts"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_commit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_registry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifacts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/release_artifact"
+          }
+        }
+      }
+    },
+    "evaluation_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evaluation_tick",
+        "window_start_tick",
+        "window_end_tick",
+        "trusted_producers",
+        "trusted_grant_issuers"
+      ],
+      "properties": {
+        "evaluation_tick": {
+          "$ref": "#/$defs/safe_int"
+        },
+        "window_start_tick": {
+          "$ref": "#/$defs/safe_int"
+        },
+        "window_end_tick": {
+          "$ref": "#/$defs/safe_int"
+        },
+        "trusted_producers": {
+          "type": "object",
+          "maxProperties": 64,
+          "additionalProperties": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "trusted_grant_issuers": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "obligation_spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "positive_outcomes",
+        "adverse_outcomes"
+      ],
+      "properties": {
+        "positive_outcomes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "adverse_outcomes": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "semantics",
+        "required",
+        "dependencies",
+        "exception_allowed",
+        "nonwaivable"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "semantics": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "dependencies": {
+          "type": "object",
+          "maxProperties": 64,
+          "additionalProperties": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "exception_allowed": {
+          "type": "boolean"
+        },
+        "nonwaivable": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "obligation_specs": {
+          "type": "object",
+          "maxProperties": 64,
+          "additionalProperties": {
+            "$ref": "#/$defs/obligation_spec"
+          }
+        }
+      }
+    },
+    "release_observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "obligation",
+        "producer",
+        "subject_id",
+        "version",
+        "target_registry",
+        "artifact_manifest_digest",
+        "attempt",
+        "tick",
+        "collection",
+        "outcome"
+      ],
+      "properties": {
+        "identity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "obligation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "producer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subject_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_registry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_manifest_digest": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "attempt": {
+          "$ref": "#/$defs/non_negative_safe_int"
+        },
+        "tick": {
+          "$ref": "#/$defs/safe_int"
+        },
+        "collection": {
+          "enum": [
+            "complete",
+            "incomplete"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attestation_uri": {
+          "type": "string",
+          "minLength": 1
+        },
+        "predicate_type": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "exception_grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "policy",
+        "subject",
+        "obligation",
+        "first_tick",
+        "last_tick",
+        "reason",
+        "remediation"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "obligation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "first_tick": {
+          "$ref": "#/$defs/safe_int"
+        },
+        "last_tick": {
+          "$ref": "#/$defs/safe_int"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "remediation": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

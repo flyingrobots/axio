@@ -6,17 +6,23 @@
 use axio_core::{
     BatchPolicyDiffReport, ERROR_SCHEMA, EVALUATOR_SEMANTICS, EvaluationError, EvaluationOutcome,
     INPUT_SCHEMA, MAX_INPUT_BYTES, MERGE_PROFILE, MergeInput, MergeReceipt, Policy,
-    PolicyDiffReport, RECEIPT_SCHEMA, RESULT_KIND_ERROR, RESULT_KIND_RECEIPT, ReceiptExplanation,
-    VerificationError, VerificationReport, build_in_toto_decision_statement, diff_policy,
-    diff_policy_batch, encode_canonical_jcs, evaluate, explain_receipt, parse_and_validate_input,
-    sha256_hex, verify_receipt,
+    PolicyDiffReport, PublicationReconciliation, RECEIPT_SCHEMA, RELEASE_ERROR_SCHEMA,
+    RELEASE_EVALUATOR_SEMANTICS, RESULT_KIND_ERROR, RESULT_KIND_RECEIPT, ReceiptExplanation,
+    ReleaseEvaluationOutcome, ReleaseReceipt, ReleaseVerificationError, ReleaseVerificationReport,
+    VerificationError, VerificationReport, build_in_toto_decision_statement,
+    build_in_toto_release_statement, diff_policy, diff_policy_batch, encode_canonical_jcs,
+    evaluate, evaluate_release, explain_receipt, parse_and_validate_input,
+    parse_and_validate_release_input, parse_observed_publication, parse_publication_authorization,
+    parse_release_receipt, reconcile_publication, sha256_hex, validate_artifact_name,
+    verify_receipt, verify_release_bytes,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeMap,
     ffi::OsString,
     fs,
-    io::Read,
+    io::{ErrorKind, Read},
     path::{Path, PathBuf},
     process::ExitCode,
 };
@@ -76,6 +82,9 @@ pub(crate) fn run(args: &[OsString]) -> ExitCode {
         "verify" => run_verify(rest),
         "explain" => run_explain(rest),
         "diff-policy" => run_diff_policy(rest),
+        "evaluate-release" => run_evaluate_release(rest),
+        "verify-release" => run_verify_release(rest),
+        "reconcile-release" => run_reconcile_release(rest),
         _ => emit_cli_error(
             "cli.usage",
             "unknown standalone subcommand",
@@ -970,5 +979,515 @@ fn run_diff_policy_batch(dir_path: &Path, to_policy: &Policy, human: bool) -> Ex
         ExitCode::from(EXIT_OK)
     } else {
         emit_canonical_stdout(&report, EXIT_OK, false)
+    }
+}
+
+struct VerifyReleaseArgs {
+    bundle: PathBuf,
+    receipt: PathBuf,
+    artifacts_dir: PathBuf,
+    human: bool,
+}
+
+struct ReconcileReleaseArgs {
+    receipt: PathBuf,
+    authorization: Option<PathBuf>,
+    publication: Option<PathBuf>,
+    human: bool,
+}
+
+fn make_release_eval_error(category: &str, reason: &str) -> EvaluationError {
+    EvaluationError {
+        schema: RELEASE_ERROR_SCHEMA.to_owned(),
+        evaluator_semantics: RELEASE_EVALUATOR_SEMANTICS.to_owned(),
+        result_kind: RESULT_KIND_ERROR.to_owned(),
+        subject_id: None,
+        policy_id: None,
+        error_category: category.to_owned(),
+        reason: reason.to_owned(),
+    }
+}
+
+fn input_error_to_release_eval(err: &axio_core::InputError) -> EvaluationError {
+    let base = err.to_evaluation_error();
+    make_release_eval_error(&base.error_category, &base.reason)
+}
+
+fn print_human_release_receipt(receipt: &ReleaseReceipt) {
+    println!(
+        "release {}: version={} target={} ordinary_eligible={} effective_eligible={} artifacts={}",
+        receipt.subject_id,
+        receipt.version,
+        receipt.target_registry,
+        receipt.ordinary_eligibility,
+        receipt.effective_eligibility,
+        receipt.artifacts.len()
+    );
+    for ob in &receipt.obligations {
+        println!("  - {}: {} ({})", ob.id, ob.state.as_str(), ob.reason);
+    }
+}
+
+fn run_evaluate_release(args: &[OsString]) -> ExitCode {
+    let parsed = match parse_evaluate_args(args) {
+        ParseFlagOutcome::Parsed(parsed) => parsed,
+        ParseFlagOutcome::Help { human } => {
+            return emit_help(
+                "evaluate-release",
+                "axio evaluate-release --bundle <file> [--out <receipt.json>] [--in-toto <stmt.json>] [--human]",
+                human,
+            );
+        }
+        ParseFlagOutcome::Usage { message, human } => {
+            return emit_cli_error("cli.usage", &message, human, EXIT_USAGE);
+        }
+    };
+
+    let bytes = match read_bounded_file(&parsed.bundle) {
+        Ok(bytes) => bytes,
+        Err(err) => return emit_read_error(&err, &parsed.bundle, parsed.human),
+    };
+    let input = match parse_and_validate_release_input(&bytes) {
+        Ok(input) => input,
+        Err(err) => return emit_eval_error(&input_error_to_release_eval(&err), parsed.human),
+    };
+
+    match evaluate_release(&input) {
+        ReleaseEvaluationOutcome::Error(err) => emit_eval_error(&err, parsed.human),
+        ReleaseEvaluationOutcome::Receipt(receipt) => {
+            write_and_render_release_receipt(&receipt, &parsed)
+        }
+    }
+}
+
+fn write_and_render_release_receipt(receipt: &ReleaseReceipt, parsed: &EvaluateArgs) -> ExitCode {
+    let Ok(canonical_bytes) = encode_canonical_jcs(receipt) else {
+        return emit_eval_error(
+            &make_release_eval_error("invalid-input", "canonical.encode_failed"),
+            parsed.human,
+        );
+    };
+
+    if let Some(out_path) = &parsed.out
+        && let Err(io_err) = fs::write(out_path, &canonical_bytes)
+    {
+        return emit_cli_error(
+            "cli.io",
+            &format!("failed to write {}: {io_err}", out_path.display()),
+            parsed.human,
+            EXIT_IO,
+        );
+    }
+
+    if let Some(in_toto_path) = &parsed.in_toto {
+        let Ok(statement) = build_in_toto_release_statement(receipt) else {
+            return emit_eval_error(
+                &make_release_eval_error("invalid-input", "in_toto.encode_failed"),
+                parsed.human,
+            );
+        };
+        let Ok(stmt_bytes) = encode_canonical_jcs(&statement) else {
+            return emit_eval_error(
+                &make_release_eval_error("invalid-input", "in_toto.canonical_encode_failed"),
+                parsed.human,
+            );
+        };
+        if let Err(io_err) = fs::write(in_toto_path, &stmt_bytes) {
+            return emit_cli_error(
+                "cli.io",
+                &format!("failed to write {}: {io_err}", in_toto_path.display()),
+                parsed.human,
+                EXIT_IO,
+            );
+        }
+    }
+
+    let status = if receipt.effective_eligibility {
+        EXIT_OK
+    } else {
+        EXIT_NEGATIVE_OR_MISMATCH
+    };
+
+    if parsed.human {
+        print_human_release_receipt(receipt);
+        ExitCode::from(status)
+    } else {
+        emit_canonical_stdout(receipt, status, false)
+    }
+}
+
+fn parse_verify_release_args(args: &[OsString]) -> ParseFlagOutcome<VerifyReleaseArgs> {
+    let human_any = has_human_flag(args);
+    let mut bundle = None;
+    let mut receipt = None;
+    let mut artifacts_dir = None;
+    let mut human = false;
+    let mut index = 0;
+
+    while let Some(raw) = args.get(index) {
+        let Some(flag) = raw.to_str() else {
+            return ParseFlagOutcome::Usage {
+                message: "non-UTF-8 flag in verify-release arguments".to_owned(),
+                human: human_any,
+            };
+        };
+        if is_help_flag(flag) {
+            return ParseFlagOutcome::Help { human: human_any };
+        }
+        match flag {
+            "--bundle" => match take_path_value(args, &mut index, "--bundle") {
+                Ok(path) if bundle.is_none() => bundle = Some(path),
+                Ok(_) => {
+                    return ParseFlagOutcome::Usage {
+                        message: "duplicate --bundle flag".to_owned(),
+                        human: human_any,
+                    };
+                }
+                Err(message) => {
+                    return ParseFlagOutcome::Usage {
+                        message,
+                        human: human_any,
+                    };
+                }
+            },
+            "--receipt" => match take_path_value(args, &mut index, "--receipt") {
+                Ok(path) if receipt.is_none() => receipt = Some(path),
+                Ok(_) => {
+                    return ParseFlagOutcome::Usage {
+                        message: "duplicate --receipt flag".to_owned(),
+                        human: human_any,
+                    };
+                }
+                Err(message) => {
+                    return ParseFlagOutcome::Usage {
+                        message,
+                        human: human_any,
+                    };
+                }
+            },
+            "--artifacts-dir" => match take_path_value(args, &mut index, "--artifacts-dir") {
+                Ok(path) if artifacts_dir.is_none() => artifacts_dir = Some(path),
+                Ok(_) => {
+                    return ParseFlagOutcome::Usage {
+                        message: "duplicate --artifacts-dir flag".to_owned(),
+                        human: human_any,
+                    };
+                }
+                Err(message) => {
+                    return ParseFlagOutcome::Usage {
+                        message,
+                        human: human_any,
+                    };
+                }
+            },
+            f if is_human_flag(f) => human = true,
+            other => {
+                return ParseFlagOutcome::Usage {
+                    message: format!("unexpected argument: {other}"),
+                    human: human_any,
+                };
+            }
+        }
+        index = index.saturating_add(1);
+    }
+
+    let (Some(bundle), Some(receipt), Some(artifacts_dir)) = (bundle, receipt, artifacts_dir)
+    else {
+        return ParseFlagOutcome::Usage {
+            message: "missing required --bundle <file>, --receipt <receipt.json>, and --artifacts-dir <dir>"
+                .to_owned(),
+            human: human_any,
+        };
+    };
+    ParseFlagOutcome::Parsed(VerifyReleaseArgs {
+        bundle,
+        receipt,
+        artifacts_dir,
+        human,
+    })
+}
+
+fn emit_release_verification_report(report: &ReleaseVerificationReport, human: bool) -> ExitCode {
+    let status = if report.verified {
+        EXIT_OK
+    } else {
+        EXIT_NEGATIVE_OR_MISMATCH
+    };
+    if human {
+        if report.verified {
+            println!(
+                "verified: release receipt and {} artifact(s) matched exact bytes (sha256: {})",
+                report.verified_artifacts.len(),
+                report.actual_receipt_digest
+            );
+        } else {
+            let reason = report
+                .mismatch_reason
+                .as_deref()
+                .unwrap_or("release verification failed");
+            println!("verification failed: {reason}");
+            for mismatch in &report.mismatched_artifacts {
+                println!("  - {}: {}", mismatch.name, mismatch.reason);
+            }
+        }
+        ExitCode::from(status)
+    } else {
+        emit_canonical_stdout(report, status, false)
+    }
+}
+
+fn run_verify_release(args: &[OsString]) -> ExitCode {
+    let parsed = match parse_verify_release_args(args) {
+        ParseFlagOutcome::Parsed(parsed) => parsed,
+        ParseFlagOutcome::Help { human } => {
+            return emit_help(
+                "verify-release",
+                "axio verify-release --bundle <file> --receipt <receipt.json> --artifacts-dir <dir> [--human]",
+                human,
+            );
+        }
+        ParseFlagOutcome::Usage { message, human } => {
+            return emit_cli_error("cli.usage", &message, human, EXIT_USAGE);
+        }
+    };
+
+    if !parsed.artifacts_dir.is_dir() {
+        return emit_cli_error(
+            "cli.io",
+            &format!(
+                "artifacts directory does not exist: {}",
+                parsed.artifacts_dir.display()
+            ),
+            parsed.human,
+            EXIT_IO,
+        );
+    }
+
+    let bundle_bytes = match read_bounded_file(&parsed.bundle) {
+        Ok(bytes) => bytes,
+        Err(err) => return emit_read_error(&err, &parsed.bundle, parsed.human),
+    };
+    let receipt_bytes = match read_bounded_file(&parsed.receipt) {
+        Ok(bytes) => bytes,
+        Err(err) => return emit_read_error(&err, &parsed.receipt, parsed.human),
+    };
+
+    let parsed_receipt = match parse_release_receipt(&receipt_bytes) {
+        Ok(receipt) => receipt,
+        Err(err) => return emit_eval_error(&input_error_to_release_eval(&err), parsed.human),
+    };
+
+    let mut artifact_files = BTreeMap::new();
+    for artifact in &parsed_receipt.artifacts {
+        if let Err(err) = validate_artifact_name(&artifact.name) {
+            return emit_eval_error(&input_error_to_release_eval(&err), parsed.human);
+        }
+        let path = parsed.artifacts_dir.join(&artifact.name);
+        match read_bounded_file(&path) {
+            Ok(bytes) => {
+                artifact_files.insert(artifact.name.clone(), bytes);
+            }
+            Err(ReadFileError::Io(io_err)) if io_err.kind() == ErrorKind::NotFound => {
+                // Missing declared artifact is reported by verify_release_bytes as artifact.missing (exit 1).
+            }
+            Err(err) => return emit_read_error(&err, &path, parsed.human),
+        }
+    }
+
+    match verify_release_bytes(&bundle_bytes, &receipt_bytes, &artifact_files) {
+        Ok(report) => emit_release_verification_report(&report, parsed.human),
+        Err(ReleaseVerificationError::Input(input_err)) => {
+            emit_eval_error(&input_error_to_release_eval(&input_err), parsed.human)
+        }
+        Err(ReleaseVerificationError::EvaluationFailed(eval_err)) => {
+            emit_eval_error(&eval_err, parsed.human)
+        }
+        Err(ReleaseVerificationError::InvalidReceipt { .. }) => emit_eval_error(
+            &make_release_eval_error("invalid-input", "receipt.invalid"),
+            parsed.human,
+        ),
+        Err(_) => emit_eval_error(
+            &make_release_eval_error("invalid-input", "verification.failed"),
+            parsed.human,
+        ),
+    }
+}
+
+fn parse_reconcile_release_args(args: &[OsString]) -> ParseFlagOutcome<ReconcileReleaseArgs> {
+    let human_any = has_human_flag(args);
+    let mut receipt = None;
+    let mut authorization = None;
+    let mut publication = None;
+    let mut human = false;
+    let mut index = 0;
+
+    while let Some(raw) = args.get(index) {
+        let Some(flag) = raw.to_str() else {
+            return ParseFlagOutcome::Usage {
+                message: "non-UTF-8 flag in reconcile-release arguments".to_owned(),
+                human: human_any,
+            };
+        };
+        if is_help_flag(flag) {
+            return ParseFlagOutcome::Help { human: human_any };
+        }
+        match flag {
+            "--receipt" => match take_path_value(args, &mut index, "--receipt") {
+                Ok(path) if receipt.is_none() => receipt = Some(path),
+                Ok(_) => {
+                    return ParseFlagOutcome::Usage {
+                        message: "duplicate --receipt flag".to_owned(),
+                        human: human_any,
+                    };
+                }
+                Err(message) => {
+                    return ParseFlagOutcome::Usage {
+                        message,
+                        human: human_any,
+                    };
+                }
+            },
+            "--authorization" => match take_path_value(args, &mut index, "--authorization") {
+                Ok(path) if authorization.is_none() => authorization = Some(path),
+                Ok(_) => {
+                    return ParseFlagOutcome::Usage {
+                        message: "duplicate --authorization flag".to_owned(),
+                        human: human_any,
+                    };
+                }
+                Err(message) => {
+                    return ParseFlagOutcome::Usage {
+                        message,
+                        human: human_any,
+                    };
+                }
+            },
+            "--publication" => match take_path_value(args, &mut index, "--publication") {
+                Ok(path) if publication.is_none() => publication = Some(path),
+                Ok(_) => {
+                    return ParseFlagOutcome::Usage {
+                        message: "duplicate --publication flag".to_owned(),
+                        human: human_any,
+                    };
+                }
+                Err(message) => {
+                    return ParseFlagOutcome::Usage {
+                        message,
+                        human: human_any,
+                    };
+                }
+            },
+            f if is_human_flag(f) => human = true,
+            other => {
+                return ParseFlagOutcome::Usage {
+                    message: format!("unexpected argument: {other}"),
+                    human: human_any,
+                };
+            }
+        }
+        index = index.saturating_add(1);
+    }
+
+    let Some(receipt) = receipt else {
+        return ParseFlagOutcome::Usage {
+            message: "missing required --receipt <receipt.json>".to_owned(),
+            human: human_any,
+        };
+    };
+    ParseFlagOutcome::Parsed(ReconcileReleaseArgs {
+        receipt,
+        authorization,
+        publication,
+        human,
+    })
+}
+
+fn print_human_reconciliation(rec: &PublicationReconciliation) {
+    println!(
+        "reconcile {}: version={} target={} eligible={} authorized={} published={} observed_status={} artifact_match={}",
+        rec.subject_id,
+        rec.version,
+        rec.target_registry,
+        rec.eligible,
+        rec.authorized,
+        rec.published,
+        rec.observed_status,
+        rec.artifact_match
+    );
+    for item in &rec.discrepancies {
+        println!("  - discrepancy: {item}");
+    }
+}
+
+fn run_reconcile_release(args: &[OsString]) -> ExitCode {
+    let parsed = match parse_reconcile_release_args(args) {
+        ParseFlagOutcome::Parsed(parsed) => parsed,
+        ParseFlagOutcome::Help { human } => {
+            return emit_help(
+                "reconcile-release",
+                "axio reconcile-release --receipt <receipt.json> [--authorization <auth.json>] [--publication <pub.json>] [--human]",
+                human,
+            );
+        }
+        ParseFlagOutcome::Usage { message, human } => {
+            return emit_cli_error("cli.usage", &message, human, EXIT_USAGE);
+        }
+    };
+
+    let receipt_bytes = match read_bounded_file(&parsed.receipt) {
+        Ok(bytes) => bytes,
+        Err(err) => return emit_read_error(&err, &parsed.receipt, parsed.human),
+    };
+    let receipt = match parse_release_receipt(&receipt_bytes) {
+        Ok(receipt) => receipt,
+        Err(err) => return emit_eval_error(&input_error_to_release_eval(&err), parsed.human),
+    };
+
+    let authorization = if let Some(auth_path) = &parsed.authorization {
+        let bytes = match read_bounded_file(auth_path) {
+            Ok(bytes) => bytes,
+            Err(err) => return emit_read_error(&err, auth_path, parsed.human),
+        };
+        match parse_publication_authorization(&bytes) {
+            Ok(auth) => Some(auth),
+            Err(err) => return emit_eval_error(&input_error_to_release_eval(&err), parsed.human),
+        }
+    } else {
+        None
+    };
+
+    let observed = if let Some(pub_path) = &parsed.publication {
+        let bytes = match read_bounded_file(pub_path) {
+            Ok(bytes) => bytes,
+            Err(err) => return emit_read_error(&err, pub_path, parsed.human),
+        };
+        match parse_observed_publication(&bytes) {
+            Ok(pub_rec) => Some(pub_rec),
+            Err(err) => return emit_eval_error(&input_error_to_release_eval(&err), parsed.human),
+        }
+    } else {
+        None
+    };
+
+    let Ok(reconciliation) =
+        reconcile_publication(&receipt, authorization.as_ref(), observed.as_ref())
+    else {
+        return emit_eval_error(
+            &make_release_eval_error("invalid-input", "reconcile.canonical_encode_failed"),
+            parsed.human,
+        );
+    };
+
+    let status = if reconciliation.discrepancies.is_empty() {
+        EXIT_OK
+    } else {
+        EXIT_NEGATIVE_OR_MISMATCH
+    };
+
+    if parsed.human {
+        print_human_reconciliation(&reconciliation);
+        ExitCode::from(status)
+    } else {
+        emit_canonical_stdout(&reconciliation, status, false)
     }
 }

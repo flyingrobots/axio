@@ -8,7 +8,8 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    reason = "test code fails loudly"
+    clippy::too_many_lines,
+    reason = "test code fails loudly and runs multi-step integration flows"
 )]
 
 use serde_json::{Value, json};
@@ -477,5 +478,221 @@ fn m3_docs_reference_release_contracts_and_cli() {
             && quickstart.contains("verify-release")
             && quickstart.contains("reconcile-release"),
         "docs/quickstart.md must document M3 release CLI subcommands"
+    );
+}
+
+#[test]
+fn m3_core_reconcile_publication_preserves_three_distinct_facts_across_all_statuses() {
+    use axio_core::{
+        ObservedPublication, ObservedPublicationStatus, PublicationAuthorization,
+        RELEASE_AUTHORIZATION_SCHEMA, RELEASE_PUBLICATION_SCHEMA, ReleaseEvaluationOutcome,
+        encode_canonical_jcs, evaluate_release, parse_and_validate_release_input,
+        reconcile_publication, sha256_hex as core_sha256_hex,
+    };
+
+    let input_bytes = fs::read("examples/release-acceptance/release-input.json").unwrap();
+    let input = parse_and_validate_release_input(&input_bytes).unwrap();
+    let ReleaseEvaluationOutcome::Receipt(receipt) = evaluate_release(&input) else {
+        panic!("expected eligible release receipt");
+    };
+    let receipt_digest = core_sha256_hex(&encode_canonical_jcs(&receipt).unwrap());
+
+    let valid_auth = PublicationAuthorization {
+        schema: RELEASE_AUTHORIZATION_SCHEMA.to_owned(),
+        subject_id: receipt.subject_id.clone(),
+        receipt_digest: receipt_digest.clone(),
+        target_registry: receipt.target_registry.clone(),
+        authorized: true,
+        authorizer: "release-captain".to_owned(),
+        tick: 1010,
+        reason: None,
+    };
+
+    // Partial publication -> published: false
+    let partial_pub = ObservedPublication {
+        schema: RELEASE_PUBLICATION_SCHEMA.to_owned(),
+        subject_id: receipt.subject_id.clone(),
+        target_registry: receipt.target_registry.clone(),
+        version: receipt.version.clone(),
+        status: ObservedPublicationStatus::Partial,
+        observed_artifacts: receipt.artifacts.iter().take(1).cloned().collect(),
+        observer: "auditor".to_owned(),
+        observed_tick: 1020,
+        detail: None,
+    };
+    let rec_partial =
+        reconcile_publication(&receipt, Some(&valid_auth), Some(&partial_pub)).unwrap();
+    assert!(rec_partial.eligible);
+    assert!(rec_partial.authorized);
+    assert!(!rec_partial.published);
+    assert_eq!(rec_partial.observed_status, "partial");
+    assert!(
+        rec_partial
+            .discrepancies
+            .contains(&"publication.partial".to_owned())
+    );
+
+    // Withdrawn publication -> published: false
+    let withdrawn_pub = ObservedPublication {
+        status: ObservedPublicationStatus::Withdrawn,
+        observed_artifacts: Vec::new(),
+        ..partial_pub.clone()
+    };
+    let rec_withdrawn =
+        reconcile_publication(&receipt, Some(&valid_auth), Some(&withdrawn_pub)).unwrap();
+    assert!(rec_withdrawn.eligible);
+    assert!(rec_withdrawn.authorized);
+    assert!(!rec_withdrawn.published);
+    assert_eq!(rec_withdrawn.observed_status, "withdrawn");
+    assert!(
+        rec_withdrawn
+            .discrepancies
+            .contains(&"publication.withdrawn".to_owned())
+    );
+
+    // Pending publication -> published: false
+    let pending_pub = ObservedPublication {
+        status: ObservedPublicationStatus::Pending,
+        observed_artifacts: Vec::new(),
+        ..partial_pub.clone()
+    };
+    let rec_pending =
+        reconcile_publication(&receipt, Some(&valid_auth), Some(&pending_pub)).unwrap();
+    assert!(rec_pending.eligible);
+    assert!(rec_pending.authorized);
+    assert!(!rec_pending.published);
+    assert_eq!(rec_pending.observed_status, "pending");
+
+    // Published status with tampered artifact digest on target -> published: false, artifact_match: false
+    let mut tampered_arts = receipt.artifacts.clone();
+    if let Some(first) = tampered_arts.first_mut() {
+        first.sha256 = "0".repeat(64);
+    }
+    let tampered_pub = ObservedPublication {
+        status: ObservedPublicationStatus::Published,
+        observed_artifacts: tampered_arts,
+        ..partial_pub
+    };
+    let rec_tampered =
+        reconcile_publication(&receipt, Some(&valid_auth), Some(&tampered_pub)).unwrap();
+    assert!(rec_tampered.eligible);
+    assert!(rec_tampered.authorized);
+    assert!(!rec_tampered.published);
+    assert!(!rec_tampered.artifact_match);
+    assert!(
+        rec_tampered
+            .discrepancies
+            .contains(&"publication.artifact_mismatch".to_owned())
+    );
+
+    // Denied authorization -> authorized: false
+    let denied_auth = PublicationAuthorization {
+        authorized: false,
+        ..valid_auth
+    };
+    let rec_denied = reconcile_publication(&receipt, Some(&denied_auth), None).unwrap();
+    assert!(rec_denied.eligible);
+    assert!(!rec_denied.authorized);
+    assert!(!rec_denied.published);
+    assert!(
+        rec_denied
+            .discrepancies
+            .contains(&"authorization.denied".to_owned())
+    );
+}
+
+#[test]
+fn m3_core_input_validation_and_verify_release_bytes_edge_cases() {
+    use axio_core::{
+        InputError, MAX_ARTIFACTS, ReleaseEvaluationOutcome, encode_canonical_jcs,
+        evaluate_release, parse_and_validate_release_input, validate_artifact_name,
+        verify_release_bytes,
+    };
+    use std::collections::BTreeMap;
+
+    // Path safety & receipt cycle checks
+    assert!(validate_artifact_name("bin/app.tar.gz").is_ok());
+    assert!(validate_artifact_name("../secret").is_err());
+    assert!(validate_artifact_name("/etc/passwd").is_err());
+    assert!(validate_artifact_name("dir\\file.bin").is_err());
+    assert!(validate_artifact_name("acceptance.axio.json").is_err());
+    assert!(validate_artifact_name("release-receipt.json").is_err());
+    assert!(validate_artifact_name("sub/bundle.intoto.json").is_err());
+
+    // Exact MAX_ARTIFACTS + 1 returns typed InputError::ResourceLimitExceeded
+    let dummy_sha = sha256_hex(b"x");
+    let over_limit_artifacts: Vec<Value> = (0..=MAX_ARTIFACTS)
+        .map(|i| json!({"name": format!("f-{i:03}.bin"), "sha256": dummy_sha, "size_bytes": 1}))
+        .collect();
+    let over_limit_payload = json!({
+        "schema": "axio.release.input/1",
+        "subject": {
+            "id": "rel:test:v1",
+            "repository": "acme/test",
+            "version": "1.0.0",
+            "source_commit": "deadbeef",
+            "target_registry": "crates.io",
+            "artifacts": over_limit_artifacts
+        },
+        "context": {
+            "evaluation_tick": 10,
+            "window_start_tick": 0,
+            "window_end_tick": 10,
+            "trusted_producers": {},
+            "trusted_grant_issuers": []
+        },
+        "policy": {
+            "id": "p1",
+            "semantics": "axio.release.eval/1",
+            "required": ["slsa_provenance"],
+            "dependencies": {},
+            "exception_allowed": false,
+            "nonwaivable": []
+        },
+        "observations": [],
+        "grant": null
+    });
+    let err = parse_and_validate_release_input(&serde_json::to_vec(&over_limit_payload).unwrap())
+        .unwrap_err();
+    assert!(matches!(
+        err,
+        InputError::ResourceLimitExceeded {
+            resource: "artifacts",
+            ..
+        }
+    ));
+
+    // verify_release_bytes refuses missing and extra unexpected artifacts
+    let bundle_bytes = fs::read("examples/release-acceptance/release-input.json").unwrap();
+    let input = parse_and_validate_release_input(&bundle_bytes).unwrap();
+    let ReleaseEvaluationOutcome::Receipt(receipt) = evaluate_release(&input) else {
+        panic!("expected receipt");
+    };
+    let receipt_bytes = encode_canonical_jcs(&receipt).unwrap();
+
+    // Missing all artifacts
+    let empty_map = BTreeMap::new();
+    let missing_report = verify_release_bytes(&bundle_bytes, &receipt_bytes, &empty_map).unwrap();
+    assert!(!missing_report.verified);
+    assert!(missing_report.receipt_verified);
+    assert!(!missing_report.artifacts_verified);
+    assert_eq!(missing_report.mismatched_artifacts.len(), 3);
+
+    // Exact artifacts + 1 extra unexpected artifact
+    let mut with_extra = BTreeMap::new();
+    for art in &receipt.artifacts {
+        let bytes =
+            fs::read(Path::new("examples/release-acceptance/artifacts").join(&art.name)).unwrap();
+        with_extra.insert(art.name.clone(), bytes);
+    }
+    with_extra.insert("extra-unlisted.bin".to_owned(), b"sneaky".to_vec());
+    let extra_report = verify_release_bytes(&bundle_bytes, &receipt_bytes, &with_extra).unwrap();
+    assert!(!extra_report.verified);
+    assert!(!extra_report.artifacts_verified);
+    assert!(
+        extra_report
+            .mismatched_artifacts
+            .iter()
+            .any(|m| m.name == "extra-unlisted.bin" && m.reason == "artifact.unexpected")
     );
 }

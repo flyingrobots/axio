@@ -1,0 +1,407 @@
+#!/usr/bin/env python3
+"""Standalone Python 3 stdlib downstream verifier for Axio v1 release receipts and in-toto envelopes.
+
+Verifies exact artifact bytes on disk against either:
+  - a canonical Axio release receipt (`axio.release.receipt/1`), or
+  - an in-toto Statement v1 envelope (`predicateType: https://axio.dev/release-receipt/v1`)
+
+Requires zero Axio, Rust, or third-party dependencies.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+MAX_INPUT_BYTES = 16_777_216
+MAX_ARTIFACTS = 256
+JCS_MIN_SAFE_INT = -9_007_199_254_740_991
+JCS_MAX_SAFE_INT = 9_007_199_254_740_991
+
+RELEASE_RECEIPT_SCHEMA = "axio.release.receipt/1"
+RELEASE_PROFILE = "release/1"
+RELEASE_EVALUATOR_SEMANTICS = "axio.release.eval/1"
+RESULT_KIND_RECEIPT = "receipt"
+IN_TOTO_STATEMENT_TYPE = "https://in-toto.io/Statement/v1"
+IN_TOTO_RELEASE_PREDICATE_TYPE = "https://axio.dev/release-receipt/v1"
+
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+RECEIPT_CYCLE_NAMES = frozenset(
+    {"acceptance.axio.json", "release-receipt.json", "receipt.json"}
+)
+
+
+class ReleaseVerificationError(ValueError):
+    """Raised when a release receipt or artifact fails independent verification."""
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    mapping: dict[str, object] = {}
+    for key, value in pairs:
+        if key in mapping:
+            raise ReleaseVerificationError(f"duplicate JSON object key: {key!r}")
+        mapping[key] = value
+    return mapping
+
+
+def _reject_non_finite_constant(token: str) -> object:
+    raise ReleaseVerificationError(
+        f"non-finite JSON numeric constant forbidden: {token!r}"
+    )
+
+
+def _load_strict_json(path: Path) -> object:
+    with path.open("rb") as handle:
+        raw_bytes = handle.read(MAX_INPUT_BYTES + 1)
+    if len(raw_bytes) > MAX_INPUT_BYTES:
+        raise ReleaseVerificationError(
+            f"{path.name} exceeds MAX_INPUT_BYTES (>{MAX_INPUT_BYTES} bytes)"
+        )
+    text = raw_bytes.decode("utf-8")
+    return json.loads(
+        text,
+        object_pairs_hook=_reject_duplicate_keys,
+        parse_constant=_reject_non_finite_constant,
+    )
+
+
+def _escape_jcs_string(value: str) -> str:
+    parts: list[str] = ['"']
+    for ch in value:
+        code = ord(ch)
+        if ch == '"':
+            parts.append('\\"')
+        elif ch == "\\":
+            parts.append("\\\\")
+        elif ch == "\b":
+            parts.append("\\b")
+        elif ch == "\t":
+            parts.append("\\t")
+        elif ch == "\n":
+            parts.append("\\n")
+        elif ch == "\f":
+            parts.append("\\f")
+        elif ch == "\r":
+            parts.append("\\r")
+        elif code < 0x20:
+            parts.append(f"\\u{code:04x}")
+        else:
+            parts.append(ch)
+    parts.append('"')
+    return "".join(parts)
+
+
+def canonicalize_jcs(value: object) -> str:
+    """Serialize a decoded JSON value into canonical RFC 8785 (JCS) text."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        if value < JCS_MIN_SAFE_INT or value > JCS_MAX_SAFE_INT:
+            raise ReleaseVerificationError(
+                f"integer {value} outside IEEE-754 safe bounds"
+            )
+        return str(value)
+    if isinstance(value, float):
+        raise ReleaseVerificationError(
+            f"floating-point number forbidden in canonical JSON: {value!r}"
+        )
+    if isinstance(value, str):
+        return _escape_jcs_string(value)
+    if isinstance(value, list):
+        return "[" + ",".join(canonicalize_jcs(item) for item in value) + "]"
+    if isinstance(value, dict):
+        entries: list[tuple[str, object]] = []
+        for raw_key, item_val in value.items():
+            if not isinstance(raw_key, str):
+                raise ReleaseVerificationError(
+                    f"object key must be str, got {type(raw_key).__name__}"
+                )
+            entries.append((raw_key, item_val))
+        entries.sort(key=lambda pair: pair[0].encode("utf-16-be"))
+        encoded_pairs = [
+            f"{_escape_jcs_string(k)}:{canonicalize_jcs(v)}" for k, v in entries
+        ]
+        return "{" + ",".join(encoded_pairs) + "}"
+    raise ReleaseVerificationError(f"unsupported JSON type: {type(value).__name__}")
+
+
+def _sha256_jcs(value: object) -> str:
+    return hashlib.sha256(canonicalize_jcs(value).encode("utf-8")).hexdigest()
+
+
+def _validate_artifact_name(name: object) -> str:
+    if not isinstance(name, str) or not name:
+        raise ReleaseVerificationError("artifact.name must be a non-empty string")
+    if name.startswith("/") or "\\" in name or "\x00" in name:
+        raise ReleaseVerificationError(
+            f"artifact.name {name!r} must be a safe relative POSIX path"
+        )
+    segments = name.split("/")
+    for seg in segments:
+        if seg in ("", ".", ".."):
+            raise ReleaseVerificationError(
+                f"artifact.name {name!r} contains forbidden path segment"
+            )
+    basename = segments[-1].lower()
+    if (
+        basename in RECEIPT_CYCLE_NAMES
+        or basename.endswith(".axio.json")
+        or basename.endswith(".intoto.json")
+        or basename.endswith(".intoto.jsonl")
+        or "release-receipt" in basename
+        or "release_receipt" in basename
+    ):
+        raise ReleaseVerificationError(
+            f"artifact.name {name!r} references a receipt and would create a digest cycle"
+        )
+    return name
+
+
+def _extract_receipt(doc: object) -> tuple[dict[str, object], str]:
+    if not isinstance(doc, dict):
+        raise ReleaseVerificationError("receipt document must be a JSON object")
+
+    if doc.get("_type") == IN_TOTO_STATEMENT_TYPE:
+        if doc.get("predicateType") != IN_TOTO_RELEASE_PREDICATE_TYPE:
+            raise ReleaseVerificationError(
+                f"unsupported in-toto predicateType: {doc.get('predicateType')!r}"
+            )
+        predicate = doc.get("predicate")
+        if not isinstance(predicate, dict):
+            raise ReleaseVerificationError("in-toto predicate must be an object")
+        receipt = predicate.get("receipt")
+        receipt_digest_obj = predicate.get("receipt_digest")
+        if not isinstance(receipt, dict) or not isinstance(receipt_digest_obj, dict):
+            raise ReleaseVerificationError(
+                "in-toto predicate must contain receipt and receipt_digest"
+            )
+        declared_digest = receipt_digest_obj.get("sha256")
+        if not isinstance(declared_digest, str) or not SHA256_RE.match(declared_digest):
+            raise ReleaseVerificationError(
+                "in-toto predicate.receipt_digest.sha256 is invalid"
+            )
+        computed_digest = _sha256_jcs(receipt)
+        if computed_digest != declared_digest:
+            raise ReleaseVerificationError(
+                f"in-toto receipt_digest mismatch: expected {declared_digest}, got {computed_digest}"
+            )
+
+        subjects = doc.get("subject")
+        receipt_artifacts = receipt.get("artifacts")
+        if not isinstance(subjects, list) or not isinstance(receipt_artifacts, list):
+            raise ReleaseVerificationError(
+                "in-toto subject and receipt.artifacts must be lists"
+            )
+        expected_subjects = [
+            {"name": art.get("name"), "digest": {"sha256": art.get("sha256")}}
+            for art in receipt_artifacts
+            if isinstance(art, dict)
+        ]
+        if subjects != expected_subjects:
+            raise ReleaseVerificationError(
+                "in-toto subject entries do not match receipt.artifacts"
+            )
+        return receipt, "in-toto-v1"
+
+    return doc, "release-receipt-v1"
+
+
+def _validate_receipt_structure(receipt: dict[str, object]) -> list[dict[str, object]]:
+    if receipt.get("schema") != RELEASE_RECEIPT_SCHEMA:
+        raise ReleaseVerificationError(
+            f"unsupported release receipt schema: {receipt.get('schema')!r}"
+        )
+    if receipt.get("profile") != RELEASE_PROFILE:
+        raise ReleaseVerificationError(
+            f"unsupported release receipt profile: {receipt.get('profile')!r}"
+        )
+    if receipt.get("evaluator_semantics") != RELEASE_EVALUATOR_SEMANTICS:
+        raise ReleaseVerificationError(
+            f"unsupported evaluator_semantics: {receipt.get('evaluator_semantics')!r}"
+        )
+    if receipt.get("result_kind") != RESULT_KIND_RECEIPT:
+        raise ReleaseVerificationError(
+            f"invalid result_kind: {receipt.get('result_kind')!r}"
+        )
+
+    raw_artifacts = receipt.get("artifacts")
+    if not isinstance(raw_artifacts, list) or not raw_artifacts:
+        raise ReleaseVerificationError("receipt.artifacts must be a non-empty list")
+    if len(raw_artifacts) > MAX_ARTIFACTS:
+        raise ReleaseVerificationError(
+            f"receipt.artifacts length {len(raw_artifacts)} exceeds MAX_ARTIFACTS ({MAX_ARTIFACTS})"
+        )
+
+    validated: list[dict[str, object]] = []
+    seen_names: set[str] = set()
+    for entry in raw_artifacts:
+        if not isinstance(entry, dict):
+            raise ReleaseVerificationError("artifact entry must be a JSON object")
+        name = _validate_artifact_name(entry.get("name"))
+        if name in seen_names:
+            raise ReleaseVerificationError(f"duplicate artifact filename: {name!r}")
+        seen_names.add(name)
+        sha = entry.get("sha256")
+        if not isinstance(sha, str) or not SHA256_RE.match(sha):
+            raise ReleaseVerificationError(f"invalid sha256 digest for {name!r}")
+        size_bytes = entry.get("size_bytes")
+        if (
+            not isinstance(size_bytes, int)
+            or isinstance(size_bytes, bool)
+            or size_bytes < 0
+            or size_bytes > JCS_MAX_SAFE_INT
+        ):
+            raise ReleaseVerificationError(f"invalid size_bytes for {name!r}")
+        validated.append({"name": name, "sha256": sha, "size_bytes": size_bytes})
+
+    sorted_artifacts = sorted(validated, key=lambda a: str(a["name"]).encode("utf-16-be"))
+    expected_manifest_digest = _sha256_jcs(sorted_artifacts)
+    declared_manifest_digest = receipt.get("artifact_manifest_digest")
+    if declared_manifest_digest != expected_manifest_digest:
+        raise ReleaseVerificationError(
+            f"artifact_manifest_digest mismatch: declared {declared_manifest_digest!r}, "
+            f"computed {expected_manifest_digest!r}"
+        )
+
+    return sorted_artifacts
+
+
+def _hash_file_exact(path: Path) -> tuple[str, int]:
+    digest = hashlib.sha256()
+    total = 0
+    with path.open("rb") as handle:
+        while True:
+            chunk = handle.read(65_536)
+            if not chunk:
+                break
+            digest.update(chunk)
+            total += len(chunk)
+    return digest.hexdigest(), total
+
+
+def verify_release(
+    receipt_path: Path,
+    artifacts_dir: Path,
+    allow_ineligible: bool = False,
+) -> dict[str, object]:
+    """Verify a release receipt (or in-toto Statement v1) against artifact files on disk."""
+    if not artifacts_dir.is_dir():
+        raise ReleaseVerificationError(
+            f"artifacts directory does not exist: {artifacts_dir}"
+        )
+
+    doc = _load_strict_json(receipt_path)
+    receipt, envelope_kind = _extract_receipt(doc)
+    artifacts = _validate_receipt_structure(receipt)
+
+    effective_eligibility = receipt.get("effective_eligibility")
+    if not isinstance(effective_eligibility, bool):
+        raise ReleaseVerificationError("receipt.effective_eligibility must be boolean")
+    if not effective_eligibility and not allow_ineligible:
+        raise ReleaseVerificationError(
+            "release receipt is not eligible (effective_eligibility=false)"
+        )
+
+    root_resolved = artifacts_dir.resolve()
+    verified_artifacts: list[str] = []
+    for art in artifacts:
+        name = str(art["name"])
+        expected_sha = str(art["sha256"])
+        expected_size = int(art["size_bytes"])  # type: ignore[arg-type]
+
+        candidate = artifacts_dir / name
+        if not candidate.is_file():
+            raise ReleaseVerificationError(f"missing artifact file: {name}")
+        resolved = candidate.resolve()
+        if not resolved.is_relative_to(root_resolved):
+            raise ReleaseVerificationError(
+                f"artifact {name!r} resolves outside artifacts directory"
+            )
+
+        actual_sha, actual_size = _hash_file_exact(resolved)
+        if actual_sha != expected_sha:
+            raise ReleaseVerificationError(
+                f"artifact {name!r} sha256 mismatch: expected {expected_sha}, got {actual_sha}"
+            )
+        if actual_size != expected_size:
+            raise ReleaseVerificationError(
+                f"artifact {name!r} size mismatch: expected {expected_size}, got {actual_size}"
+            )
+        verified_artifacts.append(name)
+
+    return {
+        "verified": True,
+        "envelope_kind": envelope_kind,
+        "subject_id": receipt.get("subject_id"),
+        "version": receipt.get("version"),
+        "target_registry": receipt.get("target_registry"),
+        "effective_eligibility": effective_eligibility,
+        "receipt_sha256": _sha256_jcs(receipt),
+        "verified_artifacts": verified_artifacts,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Independently verify exact artifact bytes against an Axio v1 release receipt or in-toto Statement v1."
+    )
+    parser.add_argument(
+        "--receipt",
+        required=True,
+        type=Path,
+        help="Path to release-receipt.json or in-toto Statement v1 JSON",
+    )
+    parser.add_argument(
+        "--artifacts-dir",
+        required=True,
+        type=Path,
+        help="Directory containing the release artifact files",
+    )
+    parser.add_argument(
+        "--allow-ineligible",
+        action="store_true",
+        help="Verify exact bytes even when effective_eligibility is false",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="emit_json",
+        help="Emit machine-readable canonical JSON output",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        result = verify_release(
+            args.receipt,
+            args.artifacts_dir,
+            allow_ineligible=args.allow_ineligible,
+        )
+    except (ReleaseVerificationError, OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
+        if args.emit_json:
+            print(
+                json.dumps({"verified": False, "error": str(err)}, sort_keys=True),
+                file=sys.stderr,
+            )
+        else:
+            print(f"axio release independent verification FAILED: {err}", file=sys.stderr)
+        return 1
+
+    if args.emit_json:
+        print(canonicalize_jcs(result))
+    else:
+        print(
+            f"axio release independent verification PASSED ({result['envelope_kind']}): "
+            f"{len(result['verified_artifacts'])} artifact(s) verified for "
+            f"{result['subject_id']} ({result['version']})"
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -23,6 +23,7 @@ pub mod in_toto;
 pub mod jcs;
 pub mod parse;
 pub mod registry;
+pub mod release;
 pub mod verify;
 
 pub use contract::{
@@ -43,6 +44,19 @@ pub use jcs::{
 };
 pub use parse::{InputError, parse_and_validate_input};
 pub use registry::{ObligationRegistry, OutcomePolarity, RegistryError};
+pub use release::{
+    ArtifactMismatch, IN_TOTO_RELEASE_PREDICATE_TYPE, InTotoReleaseStatement, MAX_ARTIFACTS,
+    ObservedPublication, ObservedPublicationStatus, PublicationAuthorization,
+    PublicationReconciliation, RELEASE_AUTHORIZATION_SCHEMA, RELEASE_ERROR_SCHEMA,
+    RELEASE_EVALUATOR_SEMANTICS, RELEASE_INPUT_SCHEMA, RELEASE_PROFILE, RELEASE_PUBLICATION_SCHEMA,
+    RELEASE_RECEIPT_SCHEMA, RELEASE_RECONCILIATION_SCHEMA, ReleaseArtifact,
+    ReleaseEvaluationOutcome, ReleaseInput, ReleaseObservation, ReleaseReceipt,
+    ReleaseReceiptPredicate, ReleaseSubject, ReleaseVerificationError, ReleaseVerificationReport,
+    build_in_toto_release_statement, compute_artifact_manifest_digest, evaluate_release,
+    is_valid_sha256_hex, parse_and_validate_release_input, parse_observed_publication,
+    parse_publication_authorization, parse_release_receipt, reconcile_publication,
+    validate_artifact_name, verify_release_bytes,
+};
 pub use verify::{VerificationError, verify_receipt};
 
 /// Normative v1 merge input schema identifier.

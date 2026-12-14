@@ -19,7 +19,13 @@ fn main() -> ExitCode {
     if let Some(subcommand) = args.get(1).and_then(|arg| arg.to_str())
         && matches!(
             subcommand,
-            "evaluate" | "verify" | "explain" | "diff-policy"
+            "evaluate"
+                | "verify"
+                | "explain"
+                | "diff-policy"
+                | "evaluate-release"
+                | "verify-release"
+                | "reconcile-release"
         )
     {
         return cli::run(&args);
