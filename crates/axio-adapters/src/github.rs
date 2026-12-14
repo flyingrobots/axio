@@ -38,7 +38,10 @@
 
 #![deny(clippy::arithmetic_side_effects)]
 
-use axio_core::{EvaluationContext, ExceptionGrant, INPUT_SCHEMA, MergeInput, Policy, Subject};
+use axio_core::{
+    CollectionState, EvaluationContext, ExceptionGrant, INPUT_SCHEMA, MAX_INPUT_BYTES,
+    MAX_OBSERVATIONS, MergeInput, Observation, Policy, Subject,
+};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -82,7 +85,7 @@ pub enum AdapterError {
         /// Configured limit.
         limit: usize,
     },
-    /// Raw JSON snapshot could not be decoded.
+    /// Raw JSON snapshot could not be decoded or exceeded size limits.
     #[error("failed to decode GitHub snapshot JSON: {message}")]
     SnapshotDecode {
         /// Decoder error detail.
@@ -197,20 +200,187 @@ pub struct GitHubSnapshot {
 
 /// Compute the deterministic Axio subject identifier for a GitHub pull request snapshot.
 pub fn github_subject_id(pr: &GitHubPullRequestSnapshot) -> String {
-    let _ = pr;
-    String::new()
+    format!(
+        "github:{}#{}@{}:{}",
+        pr.repository, pr.number, pr.head_sha, pr.merge_commit_sha
+    )
 }
 
 /// Decode a [`GitHubSnapshot`] from UTF-8 JSON bytes without network or filesystem I/O.
 ///
 /// # Errors
 ///
-/// Returns [`AdapterError::SnapshotDecode`] if `bytes` is not valid JSON matching [`GitHubSnapshot`].
+/// Returns [`AdapterError::SnapshotDecode`] if `bytes` exceeds [`MAX_INPUT_BYTES`]
+/// or is not valid JSON matching [`GitHubSnapshot`].
 pub fn parse_github_snapshot(bytes: &[u8]) -> Result<GitHubSnapshot, AdapterError> {
-    let _ = bytes;
-    Err(AdapterError::SnapshotDecode {
-        message: "not yet implemented".to_owned(),
+    if bytes.len() > MAX_INPUT_BYTES {
+        return Err(AdapterError::SnapshotDecode {
+            message: format!(
+                "snapshot length {} exceeds maximum {} bytes",
+                bytes.len(),
+                MAX_INPUT_BYTES
+            ),
+        });
+    }
+    serde_json::from_slice(bytes).map_err(|err| AdapterError::SnapshotDecode {
+        message: err.to_string(),
     })
+}
+
+fn require_non_empty(value: &str, field: &'static str) -> Result<(), AdapterError> {
+    if value.is_empty() {
+        return Err(AdapterError::EmptyField { field });
+    }
+    Ok(())
+}
+
+fn validate_pull_request(pr: &GitHubPullRequestSnapshot) -> Result<(), AdapterError> {
+    require_non_empty(&pr.repository, "pull_request.repository")?;
+    if pr.number < 1 {
+        return Err(AdapterError::InvalidPullRequestNumber { number: pr.number });
+    }
+    require_non_empty(&pr.base_ref, "pull_request.base_ref")?;
+    require_non_empty(&pr.base_sha, "pull_request.base_sha")?;
+    require_non_empty(&pr.head_sha, "pull_request.head_sha")?;
+    require_non_empty(&pr.merge_commit_sha, "pull_request.merge_commit_sha")?;
+    Ok(())
+}
+
+fn check_run_collection_state(page: &GitHubCheckRunPage) -> Result<CollectionState, AdapterError> {
+    if page.page == 0 || page.pages_total == 0 || page.page > page.pages_total {
+        return Err(AdapterError::InvalidPagination {
+            page: page.page,
+            pages_total: page.pages_total,
+        });
+    }
+    let observed_count = u64::try_from(page.runs.len()).unwrap_or(u64::MAX);
+    if page.truncated || page.page < page.pages_total || observed_count < page.total_count {
+        Ok(CollectionState::Incomplete)
+    } else {
+        Ok(CollectionState::Complete)
+    }
+}
+
+fn normalize_check_runs(
+    pr: &GitHubPullRequestSnapshot,
+    page: &GitHubCheckRunPage,
+    out: &mut Vec<Observation>,
+) -> Result<(), AdapterError> {
+    let collection = check_run_collection_state(page)?;
+    for run in &page.runs {
+        require_non_empty(&run.id, "check_runs.runs.id")?;
+        require_non_empty(&run.name, "check_runs.runs.name")?;
+        require_non_empty(&run.head_sha, "check_runs.runs.head_sha")?;
+        require_non_empty(&run.integration_sha, "check_runs.runs.integration_sha")?;
+        require_non_empty(&run.app_slug, "check_runs.runs.app_slug")?;
+        require_non_empty(&run.conclusion, "check_runs.runs.conclusion")?;
+        if run.run_attempt < 0 {
+            return Err(AdapterError::InvalidAttempt {
+                check_run_id: run.id.clone(),
+                run_attempt: run.run_attempt,
+            });
+        }
+        out.push(Observation {
+            identity: format!("github:check_run:{}:attempt:{}", run.id, run.run_attempt),
+            obligation: "ci".to_owned(),
+            producer: run.app_slug.clone(),
+            repository: pr.repository.clone(),
+            pull_request: pr.number,
+            target: pr.base_ref.clone(),
+            base: pr.base_sha.clone(),
+            head: run.head_sha.clone(),
+            integration: run.integration_sha.clone(),
+            attempt: run.run_attempt,
+            tick: run.completed_tick,
+            occurrence_tick: None,
+            collection,
+            outcome: run.conclusion.clone(),
+        });
+    }
+    Ok(())
+}
+
+fn map_review_state(state: &str) -> String {
+    match state {
+        "APPROVED" => "approved".to_owned(),
+        "CHANGES_REQUESTED" => "changes_requested".to_owned(),
+        other => other.to_owned(),
+    }
+}
+
+fn normalize_reviews(
+    pr: &GitHubPullRequestSnapshot,
+    page: &GitHubReviewPage,
+    out: &mut Vec<Observation>,
+) -> Result<(), AdapterError> {
+    let collection = if page.truncated {
+        CollectionState::Incomplete
+    } else {
+        CollectionState::Complete
+    };
+    for review in &page.reviews {
+        require_non_empty(&review.id, "reviews.reviews.id")?;
+        require_non_empty(&review.author_login, "reviews.reviews.author_login")?;
+        require_non_empty(&review.commit_id, "reviews.reviews.commit_id")?;
+        require_non_empty(&review.state, "reviews.reviews.state")?;
+        out.push(Observation {
+            identity: format!("github:review:{}", review.id),
+            obligation: "review".to_owned(),
+            producer: review.author_login.clone(),
+            repository: pr.repository.clone(),
+            pull_request: pr.number,
+            target: pr.base_ref.clone(),
+            base: pr.base_sha.clone(),
+            head: review.commit_id.clone(),
+            integration: pr.merge_commit_sha.clone(),
+            attempt: 1,
+            tick: review.submitted_tick,
+            occurrence_tick: None,
+            collection,
+            outcome: map_review_state(&review.state),
+        });
+    }
+    Ok(())
+}
+
+fn normalize_threads(
+    pr: &GitHubPullRequestSnapshot,
+    threads: &GitHubThreadPage,
+    out: &mut Vec<Observation>,
+) -> Result<(), AdapterError> {
+    require_non_empty(&threads.producer, "threads.producer")?;
+    let collection = if threads.truncated {
+        CollectionState::Incomplete
+    } else {
+        CollectionState::Complete
+    };
+    let outcome = if threads.unresolved_count > 0 {
+        "unresolved"
+    } else if threads.truncated {
+        "incomplete"
+    } else {
+        "resolved"
+    };
+    out.push(Observation {
+        identity: format!(
+            "github:threads:{}#{}@{}:{}",
+            pr.repository, pr.number, pr.head_sha, threads.observed_tick
+        ),
+        obligation: "conversations_resolved".to_owned(),
+        producer: threads.producer.clone(),
+        repository: pr.repository.clone(),
+        pull_request: pr.number,
+        target: pr.base_ref.clone(),
+        base: pr.base_sha.clone(),
+        head: pr.head_sha.clone(),
+        integration: pr.merge_commit_sha.clone(),
+        attempt: 1,
+        tick: threads.observed_tick,
+        occurrence_tick: None,
+        collection,
+        outcome: outcome.to_owned(),
+    });
+    Ok(())
 }
 
 /// Normalize a captured [`GitHubSnapshot`] into a conforming [`MergeInput`] bundle.
@@ -219,28 +389,52 @@ pub fn parse_github_snapshot(bytes: &[u8]) -> Result<GitHubSnapshot, AdapterErro
 ///
 /// Returns [`AdapterError`] if required snapshot fields are empty, numeric bounds
 /// are invalid, pagination metadata is malformed, or the observation count exceeds
-/// [`axio_core::MAX_OBSERVATIONS`].
+/// [`MAX_OBSERVATIONS`].
 pub fn normalize_github_snapshot(
     snapshot: &GitHubSnapshot,
     policy: Policy,
     context: EvaluationContext,
     grant: Option<ExceptionGrant>,
 ) -> Result<MergeInput, AdapterError> {
-    let _ = snapshot;
+    let pr = &snapshot.pull_request;
+    validate_pull_request(pr)?;
+
+    let total_observations = snapshot
+        .check_runs
+        .runs
+        .len()
+        .checked_add(snapshot.reviews.reviews.len())
+        .and_then(|count| count.checked_add(1))
+        .ok_or(AdapterError::TooManyObservations {
+            actual: usize::MAX,
+            limit: MAX_OBSERVATIONS,
+        })?;
+    if total_observations > MAX_OBSERVATIONS {
+        return Err(AdapterError::TooManyObservations {
+            actual: total_observations,
+            limit: MAX_OBSERVATIONS,
+        });
+    }
+
+    let mut observations = Vec::with_capacity(total_observations);
+    normalize_check_runs(pr, &snapshot.check_runs, &mut observations)?;
+    normalize_reviews(pr, &snapshot.reviews, &mut observations)?;
+    normalize_threads(pr, &snapshot.threads, &mut observations)?;
+
     Ok(MergeInput {
         schema: INPUT_SCHEMA.to_owned(),
         subject: Subject {
-            id: String::new(),
-            repository: String::new(),
-            pull_request: 1,
-            target: String::new(),
-            base: String::new(),
-            head: String::new(),
-            integration: String::new(),
+            id: github_subject_id(pr),
+            repository: pr.repository.clone(),
+            pull_request: pr.number,
+            target: pr.base_ref.clone(),
+            base: pr.base_sha.clone(),
+            head: pr.head_sha.clone(),
+            integration: pr.merge_commit_sha.clone(),
         },
         context,
         policy,
-        observations: Vec::new(),
+        observations,
         grant,
     })
 }
