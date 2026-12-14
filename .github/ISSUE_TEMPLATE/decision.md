@@ -21,7 +21,7 @@ Examine each option in section 2b. Cite the evidence for each consequence.
 Do not make the decision yourself unless section 2d names you.
 Record the decision and the rejected options where the next reader will find them.
 Write the location of that record in a comment on this issue.
-Run python3 -m unittest discover -s tests. Do not use --no-verify.
+Run cargo fmt --all -- --check, cargo clippy --workspace --all-targets --locked -- -D warnings, and cargo test --workspace --locked. Do not use --no-verify.
 Read AGENTS.md and the project's code conventions before you change code.
 Open a draft pull request. Link this issue. Write progress comments on the pull request.
 Make the pull request ready only when all items in the Definition of Done are true and CI passes.

@@ -1,8 +1,68 @@
 # Axio
 
-Axio answers a merge question from retained evidence: given an exact change, the rules that govern it, and the observations those rules admit, it records whether the change qualifies and why.
+Axio checks the 18 synthetic merge cases in the [M0 comparison charter](docs/m0/README.md). The command verifies the frozen fixtures and their expected outcomes. Evaluator selection remains open. The command neither evaluates live changes nor authorizes delivery.
 
-The [M0 comparison charter](docs/m0/README.md) defines the first synthetic merge cases. Evaluator implementation remains open. No production enforcement is authorized.
+## Check the corpus
+
+From the repository root on Unix, use Rust 1.100.1 with Cargo. The first build fetches dependencies pinned in [Cargo.lock](Cargo.lock). The binary runs offline without Python, TypeScript or a separate Wesley installation.
+
+```sh
+cargo build --workspace --locked
+target/debug/axio check --human
+```
+
+_Listing 1. A successful check prints `Verified 18 M0 cases` and exits with status 0._
+
+Run `target/debug/axio --help` or `target/debug/axio check --help` for the command declaration. A bare invocation also displays help. Use `target/debug/axio --schema` to obtain the JSON Schemas. Machine output uses JSON Lines on both streams. The `--human` and `--humanize` flags select prose.
+
+The [Wesley declaration](schemas/axio.graphql) defines the command and its result. Axio compiles the [generated Rust module](src/generated.rs) into the binary. Wesley computes the CLI canon fingerprint during generation. The [result](schemas/check.json) carries that fingerprint in `canon`, the boolean `ok`, the number of verified `cases` and a `reason`. A failed check reports zero verified cases. Each regular input file is limited to 64 KiB.
+
+| Exit | Meaning | Next step |
+| --- | --- | --- |
+| 0 | Verified corpus or successful discovery | For a check, confirm the result and the final `end` agree. |
+| 1 | Corpus unavailable or inconsistent | Check the working directory and compare the fixtures with the frozen revision. |
+| 2 | Invalid arguments or input recording failure | Read the structured error on stderr. The check takes no operands. |
+| 3 | Parley-vous startup failed | Check the diagnostic and receipt directory permissions. |
+| 4 | Command binding, adapter or output failure | Treat missing or incomplete evidence as inconclusive. |
+
+_Table 1. Use the process status and the matching terminal event to distinguish a completed check from incomplete evidence._
+
+## Inspect a run
+
+Native Parley-vous writes local receipts under `.parley-vous/receipts` or a state directory when the local location is unsuitable. The machine-mode `run` event names the actual receipt. A check records the SHA-256 of the bytes observed for each of the five inputs in `receipt.inputs`, or `input.unreadable` when the file could not be used. Rejected operands become a fixed marker. Keep receipts private because the writer records local paths.
+
+To test shared history, use a new private directory. Listing 2 uses a separate `jq` process to display each check result and terminal status after both writers exit. The second check deliberately fails with status 2.
+
+```sh
+history_dir=$(mktemp -d)
+PARLEY_VOUS_HISTORY="${history_dir:?}" target/debug/axio check --human
+PARLEY_VOUS_HISTORY="${history_dir:?}" target/debug/axio check extra || test "$?" -eq 2
+jq -c 'select(.event == "result" or .event == "end") | {run, event, reason, status}' "${history_dir:?}"/*.jsonl
+```
+
+_Listing 2. Match by `run` to find `verified` with status 0 and `arguments` with status 2. Run identifiers vary._
+
+The adapter also uses an existing `$XDG_STATE_HOME/parley-vous/history` directory when `PARLEY_VOUS_HISTORY` is unset. Set `PARLEY_VOUS_HISTORY=off` to disable shared history. A history warning can leave a gap without changing the exit status. The adapter retains 14 daily segments by default. A missing `end` leaves the outcome unconfirmed. Local files offer no independent proof of authenticity.
+
+## Regenerate the Rust CLI
+
+Edit the [Wesley declaration](schemas/axio.graphql), then run Listing 3 from the repository root with Cargo and `jq`. This replaces `src/generated.rs` using the generator revision pinned in [Cargo.toml](Cargo.toml).
+
+```sh
+manifest=$(cargo metadata --locked --format-version 1 | jq -er '.packages[] | select(.name == "wesley-cli-rust").manifest_path') &&
+  generator=target/wesley-$(cargo metadata --locked --format-version 1 | jq -er '.packages[] | select(.name == "wesley-cli-rust").source | split("#") | last') &&
+  cargo build --locked --manifest-path "${manifest:?}" --bin wesley-cli-rust --target-dir "$generator" &&
+  "$generator/debug/wesley-cli-rust" --parley-vous schemas/axio.graphql -o src/generated.rs &&
+  cargo test --locked --test generated
+```
+
+_Listing 3. The regeneration test compares the checked-in Rust module with the generator output byte for byte._
+
+Review the generated changes alongside the declaration. The module supplies command parsing and the Parley-vous declaration. [Axio](src/main.rs) handles discovery and rendering switches, redacts rejected arguments and runs the corpus checks.
+
+## Design records
+
+The following records define Axio's proposed role in merge decisions.
 
 | Record | Path | Status |
 | --- | --- | --- |
@@ -11,6 +71,6 @@ The [M0 comparison charter](docs/m0/README.md) defines the first synthetic merge
 | Taskalisk accepting ADR | [docs/adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md](docs/adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) | Accepted — architecture only |
 | Delivery sequence | [ROADMAP.md](ROADMAP.md) | Foundation through M3 gates |
 
-_Table 1. Start with the ratified founding design; the RFC and ADR apply it without replacing it._
+_Table 2. Start with the ratified founding design; the RFC and ADR apply it without replacing it._
 
-Documentation is indexed under [docs/README.md](docs/README.md). HEXAGON keeps Axio useful alone: companion products such as Taskalisk and Wesley are optional adapters and tooling, never adoption requirements.
+The [documentation index](docs/README.md) links the design records and comparison charter. The binary links the native Parley-vous adapter and runs independently of Taskalisk. Only generation and tests need Wesley.

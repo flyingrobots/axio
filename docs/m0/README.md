@@ -14,9 +14,9 @@ The [founding design](<../rfc/founding/Ratified Ridition™.md>) governs. These 
 
 ## Reproduce the baseline
 
-From the repository root, run `python3 -m unittest discover -s tests`. The suite uses the standard library offline. It checks fixture membership, references, receipt consistency, policy comparison and file digests. It also corrupts copies in memory. Passing establishes the integrity of the comparison materials. Evaluator correctness requires a separate trial.
+From the repository root, run `cargo test --workspace --locked`. The [Rust CLI tests](../../tests/cli.rs) run offline after the dependencies have been fetched. They check fixture membership, references, receipt consistency, policy comparison and file digests. They also corrupt private copies in temporary directories. Passing establishes the integrity of the comparison materials. Evaluator correctness requires a separate trial.
 
-Use the same Git revision for all candidates. Record the commit and the four SHA-256 digests in the [test manifest](../../tests/test_corpus.py). An intentional revision requires a rationale, review of the changed expectations, updated digests and a new comparison for every candidate. Preserve earlier results with their revision.
+Use the same Git revision for all candidates. Record the commit and the four SHA-256 digests in the [frozen input manifest](../../src/corpus.rs). An intentional revision requires a rationale, review of the changed expectations, updated digests and a new comparison for every candidate. Preserve earlier results with their revision.
 
 ## Assemble a case
 
