@@ -78,7 +78,14 @@ Canonical decision receipts follow a deterministic projection with explicit orde
 
 Because the 18-case frozen corpus is small enough to overfit, M0.2 runs a separate **unscored diagnostic suite** defined in [manifest.json](manifest.json) covering nine metamorphic and boundary checks: renaming fixture-only identifiers, reordering semantically unordered observations, freshness lower boundary (tick `80` to `79`), freshness upper boundary (tick `100` to `101`), same-attempt contradiction, grant subject mismatch, unauthorized grant issuer, integration candidate change with retained head, and repeated canonical bytes.
 
-The separate `docs/m0/provider.json` scenario stays excluded from the 18-case candidate score and demonstrates that positive eligibility, independent merge authorization, and provider refusal (`merged: false`) are independent facts. The harness also produces an illustrative, non-authoritative external-consumer projection for Baton and SLAPS with `authorizes_merge: false`.
+The separate `docs/m0/provider.json` scenario stays excluded from the 18-case candidate score and demonstrates that positive eligibility, independent merge authorization, and provider refusal (`merged: false`) are independent facts. The harness (`experiments/m0/harness/`) also produces an illustrative, non-authoritative external-consumer projection for Baton and SLAPS with `authorizes_merge: false`.
+
+```sh
+cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- provider-demo .
+cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- grade --repo . --out experiments/m0/results --candidate <id>=<cmd>
+```
+
+_Listing 6.1. Harness entrypoints for the separate provider-boundary demo and isolated candidate grading._
 
 ## 7. Portability and execution-phase measurements
 

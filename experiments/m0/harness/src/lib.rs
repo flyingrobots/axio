@@ -6,6 +6,10 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs, clippy::print_stdout, clippy::print_stderr, clippy::exit)]
 
+mod assemble;
+mod grade;
+mod runner;
+
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::Path};
 use thiserror::Error;
@@ -14,9 +18,6 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum HarnessError {
-    /// Placeholder error returned by stubbed functions before implementation.
-    #[error("not implemented: {0}")]
-    NotImplemented(&'static str),
     /// Filesystem I/O failure.
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
@@ -298,24 +299,24 @@ pub struct ConsumerProjection {
 ///
 /// # Errors
 /// Returns `HarnessError` if the manifest or any fixture is missing or mismatches its SHA-256.
-pub fn verify_manifest(_repo_root: &Path) -> Result<BTreeMap<String, String>, HarnessError> {
-    Err(HarnessError::NotImplemented("verify_manifest"))
+pub fn verify_manifest(repo_root: &Path) -> Result<BTreeMap<String, String>, HarnessError> {
+    assemble::verify_manifest(repo_root)
 }
 
 /// Assemble all 18 oracle-free candidate inputs and held-back oracles from `docs/m0/`.
 ///
 /// # Errors
 /// Returns `HarnessError` if fixture verification or CSV decoding fails.
-pub fn assemble_corpus(_repo_root: &Path) -> Result<Vec<AssembledCase>, HarnessError> {
-    Err(HarnessError::NotImplemented("assemble_corpus"))
+pub fn assemble_corpus(repo_root: &Path) -> Result<Vec<AssembledCase>, HarnessError> {
+    assemble::assemble_corpus(repo_root)
 }
 
 /// Build the nine unscored metamorphic and boundary diagnostic cases from the assembled corpus.
 ///
 /// # Errors
 /// Returns `HarnessError` if required base cases are missing.
-pub fn build_diagnostics(_corpus: &[AssembledCase]) -> Result<Vec<DiagnosticCase>, HarnessError> {
-    Err(HarnessError::NotImplemented("build_diagnostics"))
+pub fn build_diagnostics(corpus: &[AssembledCase]) -> Result<Vec<DiagnosticCase>, HarnessError> {
+    assemble::build_diagnostics(corpus)
 }
 
 /// Run a candidate command in an isolated temporary directory with only `input.json` present.
@@ -323,53 +324,43 @@ pub fn build_diagnostics(_corpus: &[AssembledCase]) -> Result<Vec<DiagnosticCase
 /// # Errors
 /// Returns `HarnessError` if the isolated directory cannot be prepared or the process cannot spawn.
 pub fn run_candidate_isolated(
-    _program: &str,
-    _args: &[String],
-    _input: &CandidateInput,
+    program: &str,
+    args: &[String],
+    input: &CandidateInput,
 ) -> Result<RawCandidateRun, HarnessError> {
-    Err(HarnessError::NotImplemented("run_candidate_isolated"))
+    runner::run_candidate_isolated(program, args, input)
 }
 
 /// Grade two repeated raw candidate runs against a held-back oracle without normalizing raw bytes.
-///
-/// # Errors
-/// Returns `HarnessError` only on internal grading failures.
 pub fn grade_case(
-    _candidate_id: &str,
-    _oracle: &CaseOracle,
-    _run1: &RawCandidateRun,
-    _run2: &RawCandidateRun,
-) -> Result<CaseGrade, HarnessError> {
-    Err(HarnessError::NotImplemented("grade_case"))
+    candidate_id: &str,
+    oracle: &CaseOracle,
+    run1: &RawCandidateRun,
+    run2: &RawCandidateRun,
+) -> CaseGrade {
+    grade::grade_case(candidate_id, oracle, run1, run2)
 }
 
 /// Compare raw outputs across multiple candidates for semantic and byte-level equivalence.
 pub fn compare_cross_implementation(
-    _case_id: &str,
-    _runs: &BTreeMap<String, (bool, RawCandidateRun)>,
+    case_id: &str,
+    runs: &BTreeMap<String, (bool, RawCandidateRun)>,
 ) -> CrossImplComparison {
-    CrossImplComparison {
-        case_id: String::new(),
-        semantic_agreement: false,
-        byte_identical: false,
-        digests_by_candidate: BTreeMap::new(),
-    }
+    grade::compare_cross_implementation(case_id, runs)
 }
 
 /// Load and project the separate unscored `docs/m0/provider.json` boundary demonstration.
 ///
 /// # Errors
 /// Returns `HarnessError` if `provider.json` cannot be read or decoded.
-pub fn load_provider_boundary_demo(
-    _repo_root: &Path,
-) -> Result<ProviderBoundaryDemo, HarnessError> {
-    Err(HarnessError::NotImplemented("load_provider_boundary_demo"))
+pub fn load_provider_boundary_demo(repo_root: &Path) -> Result<ProviderBoundaryDemo, HarnessError> {
+    assemble::load_provider_boundary_demo(repo_root)
 }
 
 /// Project a raw candidate receipt JSON into an illustrative Baton/SLAPS consumer view.
 ///
 /// # Errors
 /// Returns `HarnessError` if the raw bytes are not valid UTF-8 JSON.
-pub fn project_consumer_view(_raw_stdout: &[u8]) -> Result<ConsumerProjection, HarnessError> {
-    Err(HarnessError::NotImplemented("project_consumer_view"))
+pub fn project_consumer_view(raw_stdout: &[u8]) -> Result<ConsumerProjection, HarnessError> {
+    grade::project_consumer_view(raw_stdout)
 }

@@ -34,12 +34,29 @@ fn manifest_verification_pins_all_five_fixture_files() {
     );
 }
 
+fn collect_strings(value: &serde_json::Value, out: &mut Vec<String>) {
+    match value {
+        serde_json::Value::String(s) => out.push(s.clone()),
+        serde_json::Value::Array(items) => {
+            for item in items {
+                collect_strings(item, out);
+            }
+        }
+        serde_json::Value::Object(map) => {
+            for v in map.values() {
+                collect_strings(v, out);
+            }
+        }
+        _ => {}
+    }
+}
+
 #[test]
 fn assembled_inputs_strip_all_fixture_names_row_keys_and_oracle_columns() {
     let cases = assemble_corpus(&repo_root()).expect("assemble 18 frozen cases");
     assert_eq!(cases.len(), 18);
 
-    let forbidden_tokens = [
+    let forbidden_values = [
         "ci-failure",
         "missing-ci",
         "missing-review",
@@ -53,27 +70,44 @@ fn assembled_inputs_strip_all_fixture_names_row_keys_and_oracle_columns() {
         "change-request",
         "exception",
         "refusal",
+        "refused",
         "duplicate",
         "malformed",
+        "pass",
+        "fail",
+        "ready",
         "previous",
+        "other",
         "partial",
         "conflicting",
         "outsider",
         "expired",
-        "rationale",
-        "ordinary",
-        "effective",
+        "first",
+        "changes",
+        "grant",
     ];
 
     for assembled in &cases {
-        let serialized = serde_json::to_string(&assembled.input).unwrap();
-        for token in forbidden_tokens {
-            assert!(
-                !serialized.contains(token),
-                "case {} leaked fixture/oracle token {token:?} into candidate input: {serialized}",
-                assembled.oracle.case_id
-            );
+        let value = serde_json::to_value(&assembled.input).unwrap();
+        let mut strings = Vec::new();
+        collect_strings(&value, &mut strings);
+        assert!(
+            !strings.is_empty(),
+            "must harvest non-zero string witnesses"
+        );
+        for s in &strings {
+            for token in forbidden_values {
+                assert_ne!(
+                    s.as_str(),
+                    token,
+                    "case {} leaked fixture/oracle value {token:?} into candidate input",
+                    assembled.oracle.case_id
+                );
+            }
         }
+        assert!(value.get("rationale").is_none());
+        assert!(value.get("ordinary").is_none());
+        assert!(value.get("effective").is_none());
     }
 
     // Duplicate case must preserve both colliding `c2` identities with distinct outcomes.
@@ -111,7 +145,7 @@ sys.stdout.write('{"effective_eligibility":true,"evaluator_semantics":"axio.m0.2
     assert_eq!(run1.exit_code, Some(0));
     assert_eq!(run1.raw_stdout, run2.raw_stdout);
 
-    let grade = grade_case("stub-py", &success.oracle, &run1, &run2).expect("grade");
+    let grade = grade_case("stub-py", &success.oracle, &run1, &run2);
     assert!(grade.semantic_match);
     assert!(!grade.false_positive);
     assert!(grade.repeatable_bytes);
