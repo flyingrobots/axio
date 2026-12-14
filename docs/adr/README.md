@@ -1,0 +1,19 @@
+---
+title: Axio ADRs
+summary: Architecture decision records that bind consumers and staged adoption.
+type: reference
+visibility: public
+created: 2026-12-11T23:00:00-08:00
+---
+
+# Axio ADRs
+
+Architecture decision records capture accepted choices that bind later work. They do not replace the [founding design](<../rfc/founding/Ratified Ridition™.md>) or invent a second constitution.
+
+| ADR | Path | Status | Scope |
+| --- | --- | --- | --- |
+| Consume Axio eligibility through replaceable adapters | [axio-x-taskalisk/Axio-x-Taskalisk-ADR.md](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) | Accepted — architecture and staged adoption only | Taskalisk as consumer; shadow-first; number assigned at publication |
+
+_Table 1. Consumer decisions live here; contract semantics stay in Axio RFCs._
+
+Assign the next available ADR number when a record is published into a numbered series. Until then, the folder name and title identify the decision. Cross-link the governing RFC and the [roadmap](../../ROADMAP.md).

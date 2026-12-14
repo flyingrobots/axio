@@ -1,0 +1,168 @@
+# Axio — Roadmap
+
+**Date:** 2026-12-11\
+**State:** Founding architecture accepted; implementation not yet demonstrated\
+**Authority:** [Founding design](<docs/rfc/founding/Ratified Ridition™.md>), [RFC II](docs/rfc/axio-x-taskalisk/Axio-x-Taskalisk-RFC-II.md), [Taskalisk ADR](docs/adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md)
+
+## Operating rule
+
+Start with one real merge decision. Earn each subsequent milestone through retained evidence. These are staged delivery gates, not a commitment to implement every future feature. No production enforcement is authorized. Proposed work items below are candidates for Taskalisk decomposition after the applicable milestone is authorized; no issues have been filed.
+
+```mermaid
+flowchart TD
+    F[Foundation: publish accepted decisions] --> M0[M0: compare and ratify minimum contract]
+    M0 --> Q{Evidence supports a useful Axio?}
+    Q -->|No| N[Narrow, reuse or stop]
+    Q -->|Yes| M1[M1: standalone real merge and counterfactual pilot]
+    M1 --> M2A[M2a: Taskalisk shadow adapters]
+    M1 --> M2B[M2b: provider hardening]
+    M2A --> P[Promotion evidence package]
+    M2B --> P
+    P --> R{Separate owner ratification}
+    R -->|No| S[Remain in shadow]
+    R -->|Yes| E[Authorized enforcement profile]
+    P --> M3[M3: separately authorized release acceptance]
+```
+
+M2a and M2b may progress concurrently once M1 exits, subject to their shared contracts and normal review. M3 follows demonstrated merge/provider hardening and its own authorization. It is not a general delivery-availability profile.
+
+## Foundation — Publish the decision
+
+**Outcome:** Establish the authoritative, cross-linked design records without modifying production behavior.
+
+| Candidate work | Verification evidence |
+| --- | --- |
+| Establish `flyingrobots/axio` under the existing repository workflow. | Repository identity, required licensing and workflow docs verified; existing repo state checked before creation. |
+| Publish founding design and integration RFC. | `docs/rfc/founding/Ratified Ridition™.md` and `docs/rfc/axio-x-taskalisk/Axio-x-Taskalisk-RFC-II.md` reviewed and linked. |
+| Publish Taskalisk accepting ADR. | `docs/adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md` published; Taskalisk-repo numbered ADR still pending; cross-references resolve; no production code or gate behavior changes. |
+| Prepare the M0 experiment charter. | Owner-approved scope, fixture corpus, comparison criteria, engineering budget and expected evidence. |
+
+**Gate:** Accepted records are published and M0 budget/charter confirmed. Do not file the entire roadmap as a backlog.
+
+## M0 — Establish the minimum contract
+
+**Outcome:** Select and ratify the smallest independently implementable contract that supports a real merge decision.
+
+### M0.1 — Design the common experiment
+
+Build a fixed representative fixture corpus before choosing the evaluator. Include success, CI failure, missing review, wrong head, wrong integration candidate, incomplete pagination/collection, contradictory or untrusted evidence, unsupported semantics, duplicate identity, malformed policy, stale or superseded observations, and exception/refusal cases. Separate evaluator fixtures from provider-only guarantees. Each case states its authoritative policy, expected obligation results and whether a valid receipt or evaluation error is expected.
+
+Freeze a comparison rubric and budget with the owner. Compare correctness, deterministic canonical bytes, explainability, replay, counterfactuals, boundedness, independent portability, maintenance and integration effort. Measure candidate implementation footprint and dependencies. Do not preselect weights or numerical limits without ratification.
+
+### M0.2 — Compare implementations
+
+| Candidate | Required demonstration |
+| --- | --- |
+| Native protection plus a small conventional script | Same fixtures, reproducible explanations and retained evidence; document enforcement/replay gaps. |
+| Existing policy engine (e.g. OPA or CEL) | Same fixture obligations, deterministic execution constraints and receipt construction; assess reuse of standard attestations. |
+| Constrained dedicated Rust evaluator | Same observable outcomes, bounded predicate semantics and portable receipts; measure incremental complexity. |
+
+Investigate in-toto and established provenance/attestation formats as reuse candidates. The existing-engine option may use a narrowly scoped wrapper. Do not compare an intentionally impoverished baseline against a feature-rich custom implementation. Record the working artifacts and known limitations, not just a preference. If a simpler option satisfies the requirements, use it. If the product hypothesis fails, narrow or stop per founding design §18.2.
+
+### M0.3 — Ratify contract decisions
+
+| Decision | Evidence required | Current status |
+| --- | --- | --- |
+| Evaluator backend | Comparative working implementations | Open; Rust is a hypothesis |
+| Schema authoring | Independent representation/validation experiment | Open; SDL preferred |
+| Wire representation | Independent implementation and validation | Open; readable JSON preferred |
+| Canonical encoding | Cross-implementation golden byte/digest vectors | Open |
+| Subject/evidence/predicate semantics | Representative merge requirements; explicit invalid/unestablished outcomes | Open |
+| Trust and admission | Threat model, producer identity, authenticity and policy authority assumptions | Open |
+| Resource limits | Representative and adversarial workloads | Open |
+| CLI contracts | Machine-readable success, negative decision, failure, replay and compare behavior | Open |
+| Exception model | Scope, nonwaivable integrity, negative fixtures and applicable authority | Semantics required; issuance remains open |
+| Provider profile | Documented observations and enforcement limitations | Assumptions only; demonstration in M2 |
+| Pilot repository | Owner confirmation and preservation of existing enforcement | Taskalisk recommended, not selected |
+
+Record decisions individually. Canonical identity binds normative semantics as well as schemas. Include exact numerics, duplicate handling, string rules, ordering, domain separation, stable diagnostics and version refusal. Do not accidentally make an error a valid negative receipt or vice versa. Retain the distinction between original obligation outcomes and exception-adjusted eligibility.
+
+### M0.4 — Publish the minimum contract
+
+Deliver normative subject, evidence, policy, context, trust/exception and receipt definitions, fixture corpus and canonical encoding vectors. Demonstrate at least one independent encoding and validation path, with no mandatory ecosystem tooling. Scope predicates to actual merge requirements; no arbitrary general-purpose policy language. Optional Wesley experiments may proceed in parallel and cannot block core M0.
+
+**Exit gate:** The owner ratifies the comparison result and minimum decisions needed for the vertical slice; independent implementers can interpret the contract and reproduce fixture expectations. Record unresolved issues and stop if the minimum contract or product hypothesis is not supported. No production claims.
+
+## M1 — Standalone merge acceptance
+
+**Outcome:** An unfamiliar adopter can evaluate, verify, explain and compare a real merge decision without companion products.
+
+| Candidate work | Verification evidence |
+| --- | --- |
+| Implement the selected pure evaluator. | Same canonical inputs yield byte-identical receipts across supported implementations; core has no ambient effects. |
+| Implement independent receipt verification. | Valid positive and negative receipts reproduce; mismatch and missing-input cases refuse complete verification. |
+| Implement structured diagnostics and CLI. | Stable reasons, explicit evidence references and distinct decision/failure outcomes. |
+| Implement single-bundle counterfactual policy evaluation. | Same evidence, explicitly labeled alternate policy, no mutation of authoritative receipt. |
+| Retain bundles as ordinary files. | Offline replay with policy, evidence, subject, context and semantics; incomplete/redacted bundles do not claim full replay. |
+| Build a minimal GitHub reference adapter. | Real exact-subject observations, provenance, scope, attempt, completeness and known limitations; no provider-specific core semantics. |
+| Run clean-environment quick start. | New user completes evaluate/verify/explain/compare without Taskalisk, Wesley, Baker Street, KEEP or Parley. |
+| Conduct a real-repository shadow pilot. | Existing protections unchanged; real bundles and outcomes retained and adjudicated. |
+
+Taskalisk can supply fixture examples and be selected as the pilot repository. Early throwaway collection tooling is permitted, but M1 exit must not depend on a production Taskalisk adapter.
+
+### First public demo — CI for your CI policy
+
+Use one retained real merge evidence bundle. Show exact subject and authoritative policy, produce the canonical receipt, verify it offline, change one policy obligation, compare the alternate result and explain the difference. No rerun of CI or reviews. No claim that the alternate policy is active. Publish a reproducible fixture if confidentiality permits. This is the first product demonstration, not an enforcement launch.
+
+**Exit gate:** Standalone CLI, reference integration and real shadow pilot demonstrate the founding design M1 criteria. Retain evidence of independent adoption and actual comparative value. No required check changes.
+
+## M2a — Taskalisk shadow integration
+
+**Outcome:** Taskalisk produces conforming bundles and consumes Axio outcomes without altering authoritative admission.
+
+| Candidate work | Verification evidence |
+| --- | --- |
+| Inventory current gate/admit observation boundaries. | Real code paths and semantics recorded; no guessed paths or duplicated schema. |
+| Implement evidence bundle adapter. | Independent Axio evaluates output without Taskalisk/Wesley; provenance and completeness preserved. |
+| Implement optional shadow consumer. | Legacy admission remains authoritative under Axio refusal, outage, malformed receipt and disagreement. |
+| Run shared-observation comparisons. | Both policies/inputs identified; comparable cases retained; differences independently adjudicated. |
+| Update integration docs and skills. | RFC 0002 and gate/admit docs distinguish lifecycle from eligibility; recipes introduce no policy or hidden dependencies. |
+
+**Exit gate:** Cross-product conformance and substitution are demonstrated; classified comparisons and retained evidence are available for M2b/promotion. No required production dependency.
+
+## M2b — Provider conformance and production hardening
+
+**Outcome:** Demonstrate the guarantees of one explicitly supported enforcement profile under changing provider state.
+
+| Candidate work | Verification evidence |
+| --- | --- |
+| Define exact provider profile and enforcement assumptions. | Provider operations, current preconditions, supported events and unsupported guarantees documented. |
+| Harden collection and event reconciliation. | Pagination, consistency, supersession, duplicates, reordered events and missed-event recovery adversarial tests. |
+| Test current-use correctness. | Head/base/integration changes, withdrawn reviews, reopened threads and policy/trust changes invalidate relevant eligibility; provider races and unsupported atomicity disclosed. |
+| Isolate privileges and trusted policy. | Candidate cannot choose policy/evaluator/status publisher; no recursive required check or accidentally favorable failure status. |
+| Harden receipt trust and exception handling. | Authentication, replay, historical/current trust and nonwaivable obligations tested; refuse unsupported exceptions. |
+| Demonstrate explicit enforced-mode refusal and recovery. | Unavailable, invalid, stale, negative, unsupported or mismatched eligibility fails closed; no silent fallback; authorized rollback procedure tested. |
+| Measure real pilot outcomes. | False positives, incorrect refusals, unavailable/indeterminate observations, replay, adoption, diagnostic usefulness and operational cost recorded. |
+| Produce a policy impact comparison. | At least one meaningful real acceptance-policy decision informed by retained evidence. |
+
+The proposed pilot observation period is thirty days, subject to owner confirmation. It is not a deadline or proof of correctness. Any observed false-positive eligibility blocks promotion until investigated, remediated and affected guarantees demonstrated again. Classify material disagreements, retain unfavorable results and measure comparison with the simpler baseline.
+
+### Promotion gate — separate owner decision
+
+Promotion is **not** authorized by this roadmap. Submit a separate ADR with the exact enforcement profile and policy authority, supported guarantees and known limitations, adversarial conformance evidence, resolved material discrepancies, evidence of no unresolved false-positive eligibility and successful re-demonstration after any remediation, concrete comparative value, provider enforcement, authorization boundary, fail-closed tests, operational recovery and rollback. If a required atomic guarantee cannot be established, refuse the profile or explicitly ratify a narrower one. If evidence does not support promotion, remain in shadow or narrow the product.
+
+## M3 — Verifiable release acceptance (future, separately authorized)
+
+**Outcome:** A real release carries a reproducible acceptance receipt for the exact accepted artifact bytes, with separately observed publication outcome.
+
+Scope: identified release and artifact subjects, standard provenance and attestation reuse, exact-byte publication acceptance, portable receipts, independent downstream verification, actual publication reconciliation. Avoid receipt/manifest digest cycles; distinguish eligibility, authorization and observed outcome.
+
+**Exit gate:** An identified real artifact set is independently verifiable and tied to the bytes consumers actually receive, under the stated policy and trust assumptions. This does not establish universal correctness or current availability on every distribution target.
+
+## Parallel Taskalisk work — PR #449
+
+[PR #449 / proposed ADR 0018](https://github.com/flyingrobots/taskalisk/pull/449) is an independent Taskalisk initiative. Do not add it to the Axio critical path. Preserve its own ratification, issue-dag reader-before-writer migration, and dispatch rules. Taskalisk owns per-edge satisfaction, immutable delivery bindings, release nodes, graph/frontier, local holds and dispatch. Keep its pure evidence/policy predicate separate from the orchestration decision without committing to an unratified Axio API.
+
+A future optional Axio delivery profile may evaluate exact-target availability evidence, provided that the profile is independently useful, has ratified semantics and demonstrated provider guarantees. Release acceptance alone cannot satisfy a delivery edge. Require observed publication, applicable provenance/inclusion, target identity, freshness, withdrawal/revocation semantics and scope. Current dispatch remains Taskalisk's responsibility. Do not schedule this adapter until separate evidence warrants it; M3 does not automatically authorize it. Axio counterfactual policy evaluation and Taskalisk hypothetical frontier analysis may compose only as labeled non-authoritative simulations.
+
+## Backlog discipline
+
+- Decompose only the next authorized milestone into bounded tasks with one verifiable outcome each.
+- Encode actual precedence, not arbitrary delivery waves or speculative work.
+- Retain artifacts and verification evidence before closing tasks; use existing draft-PR and review gates.
+- Record rejected alternatives and negative results; do not promote architecture claims to implementation facts.
+- Reassess the kill criteria at M0, M1 and before enforcement.
+
+The first actionable task is the M0 experiment charter. Everything else depends on earning the next decision.
+
+**Nothing advances without evidence. That includes Axio itself.**

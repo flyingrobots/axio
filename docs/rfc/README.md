@@ -1,0 +1,21 @@
+---
+title: Axio RFCs
+summary: Design proposals and the ratified founding design for Axio.
+type: reference
+visibility: public
+created: 2026-12-11T23:00:00-08:00
+---
+
+# Axio RFCs
+
+RFCs describe proposed or accepted behavior and how it would be built and verified. The [documentation spine](../README.md) links here from the rest of the tree.
+
+| RFC | Path | Status | Scope |
+| --- | --- | --- | --- |
+| Founding design, revision 0.2 (Ratified Ridition™) | [founding/Ratified Ridition™.md](<founding/Ratified Ridition™.md>) | Accepted — founding design; implementation decisions remain open | HEXAGON, acceptance semantics, milestones, kill criteria |
+| Founding design, revision 0.2 (pre-ratification text) | [founding/Axio.md](founding/Axio.md) | Superseded for status by the ratified edition | Historical proposal copy |
+| II. Axio × Taskalisk | [axio-x-taskalisk/Axio-x-Taskalisk-RFC-II.md](axio-x-taskalisk/Axio-x-Taskalisk-RFC-II.md) | Accepted — architecture and staged adoption only | Integration behind HEXAGON; no production admission change |
+
+_Table 1. The ratified founding design governs; RFC II applies it to Taskalisk without replacing it._
+
+New RFCs go in a topic folder under this directory. Keep design decisions and implementation detail distinct so reviewers can agree on behavior before mechanism.
