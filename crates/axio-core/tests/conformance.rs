@@ -12,9 +12,9 @@ use axio_core::{
     CollectionState, DiffPolicyError, EvaluationContext, EvaluationOutcome, ExceptionGrant,
     INPUT_SCHEMA, InputError, JCS_MAX_SAFE_INT, JCS_MIN_SAFE_INT, JcsError, MAX_DEPENDENCY_DEPTH,
     MAX_INPUT_BYTES, MAX_OBLIGATIONS, MAX_OBSERVATIONS, MergeInput, MergeReceipt, ObligationSpec,
-    ObligationState, Observation, Policy, Subject, build_in_toto_decision_statement, diff_policy,
-    diff_policy_batch, diff_policy_inputs, encode_canonical_jcs, encode_value_jcs, evaluate,
-    explain_receipt, parse_and_validate_input, sha256_hex, verify_receipt,
+    ObligationState, Observation, OptionalField, Policy, Subject, build_in_toto_decision_statement,
+    diff_policy, diff_policy_batch, diff_policy_inputs, encode_canonical_jcs, encode_value_jcs,
+    evaluate, explain_receipt, parse_and_validate_input, sha256_hex, verify_receipt,
 };
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, path::PathBuf};
@@ -100,7 +100,7 @@ fn obs(
         integration: "I2".to_owned(),
         attempt,
         tick,
-        occurrence_tick: None,
+        occurrence_tick: OptionalField::Absent,
         collection: CollectionState::Complete,
         outcome: outcome.to_owned(),
     }
@@ -475,7 +475,7 @@ fn built_in_and_policy_declared_obligations_and_transitive_dependencies() {
         obs("a1", "attestation_present", "attestor", 1, 90, "verified"),
         obs("s1", "security_scan", "scanner", 1, 90, "clean"),
     ]);
-    input.observations[0].occurrence_tick = Some(88);
+    input.observations[0].occurrence_tick = OptionalField::Value(88);
     input
         .context
         .trusted_producers
@@ -503,7 +503,10 @@ fn built_in_and_policy_declared_obligations_and_transitive_dependencies() {
     // Roundtrip through parse_and_validate_input preserves occurrence_tick
     let encoded = serde_json::to_vec(&input).expect("serialize");
     let parsed = parse_and_validate_input(&encoded).expect("parse valid input");
-    assert_eq!(parsed.observations[0].occurrence_tick, Some(88));
+    assert_eq!(
+        parsed.observations[0].occurrence_tick,
+        OptionalField::Value(88)
+    );
 
     let receipt = expect_receipt(evaluate(&parsed));
     assert!(receipt.ordinary_eligibility);

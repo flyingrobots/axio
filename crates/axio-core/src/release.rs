@@ -109,10 +109,18 @@ pub struct ReleaseObservation {
     /// Recorded outcome string interpreted by the release obligation registry.
     pub outcome: String,
     /// Optional SLSA or in-toto provenance attestation URI.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::contract::deserialize_present_non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub attestation_uri: Option<String>,
     /// Optional in-toto/SLSA predicate type URI.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::contract::deserialize_present_non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub predicate_type: Option<String>,
 }
 
@@ -284,7 +292,11 @@ pub struct PublicationAuthorization {
     /// Logical authorization tick.
     pub tick: i64,
     /// Optional human-readable justification.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::contract::deserialize_present_non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub reason: Option<String>,
 }
 
@@ -338,7 +350,11 @@ pub struct ObservedPublication {
     /// Logical observation tick.
     pub observed_tick: i64,
     /// Optional human-readable detail.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::contract::deserialize_present_non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub detail: Option<String>,
 }
 
@@ -742,6 +758,11 @@ pub fn parse_release_receipt(bytes: &[u8]) -> Result<ReleaseReceipt, InputError>
             expected: RELEASE_RECEIPT_SCHEMA,
         });
     }
+    if !obj.contains_key("exception") {
+        return Err(InputError::Validation {
+            message: "missing required field \"exception\"".to_owned(),
+        });
+    }
     let receipt: ReleaseReceipt =
         serde_json::from_value(value).map_err(|err| InputError::Validation {
             message: err.to_string(),
@@ -829,6 +850,9 @@ pub fn parse_publication_authorization(
             message: "authorization.receipt_digest must be 64 lowercase hex characters".to_owned(),
         });
     }
+    if let Some(reason) = &auth.reason {
+        require_non_empty(reason, "authorization.reason")?;
+    }
     Ok(auth)
 }
 
@@ -864,6 +888,9 @@ pub fn parse_observed_publication(bytes: &[u8]) -> Result<ObservedPublication, I
     require_non_empty(&pub_rec.version, "publication.version")?;
     require_non_empty(&pub_rec.observer, "publication.observer")?;
     validate_artifacts_list(&pub_rec.observed_artifacts, true)?;
+    if let Some(detail) = &pub_rec.detail {
+        require_non_empty(detail, "publication.detail")?;
+    }
     Ok(pub_rec)
 }
 

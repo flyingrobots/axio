@@ -355,6 +355,254 @@
       },
       "canonical_json": "{\"_type\":\"https://in-toto.io/Statement/v1\",\"predicate\":{\"decision\":{\"decision_digest\":{\"sha256\":\"1f927ec9c2edcb7b1008ebd2daaa0c2d8c03378f4b5e1a88925cda1eef5aa809\"},\"receipt\":{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.merge.eval/1\",\"evidence_manifest_digest\":\"ea6612386599916cdefd6fb4fb862cd50d63e84053200edc93ba9c84be9c6655\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_digest\":\"75cf29f5e1614eacda3059ad18c4801510a72c3428208fd1a78663d174d1d438\",\"policy_id\":\"standard\",\"profile\":\"merge/1\",\"result_kind\":\"receipt\",\"schema\":\"axio.merge.receipt/1\",\"subject_id\":\"S-pos-1\"}},\"evaluation_context\":{\"evaluation_tick\":100,\"window_end_tick\":100,\"window_start_tick\":80}},\"predicateType\":\"https://axio.flyingrobots.dev/predicates/merge-decision/v1\",\"subject\":[{\"digest\":{\"sha256\":\"b10965f5a52ee1ff17438fb213faa1384027ac161f3d39152859ce8e3e341541\"},\"name\":\"axio:subject:flyingrobots/taskalisk/pr/7:B2..H2:I2\"}]}",
       "sha256": "41e27def69fb5de9e0b3a8899cb55263774b206e346e9fec8021f25b4dac4ab4"
+    },
+    {
+      "id": "merge-input-occurrence-tick-null",
+      "description": "Valid MergeInput with explicit null occurrence_tick on first observation, strictly distinct from absent.",
+      "schema_file": "merge-input.schema.json",
+      "document": {
+        "schema": "axio.merge.input/1",
+        "subject": {
+          "id": "S-pos-1",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 7,
+          "target": "main",
+          "base": "B2",
+          "head": "H2",
+          "integration": "I2"
+        },
+        "context": {
+          "evaluation_tick": 100,
+          "window_start_tick": 80,
+          "window_end_tick": 100,
+          "trusted_producers": {
+            "ci": [
+              "runner"
+            ],
+            "review": [
+              "reviewer"
+            ]
+          },
+          "trusted_grant_issuers": [
+            "owner"
+          ]
+        },
+        "policy": {
+          "id": "standard",
+          "semantics": "axio.merge.eval/1",
+          "required": [
+            "ci",
+            "review"
+          ],
+          "dependencies": {},
+          "exception_allowed": false,
+          "nonwaivable": [
+            "ci"
+          ]
+        },
+        "observations": [
+          {
+            "identity": "c2",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 2,
+            "tick": 95,
+            "occurrence_tick": null,
+            "collection": "complete",
+            "outcome": "pass"
+          },
+          {
+            "identity": "r2",
+            "obligation": "review",
+            "producer": "reviewer",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 1,
+            "tick": 98,
+            "collection": "complete",
+            "outcome": "approved"
+          }
+        ],
+        "grant": null
+      },
+      "canonical_json": "{\"context\":{\"evaluation_tick\":100,\"trusted_grant_issuers\":[\"owner\"],\"trusted_producers\":{\"ci\":[\"runner\"],\"review\":[\"reviewer\"]},\"window_end_tick\":100,\"window_start_tick\":80},\"grant\":null,\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"occurrence_tick\":null,\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95},{\"attempt\":1,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"r2\",\"integration\":\"I2\",\"obligation\":\"review\",\"outcome\":\"approved\",\"producer\":\"reviewer\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":98}],\"policy\":{\"dependencies\":{},\"exception_allowed\":false,\"id\":\"standard\",\"nonwaivable\":[\"ci\"],\"required\":[\"ci\",\"review\"],\"semantics\":\"axio.merge.eval/1\"},\"schema\":\"axio.merge.input/1\",\"subject\":{\"base\":\"B2\",\"head\":\"H2\",\"id\":\"S-pos-1\",\"integration\":\"I2\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\"}}",
+      "sha256": "0348cc90eb42140b4539886487398740d776b413b121f48da636243f759d67f2"
+    },
+    {
+      "id": "merge-input-occurrence-tick-int",
+      "description": "Valid MergeInput with integer 95 occurrence_tick on first observation, strictly distinct from absent and null.",
+      "schema_file": "merge-input.schema.json",
+      "document": {
+        "schema": "axio.merge.input/1",
+        "subject": {
+          "id": "S-pos-1",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 7,
+          "target": "main",
+          "base": "B2",
+          "head": "H2",
+          "integration": "I2"
+        },
+        "context": {
+          "evaluation_tick": 100,
+          "window_start_tick": 80,
+          "window_end_tick": 100,
+          "trusted_producers": {
+            "ci": [
+              "runner"
+            ],
+            "review": [
+              "reviewer"
+            ]
+          },
+          "trusted_grant_issuers": [
+            "owner"
+          ]
+        },
+        "policy": {
+          "id": "standard",
+          "semantics": "axio.merge.eval/1",
+          "required": [
+            "ci",
+            "review"
+          ],
+          "dependencies": {},
+          "exception_allowed": false,
+          "nonwaivable": [
+            "ci"
+          ]
+        },
+        "observations": [
+          {
+            "identity": "c2",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 2,
+            "tick": 95,
+            "occurrence_tick": 95,
+            "collection": "complete",
+            "outcome": "pass"
+          },
+          {
+            "identity": "r2",
+            "obligation": "review",
+            "producer": "reviewer",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 1,
+            "tick": 98,
+            "collection": "complete",
+            "outcome": "approved"
+          }
+        ],
+        "grant": null
+      },
+      "canonical_json": "{\"context\":{\"evaluation_tick\":100,\"trusted_grant_issuers\":[\"owner\"],\"trusted_producers\":{\"ci\":[\"runner\"],\"review\":[\"reviewer\"]},\"window_end_tick\":100,\"window_start_tick\":80},\"grant\":null,\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"occurrence_tick\":95,\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95},{\"attempt\":1,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"r2\",\"integration\":\"I2\",\"obligation\":\"review\",\"outcome\":\"approved\",\"producer\":\"reviewer\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":98}],\"policy\":{\"dependencies\":{},\"exception_allowed\":false,\"id\":\"standard\",\"nonwaivable\":[\"ci\"],\"required\":[\"ci\",\"review\"],\"semantics\":\"axio.merge.eval/1\"},\"schema\":\"axio.merge.input/1\",\"subject\":{\"base\":\"B2\",\"head\":\"H2\",\"id\":\"S-pos-1\",\"integration\":\"I2\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\"}}",
+      "sha256": "12e3abec79c845883f5c1c6cdb48e982d240a116ac0a98edac5fee19efccd41b"
+    },
+    {
+      "id": "evidence-manifest-occurrence-tick-null",
+      "description": "Evidence manifest preimage with explicit null occurrence_tick on first observation (prefix e0f92dc936ac).",
+      "schema_file": null,
+      "document": {
+        "observations": [
+          {
+            "identity": "c2",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 2,
+            "tick": 95,
+            "occurrence_tick": null,
+            "collection": "complete",
+            "outcome": "pass"
+          },
+          {
+            "identity": "r2",
+            "obligation": "review",
+            "producer": "reviewer",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 1,
+            "tick": 98,
+            "collection": "complete",
+            "outcome": "approved"
+          }
+        ]
+      },
+      "canonical_json": "{\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"occurrence_tick\":null,\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95},{\"attempt\":1,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"r2\",\"integration\":\"I2\",\"obligation\":\"review\",\"outcome\":\"approved\",\"producer\":\"reviewer\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":98}]}",
+      "sha256": "e0f92dc936ac623513ea38cd37a9f391a77631e69589a9ec2ae40dd34d7fda02"
+    },
+    {
+      "id": "evidence-manifest-occurrence-tick-int",
+      "description": "Evidence manifest preimage with integer 95 occurrence_tick on first observation (prefix fbbecac0c3b2).",
+      "schema_file": null,
+      "document": {
+        "observations": [
+          {
+            "identity": "c2",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 2,
+            "tick": 95,
+            "occurrence_tick": 95,
+            "collection": "complete",
+            "outcome": "pass"
+          },
+          {
+            "identity": "r2",
+            "obligation": "review",
+            "producer": "reviewer",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 1,
+            "tick": 98,
+            "collection": "complete",
+            "outcome": "approved"
+          }
+        ]
+      },
+      "canonical_json": "{\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"occurrence_tick\":95,\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95},{\"attempt\":1,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"r2\",\"integration\":\"I2\",\"obligation\":\"review\",\"outcome\":\"approved\",\"producer\":\"reviewer\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":98}]}",
+      "sha256": "fbbecac0c3b28084640210f57d20a23545602f6658008daf1b363a49a4d8200a"
     }
   ]
 }
