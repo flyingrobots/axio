@@ -1,0 +1,19 @@
+case,policy,evidence,grant,ci,review,ordinary,effective,error,rationale
+success,standard,pass ready,-,met,met,yes,yes,-,Both producers establish the exact subject.
+ci-failure,standard,fail ready,-,failed,met,no,no,-,A positive review cannot offset a failed test.
+missing-ci,standard,ready,-,unknown,met,no,no,-,A required check has no observation.
+minimal,ci-only,pass,-,met,na,yes,yes,-,This policy requires only the check.
+missing-review,standard,pass,-,met,unknown,no,no,-,The additional obligation lacks evidence.
+wrong-head,standard,pass previous,-,met,unknown,no,no,-,The reviewer covered another head.
+wrong-integration,standard,other ready,-,unknown,met,no,no,-,The test ran against a different integration candidate.
+incomplete,standard,partial ready,-,unknown,met,no,no,-,A page remains unread and the visible success cannot establish completeness.
+contradiction,standard,pass conflicting ready,-,unknown,met,no,no,-,Distinct observations disagree on the same check attempt.
+untrusted,standard,pass outsider,-,met,unknown,no,no,-,The asserted review producer lacks authority.
+stale,standard,pass expired,-,met,unknown,no,no,-,The review falls outside the allowed observation window.
+superseded,standard,first fail ready,-,failed,met,no,no,-,The second attempt replaces the earlier success.
+change-request,standard,pass changes,-,met,failed,no,no,-,A submitted review explicitly requests changes.
+exception,standard,fail ready,grant,failed,met,no,yes,-,An applicable grant affects only effective eligibility.
+refusal,standard,fail ready,refused,failed,met,no,no,-,An authenticated guest lacks grant authority.
+unsupported,future,pass ready,-,-,-,-,-,unsupported-semantics,The requested policy semantics are unavailable.
+duplicate,standard,pass duplicate ready,-,-,-,-,-,duplicate-identity,Conflicting payloads reuse one observation identity.
+malformed,cycle,pass ready,-,-,-,-,-,invalid-policy,The obligation graph contains a cycle.

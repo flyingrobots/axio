@@ -1,0 +1,5 @@
+policy,semantics,required,dependencies,exception
+standard,baseline,ci review,-,ci
+ci-only,baseline,ci,-,-
+future,unsupported,ci review,-,-
+cycle,baseline,ci review,ci>review review>ci,-
