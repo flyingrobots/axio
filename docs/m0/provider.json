@@ -1,0 +1,12 @@
+{
+  "scenario": "prior-head-refusal",
+  "eligibility_case": "success",
+  "authorization": {"head": "H2", "granted": true},
+  "change_request": {"head": "H1", "open": true},
+  "execution": {
+    "head": "H2",
+    "outcome": "refused",
+    "reason": "prior-head-change-request"
+  },
+  "merged": false
+}

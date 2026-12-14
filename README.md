@@ -2,7 +2,7 @@
 
 Axio answers a merge question from retained evidence: given an exact change, the rules that govern it, and the observations those rules admit, it records whether the change qualifies and why.
 
-This repository holds the founding design and integration records. Implementation is not yet demonstrated. No production enforcement is authorized.
+The [M0 comparison charter](docs/m0/README.md) defines the first synthetic merge cases. Evaluator implementation remains open. No production enforcement is authorized.
 
 | Record | Path | Status |
 | --- | --- | --- |

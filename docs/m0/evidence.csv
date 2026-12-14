@@ -1,0 +1,13 @@
+row,identity,obligation,producer,head,integration,attempt,tick,collection,outcome
+pass,c2,ci,runner,H2,I2,2,90,complete,success
+fail,f2,ci,runner,H2,I2,2,90,complete,failure
+ready,r2,review,reviewer,H2,I2,1,92,complete,approved
+previous,r1,review,reviewer,H1,I2,1,92,complete,approved
+other,c3,ci,runner,H2,I3,2,90,complete,success
+partial,c4,ci,runner,H2,I2,2,90,page1of2,success
+conflicting,c5,ci,runner,H2,I2,2,90,complete,failure
+outsider,r3,review,guest,H2,I2,1,92,complete,approved
+expired,r4,review,reviewer,H2,I2,1,10,complete,approved
+first,c1,ci,runner,H2,I2,1,85,complete,success
+changes,r5,review,reviewer,H2,I2,1,92,complete,changes_requested
+duplicate,c2,ci,runner,H2,I2,2,90,complete,failure

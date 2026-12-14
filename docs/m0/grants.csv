@@ -1,0 +1,3 @@
+grant,issuer,policy,subject,obligation,first_tick,last_tick,reason,remediation
+grant,maintainer,standard,S,ci,95,105,runner outage,rerun before release
+refused,guest,standard,S,ci,95,105,runner outage,rerun before release

@@ -6,7 +6,7 @@
 
 ## Operating rule
 
-Start with one real merge decision. Earn each subsequent milestone through retained evidence. These are staged delivery gates, not a commitment to implement every future feature. No production enforcement is authorized. Proposed work items below are candidates for Taskalisk decomposition after the applicable milestone is authorized; no issues have been filed.
+Start with one real merge decision. Earn each subsequent milestone through retained evidence. These are staged delivery gates, not a commitment to implement every future feature. No production enforcement is authorized. Proposed work items below are candidates for Taskalisk decomposition after the applicable milestone is authorized. [Issue 1](https://github.com/flyingrobots/axio/issues/1) covers only M0.1.
 
 ```mermaid
 flowchart TD
@@ -44,6 +44,8 @@ M2a and M2b may progress concurrently once M1 exits, subject to their shared con
 **Outcome:** Select and ratify the smallest independently implementable contract that supports a real merge decision.
 
 ### M0.1 — Design the common experiment
+
+The [experiment charter](docs/m0/README.md) fixes the initial comparison inputs and the six-hour preparation budget.
 
 Build a fixed representative fixture corpus before choosing the evaluator. Include success, CI failure, missing review, wrong head, wrong integration candidate, incomplete pagination/collection, contradictory or untrusted evidence, unsupported semantics, duplicate identity, malformed policy, stale or superseded observations, and exception/refusal cases. Separate evaluator fixtures from provider-only guarantees. Each case states its authoritative policy, expected obligation results and whether a valid receipt or evaluation error is expected.
 
