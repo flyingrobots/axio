@@ -2,12 +2,12 @@
 #![forbid(unsafe_code)]
 
 use axio_m0_harness::{
-    assemble_corpus, build_diagnostics, compare_cross_implementation, grade_case,
+    assemble_corpus, build_diagnostics, compare_cross_implementation_with_expected, grade_case,
     load_provider_boundary_demo, project_consumer_view, run_candidate_isolated, verify_manifest,
 };
 use serde_json::json;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     env, fs,
     path::{Path, PathBuf},
     process::ExitCode,
@@ -52,6 +52,7 @@ fn parse_grade_args(args: &[String]) -> Result<GradeArgs, Box<dyn std::error::Er
     let mut repo_root = PathBuf::from(".");
     let mut out_dir: Option<PathBuf> = None;
     let mut candidates = Vec::new();
+    let mut seen_ids = BTreeSet::new();
     let mut idx = 0usize;
     while idx < args.len() {
         let flag = args.get(idx).map(String::as_str);
@@ -70,6 +71,12 @@ fn parse_grade_args(args: &[String]) -> Result<GradeArgs, Box<dyn std::error::Er
                 let (id, cmdline) = spec
                     .split_once('=')
                     .ok_or("--candidate must be <id>=<program [args...]>")?;
+                if id.trim().is_empty() {
+                    return Err("--candidate id must not be empty".into());
+                }
+                if !seen_ids.insert(id.to_owned()) {
+                    return Err(format!("duplicate candidate id {id:?}").into());
+                }
                 let parts: Vec<String> = cmdline.split_whitespace().map(str::to_owned).collect();
                 let (program, rest) = parts
                     .split_first()
@@ -152,9 +159,14 @@ fn run_grade(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         diagnostics_by_candidate.insert(cand_id.clone(), diag_results);
     }
 
+    let expected_ids: Vec<String> = cfg.candidates.iter().map(|(id, _, _)| id.clone()).collect();
     let mut cross_impl = Vec::new();
     for (case_id, runs) in &per_case_runs {
-        cross_impl.push(compare_cross_implementation(case_id, runs));
+        cross_impl.push(compare_cross_implementation_with_expected(
+            case_id,
+            runs,
+            &expected_ids,
+        ));
     }
 
     let summary = json!({
