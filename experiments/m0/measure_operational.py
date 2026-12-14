@@ -9,7 +9,9 @@ import math
 import os
 import platform
 import re
+import shlex
 import shutil
+import stat
 import statistics
 import subprocess
 import sys
@@ -50,6 +52,22 @@ CANDIDATE_IDS: tuple[str, ...] = (
     "regorus-rego",
     "rust-dedicated",
 )
+
+FORBIDDEN_PATH_MARKERS: tuple[str, ...] = (
+    "/Users/",
+    "/home/",
+    "/var/folders/",
+    "C:\\Users\\",
+)
+
+_REDACT_PATH_RE = re.compile(
+    r"(?:/Users/|/home/|/var/folders/|C:\\Users\\)[^\s'\"`<>|;,]+"
+)
+
+
+def sanitize_diagnostic(text: str) -> str:
+    """Redact machine-local home/temp paths from diagnostic strings."""
+    return _REDACT_PATH_RE.sub("<redacted-path>", text)
 
 
 def sha256_file(path: Path) -> str:
@@ -199,6 +217,19 @@ def build_rust_crate_release(crate_dir: Path, bin_name: str, target_dir: Path) -
     return binary
 
 
+def _write_candidate_wrapper(wrappers_dir: Path, cand_id: str, cmd: list[str]) -> Path:
+    """Write a whitespace-free executable POSIX wrapper preserving exact argv boundaries."""
+    wrapper = wrappers_dir / f"{cand_id}.sh"
+    if any(ch.isspace() for ch in str(wrapper)):
+        raise RuntimeError(
+            "temporary wrapper directory path contains whitespace; set TMPDIR to a whitespace-free path"
+        )
+    quoted = " ".join(shlex.quote(arg) for arg in cmd)
+    wrapper.write_text(f'#!/bin/sh\nexec {quoted} "$@"\n', encoding="utf-8")
+    wrapper.chmod(stat.S_IRWXU)
+    return wrapper
+
+
 def run_harness_corpus_digests(
     repo_root: Path,
     harness_bin: Path,
@@ -207,6 +238,8 @@ def run_harness_corpus_digests(
     """Run axio-m0-harness grade on all 18 cases and return per-candidate combined SHA-256."""
     with tempfile.TemporaryDirectory(prefix="axio-m0-grade-") as tmp:
         out_dir = Path(tmp)
+        wrappers_dir = out_dir / "wrappers"
+        wrappers_dir.mkdir(parents=True, exist_ok=True)
         argv = [
             str(harness_bin),
             "grade",
@@ -216,8 +249,10 @@ def run_harness_corpus_digests(
             str(out_dir),
         ]
         for cand_id in CANDIDATE_IDS:
-            cmdline = " ".join(candidate_cmds[cand_id])
-            argv.extend(["--candidate", f"{cand_id}={cmdline}"])
+            wrapper = _write_candidate_wrapper(
+                wrappers_dir, cand_id, candidate_cmds[cand_id]
+            )
+            argv.extend(["--candidate", f"{cand_id}={wrapper}"])
         proc = run_cmd(argv, cwd=repo_root, timeout_seconds=180.0)
         if proc.returncode != 0:
             stderr = proc.stderr.decode("utf-8", errors="replace")
@@ -413,6 +448,8 @@ def run_maintenance_trial_python(repo_root: Path) -> dict[str, object]:
             stderr = proc.stderr.decode("utf-8", errors="replace")
             raise RuntimeError(f"python maintenance trial tests failed: {stderr}")
         return {
+            "measurement_kind": "automated_patch_and_test_turnaround",
+            "human_authoring_time": "unavailable",
             "task_description": "Add 'security' obligation (passed/failed outcomes) and contract test in isolated copy",
             "elapsed_seconds": max(0.001, elapsed),
             "changed_files": [
@@ -424,6 +461,13 @@ def run_maintenance_trial_python(repo_root: Path) -> dict[str, object]:
         }
 
 
+def _copy_rust_toolchain_pin(repo_root: Path, dest_dir: Path) -> None:
+    """Copy root rust-toolchain.toml into isolated Rust trial copies when present."""
+    toolchain = repo_root / "rust-toolchain.toml"
+    if toolchain.is_file():
+        shutil.copy2(toolchain, dest_dir / "rust-toolchain.toml")
+
+
 def run_maintenance_trial_regorus(
     repo_root: Path, shared_target_dir: Path
 ) -> dict[str, object]:
@@ -432,6 +476,7 @@ def run_maintenance_trial_regorus(
     with tempfile.TemporaryDirectory(prefix="axio-maint-regorus-") as tmp:
         copy_dir = Path(tmp) / "regorus-rego"
         shutil.copytree(src_dir, copy_dir, ignore=shutil.ignore_patterns("target"))
+        _copy_rust_toolchain_pin(repo_root, copy_dir)
         t0 = time.perf_counter()
 
         rego_path = copy_dir / "policy/axio.rego"
@@ -480,6 +525,8 @@ fn maintenance_trial_security_obligation_passed_is_met() {
             stderr = proc.stderr.decode("utf-8", errors="replace")
             raise RuntimeError(f"regorus maintenance trial tests failed: {stderr}")
         return {
+            "measurement_kind": "automated_patch_and_test_turnaround",
+            "human_authoring_time": "unavailable",
             "task_description": "Add 'security' obligation (passed/failed outcomes) in Rego policy and contract test in isolated copy",
             "elapsed_seconds": max(0.001, elapsed),
             "changed_files": [
@@ -499,6 +546,7 @@ def run_maintenance_trial_rust(
     with tempfile.TemporaryDirectory(prefix="axio-maint-rust-") as tmp:
         copy_dir = Path(tmp) / "rust-dedicated"
         shutil.copytree(src_dir, copy_dir, ignore=shutil.ignore_patterns("target"))
+        _copy_rust_toolchain_pin(repo_root, copy_dir)
         t0 = time.perf_counter()
 
         lib_path = copy_dir / "src/lib.rs"
@@ -594,6 +642,8 @@ fn maintenance_trial_security_obligation_passed_is_met() {
                 f"rust-dedicated maintenance trial tests failed: {stderr}"
             )
         return {
+            "measurement_kind": "automated_patch_and_test_turnaround",
+            "human_authoring_time": "unavailable",
             "task_description": "Add 'security' obligation enum variant (passed/failed outcomes) and contract test in isolated copy",
             "elapsed_seconds": max(0.001, elapsed),
             "changed_files": [
@@ -660,40 +710,64 @@ def run_linux_docker_verification(
     host_corpus_digests: dict[str, str],
 ) -> dict[str, object]:
     """Build pinned Linux Docker image and execute offline evaluation with --network=none."""
-    build_proc = run_cmd(
-        [
-            "docker",
-            "build",
-            "-f",
-            "experiments/m0/Dockerfile",
-            "-t",
-            docker_tag,
-            ".",
-        ],
-        cwd=repo_root,
-        timeout_seconds=900.0,
-    )
+    try:
+        build_proc = run_cmd(
+            [
+                "docker",
+                "build",
+                "-f",
+                "experiments/m0/Dockerfile",
+                "-t",
+                docker_tag,
+                ".",
+            ],
+            cwd=repo_root,
+            timeout_seconds=900.0,
+        )
+    except (OSError, subprocess.TimeoutExpired) as err:
+        return {
+            "status": "unavailable",
+            "network_during_eval": "none",
+            "cross_architecture_caveat": CROSS_ARCH_CAVEAT,
+            "unavailable_reason": sanitize_diagnostic(
+                f"docker build invocation failed: {err}"
+            ),
+        }
     if build_proc.returncode != 0:
         err = build_proc.stderr.decode("utf-8", errors="replace").strip()
         return {
             "status": "unavailable",
             "network_during_eval": "none",
             "cross_architecture_caveat": CROSS_ARCH_CAVEAT,
-            "unavailable_reason": f"docker build failed ({build_proc.returncode}): {err[-400:]}",
+            "unavailable_reason": sanitize_diagnostic(
+                f"docker build failed ({build_proc.returncode}): {err[-400:]}"
+            ),
         }
 
-    run_proc = run_cmd(
-        ["docker", "run", "--rm", "--network=none", docker_tag],
-        cwd=repo_root,
-        timeout_seconds=300.0,
-    )
+    try:
+        run_proc = run_cmd(
+            ["docker", "run", "--rm", "--network=none", docker_tag],
+            cwd=repo_root,
+            timeout_seconds=300.0,
+        )
+    except (OSError, subprocess.TimeoutExpired) as err:
+        return {
+            "status": "unavailable",
+            "network_during_eval": "none",
+            "cross_architecture_caveat": CROSS_ARCH_CAVEAT,
+            "unavailable_reason": sanitize_diagnostic(
+                f"docker run --network=none invocation failed: {err}"
+            ),
+        }
     if run_proc.returncode != 0:
         err = run_proc.stderr.decode("utf-8", errors="replace").strip()
         return {
             "status": "unavailable",
             "network_during_eval": "none",
             "cross_architecture_caveat": CROSS_ARCH_CAVEAT,
-            "unavailable_reason": f"docker run --network=none failed ({run_proc.returncode}): {err[-400:]}",
+            "unavailable_reason": sanitize_diagnostic(
+                f"docker run --network=none failed ({run_proc.returncode}): {err[-400:]}"
+            ),
         }
 
     guest = json.loads(run_proc.stdout.decode("utf-8"))
@@ -713,7 +787,7 @@ def run_linux_docker_verification(
         }
 
     return {
-        "status": "passed",
+        "status": "passed" if all_match else "failed",
         "guest_os": guest["guest_os"],
         "guest_arch": guest["guest_arch"],
         "image_ref": f"{BASE_IMAGE_REF}@{BASE_IMAGE_DIGEST}",
@@ -730,7 +804,7 @@ def run_linux_docker_verification(
 
 def assert_no_machine_paths(serialized: str) -> None:
     """Fail loudly if any machine-local absolute path appears in serialized output."""
-    for marker in ("/Users/", "/var/folders/", "C:\\Users\\"):
+    for marker in FORBIDDEN_PATH_MARKERS:
         if marker in serialized:
             raise RuntimeError(
                 f"refusing to write operational results containing machine-local path {marker!r}"

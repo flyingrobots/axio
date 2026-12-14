@@ -33,7 +33,9 @@
           "experiments/m0/candidates/python-baseline/test_evaluator.py"
         ],
         "elapsed_seconds": 0.691,
+        "human_authoring_time": "unavailable",
         "isolated_copy_only": true,
+        "measurement_kind": "automated_patch_and_test_turnaround",
         "task_description": "Add 'security' obligation (passed/failed outcomes) and contract test in isolated copy",
         "tests_passed": true
       },
@@ -79,7 +81,9 @@
           "experiments/m0/candidates/regorus-rego/tests/contract.rs"
         ],
         "elapsed_seconds": 15.184,
+        "human_authoring_time": "unavailable",
         "isolated_copy_only": true,
+        "measurement_kind": "automated_patch_and_test_turnaround",
         "task_description": "Add 'security' obligation (passed/failed outcomes) in Rego policy and contract test in isolated copy",
         "tests_passed": true
       },
@@ -126,7 +130,9 @@
           "experiments/m0/candidates/rust-dedicated/tests/evaluator.rs"
         ],
         "elapsed_seconds": 4.8,
+        "human_authoring_time": "unavailable",
         "isolated_copy_only": true,
+        "measurement_kind": "automated_patch_and_test_turnaround",
         "task_description": "Add 'security' obligation enum variant (passed/failed outcomes) and contract test in isolated copy",
         "tests_passed": true
       },
