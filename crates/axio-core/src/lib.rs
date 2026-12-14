@@ -1,0 +1,75 @@
+//! Pure, effect-free v1 merge acceptance evaluation core for Axio.
+//!
+//! This crate implements the normative v1 contract defined in `contracts/v1/`
+//! with zero filesystem, network, environment, or wall-clock dependencies:
+//!
+//! - strict input parsing and pre-allocation resource limits (`parse_and_validate_input`),
+//! - bounded data-driven obligation registry (`ObligationRegistry`),
+//! - deterministic v1 merge acceptance evaluation (`evaluate`),
+//! - RFC 8785 (JCS) canonical JSON serialization (`encode_canonical_jcs`),
+//! - offline deterministic receipt verification (`verify_receipt`),
+//! - structured receipt explanation (`explain_receipt`),
+//! - single-bundle and batch counterfactual policy comparison (`diff_policy`, `diff_policy_batch`),
+//! - and in-toto Statement v1 decision envelope construction (`build_in_toto_decision_statement`).
+
+#![forbid(unsafe_code)]
+#![deny(missing_docs, clippy::print_stdout, clippy::print_stderr, clippy::exit)]
+
+pub mod contract;
+pub mod diff;
+pub mod eval;
+pub mod explain;
+pub mod in_toto;
+pub mod jcs;
+pub mod parse;
+pub mod registry;
+pub mod verify;
+
+pub use contract::{
+    AppliedException, BatchPolicyDiffReport, CollectionState, DecisionPayload, DigestSet,
+    EvaluationContext, EvaluationError, EvaluationOutcome, EvidenceReference, ExceptionGrant,
+    InTotoDecisionStatement, InTotoEvaluationContext, MergeDecisionPredicate, MergeInput,
+    MergeReceipt, ObligationExplanation, ObligationOutcome, ObligationSpec, ObligationState,
+    Observation, Policy, PolicyDiffReport, ReceiptExplanation, ResourceDescriptor, Subject,
+    ValidityInterval, VerificationReport,
+};
+pub use diff::{DiffPolicyError, diff_policy, diff_policy_batch, diff_policy_inputs};
+pub use eval::evaluate;
+pub use explain::explain_receipt;
+pub use in_toto::build_in_toto_decision_statement;
+pub use jcs::{
+    JCS_MAX_SAFE_INT, JCS_MIN_SAFE_INT, JcsError, cmp_utf16, encode_canonical_jcs,
+    encode_value_jcs, sha256_hex,
+};
+pub use parse::{InputError, parse_and_validate_input};
+pub use registry::{ObligationRegistry, OutcomePolarity, RegistryError};
+pub use verify::{VerificationError, verify_receipt};
+
+/// Normative v1 merge input schema identifier.
+pub const INPUT_SCHEMA: &str = "axio.merge.input/1";
+/// Normative v1 merge receipt schema identifier.
+pub const RECEIPT_SCHEMA: &str = "axio.merge.receipt/1";
+/// Normative v1 evaluation error schema identifier.
+pub const ERROR_SCHEMA: &str = "axio.merge.error/1";
+/// Normative v1 merge profile identifier.
+pub const MERGE_PROFILE: &str = "merge/1";
+/// Normative v1 evaluator semantics identifier.
+pub const EVALUATOR_SEMANTICS: &str = "axio.merge.eval/1";
+/// Domain separator for merge decision receipts.
+pub const RESULT_KIND_RECEIPT: &str = "receipt";
+/// Domain separator for structured evaluation errors.
+pub const RESULT_KIND_ERROR: &str = "evaluation_error";
+/// Normative in-toto Statement v1 type URI.
+pub const IN_TOTO_STATEMENT_TYPE: &str = "https://in-toto.io/Statement/v1";
+/// Normative Axio v1 merge decision predicate type URI.
+pub const IN_TOTO_PREDICATE_TYPE: &str =
+    "https://axio.flyingrobots.dev/predicates/merge-decision/v1";
+
+/// Maximum raw UTF-8 byte length accepted for any input payload (`16 MiB`).
+pub const MAX_INPUT_BYTES: usize = 16 * 1024 * 1024;
+/// Maximum required obligations or `obligation_specs` entries in a policy.
+pub const MAX_OBLIGATIONS: usize = 64;
+/// Maximum observation entries in a merge input bundle.
+pub const MAX_OBSERVATIONS: usize = 4096;
+/// Maximum acyclic dependency depth across obligations.
+pub const MAX_DEPENDENCY_DEPTH: usize = 32;
