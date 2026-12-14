@@ -60,3 +60,5 @@ Report gaps against the simpler baseline alongside any benefit. Stop for owner r
 ## Keep provider guarantees separate
 
 An offline case cannot prove that a live provider returned every page, authenticated a producer, noticed a changed base, invalidated a stale check or enforced a conditional merge. Test these guarantees separately in M2b with provider observations and operation records. Keep current admission in force under the [integration decision](../adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md).
+
+The separate [provider regression](provider.json) models a synthetic GitHub refusal. The `success` case establishes eligibility and an independent authorization permits delivery at `H2`. GitHub still refuses execution because a change request on `H1` remains open. Preserve all three facts and record the unmerged result. Exclude this scenario from candidate scores. The offline test checks the retained example only.
