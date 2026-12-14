@@ -12,15 +12,15 @@
 )]
 
 use axio_adapters::{
-    EnforcedGateGuard, EnforcedVerdict, EnforcementProfileConfig, GateMode, GitHubCheckRun,
-    GitHubCheckRunPage, GitHubPullRequestSnapshot, GitHubReview, GitHubReviewPage, GitHubSnapshot,
-    GitHubThreadPage, PolicyAuthoritySource, ProviderCheckStatus, ProviderEvent, ProviderEventKind,
-    RefusalCode, RollbackAuthorization, RollbackError, StatusPublisher,
-    execute_authorized_rollback, normalize_github_snapshot, reconcile_events,
+    AuthoritativeEnforcementContext, EnforcedGateGuard, EnforcedVerdict, EnforcementProfileConfig,
+    GateMode, GitHubCheckRun, GitHubCheckRunPage, GitHubPullRequestSnapshot, GitHubReview,
+    GitHubReviewPage, GitHubSnapshot, GitHubThreadPage, PolicyAuthoritySource, ProviderCheckStatus,
+    ProviderEvent, ProviderEventKind, RefusalCode, RollbackAuthorization, RollbackError,
+    StatusPublisher, execute_authorized_rollback, normalize_github_snapshot, reconcile_events,
 };
 use axio_core::{
     EVALUATOR_SEMANTICS, EvaluationContext, EvaluationOutcome, ExceptionGrant, MergeInput,
-    ObligationState, Policy, diff_policy_batch, encode_canonical_jcs, evaluate,
+    ObligationState, Policy, diff_policy_batch, encode_canonical_jcs, evaluate, sha256_hex,
 };
 use std::collections::BTreeMap;
 
@@ -115,6 +115,15 @@ fn green_snapshot() -> GitHubSnapshot {
     }
 }
 
+fn authoritative_for(input: &MergeInput) -> AuthoritativeEnforcementContext {
+    let policy_bytes = encode_canonical_jcs(&input.policy).unwrap();
+    AuthoritativeEnforcementContext {
+        expected_policy_digest: sha256_hex(&policy_bytes),
+        expected_trusted_producers: input.context.trusted_producers.clone(),
+        current_tick: input.context.evaluation_tick,
+    }
+}
+
 fn evaluate_to_canonical_bytes(input: &MergeInput) -> (Vec<u8>, Vec<u8>, axio_core::MergeReceipt) {
     let input_bytes = encode_canonical_jcs(input).unwrap();
     let outcome = evaluate(input);
@@ -147,6 +156,7 @@ fn golden_enforced_mode_eligible_keeps_authorizes_merge_false() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -175,6 +185,7 @@ fn provider_fixture_01_stale_candidate_cannot_establish_acceptance() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -211,6 +222,7 @@ fn provider_fixture_02_superseded_check_old_attempt_cannot_establish_eligibility
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -237,6 +249,7 @@ fn provider_fixture_03_incomplete_collection_yields_no_positive_eligibility() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -399,6 +412,7 @@ fn provider_fixture_05_candidate_controlled_policy_refused() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &config,
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -428,6 +442,7 @@ fn provider_fixture_06_candidate_controlled_status_publisher_refused() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &config,
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -457,6 +472,7 @@ fn provider_fixture_07_recursive_acceptance_check_refused() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &config,
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -484,6 +500,7 @@ fn provider_fixture_08_blocking_conversation_after_receipt_invalidates_eligibili
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -510,6 +527,7 @@ fn provider_fixture_09_candidate_head_base_integration_change_before_execution_r
     let head_decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &changed_head,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -523,6 +541,7 @@ fn provider_fixture_09_candidate_head_base_integration_change_before_execution_r
     let base_decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &changed_base,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -536,6 +555,7 @@ fn provider_fixture_09_candidate_head_base_integration_change_before_execution_r
     let integration_decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &changed_integration,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -563,6 +583,7 @@ fn provider_fixture_10_unsupported_atomic_profile_refused() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &config,
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -626,6 +647,7 @@ fn exception_fixture_01_authorized_applicable_preserves_original_adverse_outcome
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -654,6 +676,7 @@ fn exception_fixture_02_expired_exception_refused() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -684,6 +707,7 @@ fn exception_fixture_03_wrong_issuer_refused() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -713,6 +737,7 @@ fn exception_fixture_04_different_candidate_refused() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -744,6 +769,7 @@ fn exception_fixture_05_nonwaivable_integrity_obligation_refused() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -774,6 +800,7 @@ fn exception_fixture_06_disallowed_exception_mechanism_refused() {
     let decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -805,6 +832,7 @@ fn exception_fixture_07_provider_cannot_enforce_never_claims_executable_authoriz
     let refused = EnforcedGateGuard::evaluate_enforced(
         &config,
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -818,6 +846,7 @@ fn exception_fixture_07_provider_cannot_enforce_never_claims_executable_authoriz
     let eligible = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&receipt_bytes),
     );
@@ -842,7 +871,13 @@ fn enforced_mode_fails_closed_on_outage_malformed_version_and_replay_tampering()
     let config = trusted_profile_config();
 
     // 1. Outage
-    let outage = EnforcedGateGuard::evaluate_enforced(&config, &input.subject, &input_bytes, None);
+    let outage = EnforcedGateGuard::evaluate_enforced(
+        &config,
+        &input.subject,
+        &authoritative_for(&input),
+        &input_bytes,
+        None,
+    );
     assert_eq!(
         outage.verdict,
         EnforcedVerdict::Refused(RefusalCode::AxioUnavailable)
@@ -855,6 +890,7 @@ fn enforced_mode_fails_closed_on_outage_malformed_version_and_replay_tampering()
     let malformed = EnforcedGateGuard::evaluate_enforced(
         &config,
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(b"{not-valid-json"),
     );
@@ -870,6 +906,7 @@ fn enforced_mode_fails_closed_on_outage_malformed_version_and_replay_tampering()
     let unsupported = EnforcedGateGuard::evaluate_enforced(
         &config,
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(unsupported_receipt),
     );
@@ -886,6 +923,7 @@ fn enforced_mode_fails_closed_on_outage_malformed_version_and_replay_tampering()
     let replay_failed = EnforcedGateGuard::evaluate_enforced(
         &config,
         &input.subject,
+        &authoritative_for(&input),
         &input_bytes,
         Some(&tampered_bytes),
     );
@@ -991,4 +1029,155 @@ fn batch_policy_impact_counterfactual_comparison_across_retained_bundles() {
         vec!["attestation_present"]
     );
     assert!(!batch.reports[1].ordinary_eligibility_changed);
+}
+
+#[test]
+fn enforced_guard_refuses_superseded_policy_and_revoked_trust_context() {
+    let input = normalize_github_snapshot(
+        &green_snapshot(),
+        baseline_policy(),
+        baseline_context(),
+        None,
+    )
+    .unwrap();
+    let (input_bytes, receipt_bytes, _) = evaluate_to_canonical_bytes(&input);
+
+    // Superseded authoritative policy digest
+    let mut wrong_policy = authoritative_for(&input);
+    wrong_policy.expected_policy_digest = "0".repeat(64);
+    let policy_decision = EnforcedGateGuard::evaluate_enforced(
+        &trusted_profile_config(),
+        &input.subject,
+        &wrong_policy,
+        &input_bytes,
+        Some(&receipt_bytes),
+    );
+    assert_eq!(
+        policy_decision.verdict,
+        EnforcedVerdict::Refused(RefusalCode::PolicyAuthorityMismatch)
+    );
+    assert!(!policy_decision.authorizes_merge);
+    assert_eq!(policy_decision.check_status, ProviderCheckStatus::Failure);
+
+    // Revoked / altered authoritative trusted producers
+    let mut revoked_trust = authoritative_for(&input);
+    revoked_trust
+        .expected_trusted_producers
+        .insert("ci".to_owned(), vec!["different-ci-app".to_owned()]);
+    let trust_decision = EnforcedGateGuard::evaluate_enforced(
+        &trusted_profile_config(),
+        &input.subject,
+        &revoked_trust,
+        &input_bytes,
+        Some(&receipt_bytes),
+    );
+    assert_eq!(
+        trust_decision.verdict,
+        EnforcedVerdict::Refused(RefusalCode::TrustContextMismatch)
+    );
+    assert!(!trust_decision.authorizes_merge);
+    assert_eq!(trust_decision.check_status, ProviderCheckStatus::Failure);
+}
+
+#[test]
+fn enforced_guard_refuses_stale_window_or_expired_exception_at_current_tick() {
+    // Expired freshness window
+    let input = normalize_github_snapshot(
+        &green_snapshot(),
+        baseline_policy(),
+        baseline_context(),
+        None,
+    )
+    .unwrap();
+    let (input_bytes, receipt_bytes, _) = evaluate_to_canonical_bytes(&input);
+    let mut stale_auth = authoritative_for(&input);
+    stale_auth.current_tick = 101; // past window_end_tick = 100
+    let stale_decision = EnforcedGateGuard::evaluate_enforced(
+        &trusted_profile_config(),
+        &input.subject,
+        &stale_auth,
+        &input_bytes,
+        Some(&receipt_bytes),
+    );
+    assert_eq!(
+        stale_decision.verdict,
+        EnforcedVerdict::Refused(RefusalCode::StaleEvaluationContext)
+    );
+    assert!(!stale_decision.authorizes_merge);
+
+    // Expired exception grant at current_tick while still within observation window
+    let mut snapshot = green_snapshot();
+    snapshot.check_runs.runs[0].conclusion = "failure".to_owned();
+    let mut ctx = baseline_context();
+    ctx.window_end_tick = 120;
+    let grant = ExceptionGrant {
+        issuer: "security-lead".to_owned(),
+        policy: "policy:github-merge-v1".to_owned(),
+        subject: "github:flyingrobots/axio#42@head-sha-001:merge-sha-001".to_owned(),
+        obligation: "ci".to_owned(),
+        first_tick: 90,
+        last_tick: 105,
+        reason: "emergency-hotfix".to_owned(),
+        remediation: "fix-ci-fast".to_owned(),
+    };
+    let exc_input =
+        normalize_github_snapshot(&snapshot, baseline_policy(), ctx, Some(grant)).unwrap();
+    let (exc_input_bytes, exc_receipt_bytes, exc_receipt) = evaluate_to_canonical_bytes(&exc_input);
+    assert!(exc_receipt.effective_eligibility);
+    assert!(exc_receipt.exception.is_some());
+
+    let mut expired_grant_auth = authoritative_for(&exc_input);
+    expired_grant_auth.current_tick = 106; // past grant valid_until_tick = 105, still <= window_end_tick = 120
+    let expired_decision = EnforcedGateGuard::evaluate_enforced(
+        &trusted_profile_config(),
+        &exc_input.subject,
+        &expired_grant_auth,
+        &exc_input_bytes,
+        Some(&exc_receipt_bytes),
+    );
+    assert_eq!(
+        expired_decision.verdict,
+        EnforcedVerdict::Refused(RefusalCode::StaleEvaluationContext)
+    );
+    assert!(!expired_decision.authorizes_merge);
+}
+
+#[test]
+fn reconcile_events_fails_closed_on_mixed_subjects_or_negative_attempt() {
+    let mixed = vec![
+        ProviderEvent {
+            event_id: "ev-old-head".to_owned(),
+            sequence: 1,
+            subject_id: "github:flyingrobots/axio#42@head-sha-001:merge-sha-001".to_owned(),
+            attempt: 2,
+            logical_tick: 100,
+            kind: ProviderEventKind::EligibilityEstablished,
+        },
+        ProviderEvent {
+            event_id: "ev-new-head".to_owned(),
+            sequence: 2,
+            subject_id: "github:flyingrobots/axio#42@head-sha-002:merge-sha-002".to_owned(),
+            attempt: 1,
+            logical_tick: 110,
+            kind: ProviderEventKind::Invalidated {
+                reason: "head_changed".to_owned(),
+            },
+        },
+    ];
+    let mixed_state = reconcile_events(&mixed);
+    assert!(!mixed_state.eligibility_valid);
+    assert!(mixed_state.requires_full_reconciliation);
+    assert_eq!(mixed_state.subject_id, None);
+
+    let negative_attempt = vec![ProviderEvent {
+        event_id: "ev-neg".to_owned(),
+        sequence: 1,
+        subject_id: "github:flyingrobots/axio#42@head-sha-001:merge-sha-001".to_owned(),
+        attempt: -1,
+        logical_tick: 100,
+        kind: ProviderEventKind::EligibilityEstablished,
+    }];
+    let neg_state = reconcile_events(&negative_attempt);
+    assert!(!neg_state.eligibility_valid);
+    assert!(neg_state.requires_full_reconciliation);
 }
