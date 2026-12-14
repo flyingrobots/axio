@@ -1,0 +1,104 @@
+{
+  "repository": "flyingrobots/taskalisk",
+  "pull_request": 538,
+  "title": "Preview reference repairs for individually transferred issues",
+  "target": "main",
+  "base": "d7e42f199d40fb21f9949d73f75b6e7316d63a60",
+  "head": "eefc7193554c000f7e48de32c29a2c51242a3a85",
+  "integration": "e88480f889c97345414e7088d1cfc46ceea6dd95",
+  "merged_at": "2026-12-14T11:02:22Z",
+  "collection_method": "read-only GitHub REST + GraphQL API via gh",
+  "github_actions_check_runs": [
+    {
+      "id": 151582917599,
+      "name": "Changelog section in the pull request body",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T10:51:10Z"
+    },
+    {
+      "id": 151587192144,
+      "name": "Graphviz golden diagrams",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T10:59:04Z"
+    },
+    {
+      "id": 151587194087,
+      "name": "Mermaid golden diagrams",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T10:57:28Z"
+    },
+    {
+      "id": 151587194902,
+      "name": "Rust planning bounds (release)",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T10:53:33Z"
+    },
+    {
+      "id": 151587195592,
+      "name": "DAG viewer in a browser",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T10:51:52Z"
+    },
+    {
+      "id": 151587244242,
+      "name": "Rust native runner (macOS)",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T10:57:46Z"
+    },
+    {
+      "id": 151587254647,
+      "name": "Offline tests (Python 3.13)",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T10:51:23Z"
+    },
+    {
+      "id": 151587265086,
+      "name": "Rust workspace",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T10:54:02Z"
+    },
+    {
+      "id": 151587279697,
+      "name": "Vendored writer provenance",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T10:51:09Z"
+    },
+    {
+      "id": 151587282088,
+      "name": "Offline tests (Python 3.9)",
+      "conclusion": "success",
+      "completed_at": "2026-12-14T10:51:28Z"
+    }
+  ],
+  "advisory_check_runs": [
+    {
+      "id": 151583005230,
+      "name": "CodeRabbit",
+      "app": "coderabbitai",
+      "conclusion": "neutral",
+      "completed_at": "2026-12-14T10:51:09Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": 6328592786,
+      "user": "coderabbitai[bot]",
+      "state": "DISMISSED",
+      "commit_id": "ffcb35e4dac4f07ee13e75b7fb8c0f7b03298ad9",
+      "submitted_at": "2026-12-14T10:18:20Z"
+    },
+    {
+      "id": 6329102896,
+      "user": "flyingrobots",
+      "state": "COMMENTED",
+      "commit_id": "eefc7193554c000f7e48de32c29a2c51242a3a85",
+      "submitted_at": "2026-12-14T10:51:14Z"
+    }
+  ],
+  "review_threads": {
+    "total": 1,
+    "resolved": 1,
+    "unresolved": 0,
+    "outdated": 1
+  }
+}
