@@ -124,7 +124,7 @@
       },
       "integration": {
         "python-baseline": "Requires host Python 3 runtime; subprocess boundary required to integrate with Rust Axio CLI / Parley-vous; assumed GitHub native protections remain unverified offline.",
-        "regorus-rego": "Embeddable in Rust (regorus =0.15.0, features=[std, graph]) without Go/OPA daemon, but requires 983 lines of Rust wrapper/JCS/CLI glue around 224 lines of Rego and does not establish canonical Go OPA compatibility.",
+        "regorus-rego": "Embeddable in Rust (regorus =0.15.0, features=[std, graph]) without Go/OPA daemon, but requires 1,060 lines of Rust wrapper/JCS/CLI glue around 224 lines of Rego and does not establish canonical Go OPA compatibility.",
         "rust-dedicated": "Native Rust library crate (#![forbid(unsafe_code)]) directly embeddable into Axio CLI and Parley-vous with zero runtime interpreter or external engine wrapper."
       },
       "footprint": {
@@ -182,7 +182,7 @@
     "preferred_canonical_encoding_candidate": "rfc8785-jcs",
     "ratification_status": "pending-owner-m0.3",
     "evidence_against_preferred": [
-      "python-baseline achieved identical 18/18 semantic, 18/18 cross-implementation canonical byte, and 9/9 diagnostic results with zero third-party dependencies (27.9 KiB vs. 792 KiB binary), showing a dedicated evaluator is not semantically necessary for M0.",
+      "python-baseline achieved identical 18/18 semantic, 18/18 cross-implementation canonical byte, and 9/9 diagnostic results with zero third-party dependencies (27.2 KiB vs. 773.6 KiB binary), showing a dedicated evaluator is not semantically necessary for M0.",
       "rust-dedicated has the largest source footprint (2,212 total lines / 1,466 code lines) and touched the most files (3 vs. 2) in the maintenance trial, requiring recompilation (4.80 s vs. 0.69 s in Python).",
       "Closed Rust enums create extensibility friction when repositories introduce new obligation kinds (such as ancestor-based delta reviews or rate-limited reviewer windows) unless M0.3 introduces a bounded data-driven obligation registry.",
       "Like regorus-rego, the rust-dedicated prototype does not yet enforce an explicit input byte-length cap or OS memory rlimit (unlike python-baseline's 16 MiB MAX_INPUT_BYTES cap)."

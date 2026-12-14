@@ -36,7 +36,7 @@ fn report_json_covers_all_ten_unweighted_criteria_and_pinned_digests() {
     let raw = fs::read_to_string("experiments/m0/results/report.json")
         .expect("experiments/m0/results/report.json must exist");
     assert!(
-        !raw.contains("/Users/"),
+        !raw.contains("/Users/") && !raw.contains("/home/"),
         "report.json must not contain machine-local paths"
     );
     let report: Value = serde_json::from_str(&raw).expect("report.json must be valid JSON");
@@ -92,7 +92,7 @@ fn report_markdown_is_present_grounded_and_free_of_machine_paths() {
     let md = fs::read_to_string("experiments/m0/REPORT.md")
         .expect("experiments/m0/REPORT.md must exist");
     assert!(
-        !md.contains("/Users/"),
+        !md.contains("/Users/") && !md.contains("/home/"),
         "REPORT.md must not contain machine-local paths"
     );
     for phrase in [
