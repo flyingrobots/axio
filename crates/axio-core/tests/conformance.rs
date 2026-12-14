@@ -215,6 +215,10 @@ fn parser_rejects_oversized_input_before_decoding() {
             limit: MAX_INPUT_BYTES
         }) if actual == MAX_INPUT_BYTES + 1
     ));
+    let eval_err = result.unwrap_err().to_evaluation_error();
+    assert_eq!(eval_err.subject_id, None);
+    assert_eq!(eval_err.policy_id, None);
+    assert_eq!(eval_err.error_category, "resource-limit-exceeded");
 }
 
 #[test]
@@ -343,6 +347,19 @@ fn core_positive_and_negative_receipt_cases() {
     let expected_policy_digest =
         sha256_hex(&encode_canonical_jcs(&positive_input.policy).expect("jcs policy"));
     assert_eq!(receipt.policy_digest, expected_policy_digest);
+    let expected_manifest_digest = sha256_hex(
+        &encode_canonical_jcs(&json!({ "observations": positive_input.observations }))
+            .expect("jcs evidence manifest"),
+    );
+    assert_eq!(receipt.evidence_manifest_digest, expected_manifest_digest);
+
+    // Observation input permutation must produce identical evidence_manifest_digest and receipt
+    let reversed_input = baseline_input(vec![
+        obs("r2", "review", "reviewer", 1, 92, "approved"),
+        obs("c2", "ci", "runner", 2, 90, "success"),
+    ]);
+    let reversed_receipt = expect_receipt(evaluate(&reversed_input));
+    assert_eq!(receipt, reversed_receipt);
 
     // 2. CI failed, review met -> negative receipt
     let ci_failed = baseline_input(vec![
