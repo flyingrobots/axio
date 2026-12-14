@@ -1,0 +1,144 @@
+---
+title: ADR 0001 — M0.3 minimum contract decisions
+summary: Records all eleven M0.3 minimum-contract decisions grounded in M0.2 comparative evidence, with status proposed — awaiting owner sign-off.
+type: decision
+visibility: public
+status: draft
+created: 2026-12-14T18:35:00Z
+related: [flyingrobots/axio#25, ../../ROADMAP.md, ../../experiments/m0/REPORT.md, ../../experiments/m0/results/report.json, ../../contracts/v1/README.md]
+---
+
+# ADR 0001 — M0.3 minimum contract decisions
+
+**Status:** `proposed — awaiting owner sign-off`\
+**Date:** 2026-12-14\
+**Authority:** Grounded in [experiments/m0/REPORT.md](../../experiments/m0/REPORT.md) and [experiments/m0/results/report.json](../../experiments/m0/results/report.json); governed by [Founding design](<../rfc/founding/Ratified Ridition™.md>) and [ROADMAP.md](../../ROADMAP.md).
+
+> [!IMPORTANT]
+> This ADR is `proposed — awaiting owner sign-off` for formal M0.3 ratification. It establishes the actionable normative baseline for M0.4–M3 artifacts without claiming production enforcement or owner ratification.
+
+## 1. Executive summary
+
+All three M0.2 evaluator candidates (`python-baseline`, `regorus-rego`, and `rust-dedicated`) tied cleanly on correctness (`18/18` matched, `0` false positives), deterministic RFC 8785 canonical output (`18/18` three-way byte-identical, combined SHA-256 `06dbd77f...`), offline replay (`4/4` exact, `4/4` mutated refused), counterfactual policy diffs, and cross-environment digest parity (`macOS arm64` and offline Linux Docker `--network=none`). Because semantics and determinism tied, the eleven M0.3 decisions below select the smallest independently implementable contract based on operational footprint, library-embedding fit, explicit security bounds, and retained counter-evidence.
+
+| # | Decision area | Proposed M0.3 choice | Primary M0.2 evidence basis |
+| --- | --- | --- | --- |
+| 1 | Evaluator backend | Constrained pure Rust core (`axio-core`) | `5.38 ms` cold, `0.91 µs` warm, `1.8 MiB` RSS, `792,144 B` binary, `#![forbid(unsafe_code)]`; counter-evidence retained |
+| 2 | Schema authoring | GraphQL SDL + normative JSON Schema 2020-12 | Offline validation without Wesley/Rust tooling; `contracts/v1/axio-v1.graphql` and `contracts/v1/*.schema.json` |
+| 3 | Wire representation | Human-readable UTF-8 JSON | Readable inspection, zero custom parser, strict `additionalProperties: false` |
+| 4 | Canonical encoding | RFC 8785 (JCS) with IEEE-754 safe integers and explicit array ordering | `18/18` 3-way byte-identical across Python, Regorus, and Rust; `±9_007_199_254_740_991` integer bound |
+| 5 | Subject, evidence, and predicate semantics | Exact opaque merge subject, bounded data-driven obligation registry, 4-valued states (`met`, `failed`, `unknown`, `na`) | Addresses closed-enum friction noted in M0.2 counter-evidence without an ad hoc expression language |
+| 6 | Trust and admission | Explicit injected trust context, no ambient keys or clocks, in-toto Statement v1 outer envelope | `experiments/m0/candidates/regorus-rego/in-toto-assessment.md` and validated witness |
+| 7 | Resource limits | Explicit `16 MiB` input cap, `64` obligations, `4096` observations, `32` dependency depth | Closes unexercised-bounds caveat observed on `rust-dedicated` and `regorus-rego` in M0.2 |
+| 8 | CLI contract | Machine JSON Lines + `--human`, distinct exit codes (`0`, `1`, `2`, `3`, `4`) | Separates eligible, negative receipt, evaluation error, usage, and I/O failures |
+| 9 | Exception model | Preserves original adverse outcome and remediation; nonwaivable integrity refusal | Verified across M0.2 `exception` and `nonwaivable` fixtures (`4/4` replay) |
+| 10 | Provider profile | Documented GitHub merge profile assumptions (demonstration deferred to M2b) | `provider.json` prior-head refusal boundary separates eligibility, authorization, and execution |
+| 11 | Pilot repository | `flyingrobots/taskalisk` recommended; existing protections preserved | Shadow-first adoption under [Axio-x-Taskalisk ADR](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) |
+
+_Table 1.1. Summary of all eleven proposed M0.3 contract decisions and their M0.2 evidence anchors._
+
+Each decision is recorded individually in Section 2 so the owner can ratify, amend, or reject any item independently before M1 implementation.
+
+## 2. Contract decisions
+
+This section records the eleven M0.3 contract decisions required by [ROADMAP.md](../../ROADMAP.md) M0.3 and Founding Design §20, preserving counter-evidence and explicit limitations from [experiments/m0/REPORT.md](../../experiments/m0/REPORT.md) and [experiments/m0/results/report.json](../../experiments/m0/results/report.json).
+
+### Decision 1: Evaluator backend — constrained pure Rust core (`axio-core`)
+
+Axio adopts a constrained pure Rust library crate (`axio-core`, `#![forbid(unsafe_code)]`, no ambient network, filesystem, environment, or wall-clock effects) as its primary evaluator backend. In M0.2 (`experiments/m0/results/report.json`), `rust-dedicated` achieved `5.38 ms` cold evaluation, `0.91 µs` warm evaluation (`584×` faster than `regorus-rego` at `531.48 µs`), `4.39 µs` offline verification (`161×` faster than `regorus-rego` at `706.08 µs`), `1,776 KiB` host / `1,824 KiB` Linux peak RSS, and a `792,144 B` standalone binary with zero interpreter runtime, directly embeddable into the Rust CLI and Parley-vous. Retained counter-evidence from `experiments/m0/REPORT.md` §6 is acknowledged explicitly: `python-baseline` matched all `18/18` semantic and canonical byte checks with zero third-party dependencies (`27,888 B`, `833` code lines vs. `1,466` code lines in Rust), proving that `axio-core` earns its place through operational footprint and library embedding rather than semantic necessity.
+
+The pure Rust core remains replaceable behind the normative v1 contract so any independent implementation can reproduce identical receipts.
+
+### Decision 2: Schema authoring — GraphQL SDL plus normative JSON Schema 2020-12
+
+Axio authors its human-oriented structural contract in GraphQL SDL ([contracts/v1/axio-v1.graphql](../../contracts/v1/axio-v1.graphql)) and publishes normative, self-contained JSON Schema 2020-12 documents ([contracts/v1/merge-input.schema.json](../../contracts/v1/merge-input.schema.json), [contracts/v1/receipt.schema.json](../../contracts/v1/receipt.schema.json), [contracts/v1/evaluation-error.schema.json](../../contracts/v1/evaluation-error.schema.json), and [contracts/v1/in-toto-decision.schema.json](../../contracts/v1/in-toto-decision.schema.json)) for machine validation. Because M0.2 observed that `wesley-cli-rust` currently rejects typed flags, positional arguments, and multi-word subcommands (`experiments/m0/REPORT.md` Table 3.1), M0.4 does not require Wesley or any ecosystem tooling to validate or implement the v1 contract. Automated tests in `tests/m0_4_contracts.rs` and the standalone Python 3 validator prevent drift between the SDL, JSON Schemas, and golden vectors.
+
+Independent implementers can validate all v1 documents using standard JSON Schema 2020-12 tooling without installing Rust or Wesley.
+
+### Decision 3: Wire representation — human-readable UTF-8 JSON
+
+Axio uses UTF-8 JSON as its sole v1 wire representation for merge inputs, decision receipts, evaluation errors, and outer in-toto envelopes. Every normative v1 JSON Schema sets `"additionalProperties": false`, rejects duplicate keys and non-finite numbers at the decoding boundary, and keeps missing, `null`, empty, `0`, and `false` strictly distinct. Human-readable JSON allows operators and external consumers (such as Baton and SLAPS) to inspect retained evidence bundles and receipts with standard tools without a proprietary decoder.
+
+All v1 wire documents remain valid UTF-8 JSON conforming to their declared schema identifier.
+
+### Decision 4: Canonical encoding — RFC 8785 (JCS) with safe integers and explicit array ordering
+
+Axio adopts RFC 8785 JSON Canonicalization Scheme (JCS) over UTF-8 with SHA-256 digests (`hex` lowercase, 64 characters) for canonical document identity, policy digests, evidence manifest digests, and receipt digests. All three M0.2 implementations achieved `18/18` three-way byte-identical RFC 8785 outputs across macOS `arm64` and offline Linux Docker (`experiments/m0/results/report.json`). To close the Python large-integer edge documented in `experiments/m0/REPORT.md` Table 3.1, v1 restricts all JSON integers in canonicalized documents to IEEE-754 exact safe integer bounds (`-9_007_199_254_740_991` to `9_007_199_254_740_991`, i.e., `±(2^53 - 1)`), forbids floating-point numbers in v1 contract fields, mandates UTF-16 code-unit object-key sorting per RFC 8785 §3.2.3, enforces explicit array ordering (`obligations` sorted ascending by `id`, `evidence` sorted ascending by observation `identity`), and applies domain separation via explicit `schema`, `profile`, `evaluator_semantics`, and `result_kind` fields.
+
+Canonical identity binds both schema structure and evaluator semantics, and unsupported versions must fail closed with an evaluation error.
+
+### Decision 5: Subject, evidence, and predicate semantics — exact merge subject, bounded obligation registry, 4-valued states
+
+Axio evaluates an exact opaque merge subject (`id`, `repository`, `pull_request`, `target`, `base`, `head`, `integration`) against explicit observations bound to that exact subject, attempt, tick, producer, and collection completeness. Each required obligation evaluates to one of four closed states: `met`, `failed`, `unknown`, or `na`. To resolve the closed-enum extensibility friction identified as M0.2 counter-evidence (`experiments/m0/REPORT.md` §6), v1 introduces a bounded, data-driven `obligation_specs` map on `Policy` mapping obligation IDs to explicit `{positive_outcomes, adverse_outcomes}` string sets—allowing new repository obligations without recompiling `axio-core` and without introducing a Turing-complete or ad hoc expression language. Contradictory observations, untrusted producers, stale ticks outside `[window_start_tick, window_end_tick]`, subject mismatches, and incomplete collections never silently produce `met`.
+
+Evaluation errors (`result_kind: "evaluation_error"`) remain strictly distinct from valid negative receipts (`result_kind: "receipt"`, `effective_eligibility: false`).
+
+### Decision 6: Trust and admission — explicit injected trust context and in-toto Statement v1 envelope
+
+Axio's pure evaluator accepts all trust roots and time bounds exclusively through the explicit `EvaluationContext` (`evaluation_tick`, `window_start_tick`, `window_end_tick`, `trusted_producers`, `trusted_grant_issuers`) with zero ambient keys, ambient clocks, or hidden environment reads. Grounded in [in-toto-assessment.md](../../experiments/m0/candidates/regorus-rego/in-toto-assessment.md) and its validated witness ([in-toto-witness.json](../../experiments/m0/candidates/regorus-rego/in-toto-witness.json)), v1 adopts `https://in-toto.io/Statement/v1` with `predicateType: "https://axio.flyingrobots.dev/predicates/merge-decision/v1"` as the portable outer envelope for decision receipts, keeping DSSE signatures, key discovery, revocation, and runtime provenance strictly outside the canonical receipt digest.
+
+Deterministic offline verification stays inside the pure core while effectful key-management and live-provider checks stay in HEXAGON adapters.
+
+### Decision 7: Resource limits — explicit input and structural caps
+
+To close the unexercised resource-limit caveat recorded for `rust-dedicated` and `regorus-rego` in `experiments/m0/REPORT.md` Table 3.1, v1 mandates explicit, pre-allocation bounds across every conforming evaluator and validator:
+
+| Constant | Normative v1 limit | Purpose |
+| --- | --- | --- |
+| `MAX_INPUT_BYTES` | `16777216` (`16 MiB`) | Maximum raw UTF-8 byte length of an input document before JSON parsing |
+| `MAX_OBLIGATIONS` | `64` | Maximum distinct required obligations or `obligation_specs` entries per policy |
+| `MAX_OBSERVATIONS` | `4096` | Maximum observation records per merge input bundle |
+| `MAX_DEPENDENCY_DEPTH` | `32` | Maximum acyclic dependency chain depth across policy obligations (cycles refused) |
+
+_Table 2.1. Normative v1 resource limits enforced before evaluation._
+
+Any input exceeding these limits or containing a dependency cycle must be refused deterministically with an `EvaluationError` rather than truncated or silently ignored.
+
+### Decision 8: CLI contract — JSON Lines, `--human`, and distinct exit codes
+
+The v1 CLI emits deterministic machine-readable JSON Lines on `stdout` by default and provides an explicit `--human` flag for human-readable diagnostic summaries, reserving `stderr` for diagnostic errors. Exit codes strictly distinguish decision outcomes from operational failures so orchestrators never confuse an ineligible merge with a tool crash:
+
+| Exit code | Meaning | `stdout` contract |
+| --- | --- | --- |
+| `0` | Eligible merge receipt (`effective_eligibility: true`) or successful verify/explain/compare | Canonical receipt or command result JSON line |
+| `1` | Valid negative merge receipt (`effective_eligibility: false`) | Canonical negative receipt JSON line |
+| `2` | Evaluation, schema, or offline verification error (`result_kind: "evaluation_error"`) | Structured `EvaluationError` JSON line |
+| `3` | CLI usage or argument error | Diagnostic message on `stderr` |
+| `4` | I/O or filesystem error (unreadable input, write failure) | Diagnostic message on `stderr` |
+
+_Table 2.2. Normative v1 CLI exit codes separating eligibility from errors._
+
+Machine consumers parse the structured JSON contract and exit code together without scraping `--human` output.
+
+### Decision 9: Exception model — preserved adverse outcome and nonwaivable integrity refusal
+
+An authorized `ExceptionGrant` (issued by a member of `context.trusted_grant_issuers`, matching exact `policy`, `subject`, and `obligation`, and valid for `first_tick <= evaluation_tick <= last_tick`) may adjust `effective_eligibility` to `true` only when `policy.exception_allowed` is `true` and the target obligation is not listed in `policy.nonwaivable`. When an exception applies, the receipt MUST preserve `ordinary_eligibility: false`, preserve the obligation's original adverse state (`failed` or `unknown`) inside `obligations`, and record the full `AppliedException` (`grant_issuer`, `obligation`, `original_state`, `reason`, `remediation`, `validity_interval`). Grants targeting a `nonwaivable` obligation, an unauthorized issuer, a mismatched subject/policy, or an expired tick interval are refused without altering eligibility.
+
+Exceptions remain auditable overrides on top of unmodified factual outcomes rather than silent erasures of failed obligations.
+
+### Decision 10: Provider profile — GitHub merge profile assumptions (demonstration in M2b)
+
+The v1 contract models provider-agnostic exact-subject observations while documenting GitHub merge-profile assumptions for M1 collection and M2b adversarial hardening. As demonstrated by the unscored `docs/m0/provider.json` refusal boundary in `experiments/m0/REPORT.md` §5, Axio's eligibility receipt (`effective_eligibility: true`), independent merge authorization, and GitHub forge execution (`merged: false` on `prior-head-change-request`) are three separate facts. Collection completeness (`collection` state), pagination exhaustion, check-run/review supersession across force-pushes, and branch-protection race windows remain explicit adapter responsibilities that are assumed in M1 and adversarially verified in M2b before any enforcement profile can be proposed.
+
+No production GitHub enforcement or required-check replacement is authorized by this ADR.
+
+### Decision 11: Pilot repository — `flyingrobots/taskalisk` recommended with existing protections preserved
+
+`flyingrobots/taskalisk` is recommended as the M1/M2a shadow-pilot repository, subject to owner confirmation. Consistent with [Axio-x-Taskalisk ADR](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) and [ROADMAP.md](../../ROADMAP.md), the pilot runs strictly in shadow mode with all existing branch protections and legacy admission gates preserved unchanged; Taskalisk consumes Axio outputs through replaceable adapters where `authorizes_merge` remains `false` under Axio receipts.
+
+Real pilot evidence from `flyingrobots/taskalisk` will inform any future promotion ADR without risking live merge safety.
+
+## 3. Unresolved items and caveats
+
+Three M0.2 caveats remain open for M1/M2b tracking rather than hidden behind this ADR: cross-architecture (`x86_64` vs. `arm64`) byte parity has not yet been measured on dual hardware (`experiments/m0/REPORT.md` Table 3.1), exception grant issuance/signing authority workflows remain open for M1/M2b, and OS-level `rlimit` enforcement remains an operational deployment concern outside the pure Rust core.
+
+Recording these open items explicitly preserves the evidence discipline required by [ROADMAP.md](../../ROADMAP.md).
+
+## Appendices
+
+### Colophon
+
+- **Date:** 2026-12-14
+- **Authors:** Antigravity (delegated worker for `flyingrobots/axio#25`) under James Ross's M0.3 charter.
+- **Checks applied:** `tests/m0_4_contracts.rs`, `python3 contracts/v1/validate_independent.py`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, and `git diff --check`.
+- **Review status:** `proposed — awaiting owner sign-off`; independent Baker Street review and human ratification pending.

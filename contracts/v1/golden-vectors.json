@@ -1,0 +1,222 @@
+{
+  "schema": "axio.merge.golden_vectors/1",
+  "canonicalization": "rfc8785-jcs",
+  "digest_algorithm": "sha256",
+  "vectors": [
+    {
+      "id": "positive-merge-receipt",
+      "description": "Eligible merge receipt with all required obligations met and no exception.",
+      "schema_file": "receipt.schema.json",
+      "document": {
+        "schema": "axio.merge.receipt/1",
+        "profile": "merge/1",
+        "evaluator_semantics": "axio.merge.eval/1",
+        "result_kind": "receipt",
+        "subject_id": "S-pos-1",
+        "policy_id": "standard",
+        "policy_digest": "1cc679458f203199664767a416fbd9571eb2e50ac99017529d097970b90dc870",
+        "evidence_manifest_digest": "c4b7ea68517bbb31a7700eaaaa90668c31cf79c06ddd75948d417f8827810900",
+        "ordinary_eligibility": true,
+        "effective_eligibility": true,
+        "obligations": [
+          {
+            "id": "ci",
+            "state": "met",
+            "reason": "evidence.satisfied",
+            "evidence": [
+              "c2"
+            ]
+          },
+          {
+            "id": "review",
+            "state": "met",
+            "reason": "evidence.satisfied",
+            "evidence": [
+              "r2"
+            ]
+          }
+        ],
+        "exception": null
+      },
+      "canonical_json": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.merge.eval/1\",\"evidence_manifest_digest\":\"c4b7ea68517bbb31a7700eaaaa90668c31cf79c06ddd75948d417f8827810900\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_digest\":\"1cc679458f203199664767a416fbd9571eb2e50ac99017529d097970b90dc870\",\"policy_id\":\"standard\",\"profile\":\"merge/1\",\"result_kind\":\"receipt\",\"schema\":\"axio.merge.receipt/1\",\"subject_id\":\"S-pos-1\"}",
+      "sha256": "bc26cc61b8aab4db548cf5468dea4ab1e3d7287e20bc23a33b277898e944c910"
+    },
+    {
+      "id": "negative-merge-receipt",
+      "description": "Ineligible merge receipt with missing review evidence.",
+      "schema_file": "receipt.schema.json",
+      "document": {
+        "schema": "axio.merge.receipt/1",
+        "profile": "merge/1",
+        "evaluator_semantics": "axio.merge.eval/1",
+        "result_kind": "receipt",
+        "subject_id": "S-neg-1",
+        "policy_id": "standard",
+        "policy_digest": "1cc679458f203199664767a416fbd9571eb2e50ac99017529d097970b90dc870",
+        "evidence_manifest_digest": "91f3a258123d318d367dd013e0f4e6849f19fa7e1086e5d76b7d9c6ecaa4672c",
+        "ordinary_eligibility": false,
+        "effective_eligibility": false,
+        "obligations": [
+          {
+            "id": "ci",
+            "state": "met",
+            "reason": "evidence.satisfied",
+            "evidence": [
+              "c2"
+            ]
+          },
+          {
+            "id": "review",
+            "state": "unknown",
+            "reason": "evidence.missing",
+            "evidence": []
+          }
+        ],
+        "exception": null
+      },
+      "canonical_json": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.merge.eval/1\",\"evidence_manifest_digest\":\"91f3a258123d318d367dd013e0f4e6849f19fa7e1086e5d76b7d9c6ecaa4672c\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[],\"id\":\"review\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"}],\"ordinary_eligibility\":false,\"policy_digest\":\"1cc679458f203199664767a416fbd9571eb2e50ac99017529d097970b90dc870\",\"policy_id\":\"standard\",\"profile\":\"merge/1\",\"result_kind\":\"receipt\",\"schema\":\"axio.merge.receipt/1\",\"subject_id\":\"S-neg-1\"}",
+      "sha256": "faa797566037ff6cd07a4ae5751f17fc0e38bac9f92dbe20a587d0cb9324c00b"
+    },
+    {
+      "id": "exception-adjusted-receipt",
+      "description": "Exception-adjusted receipt preserving ordinary_eligibility=false, failed obligation state, and remediation.",
+      "schema_file": "receipt.schema.json",
+      "document": {
+        "schema": "axio.merge.receipt/1",
+        "profile": "merge/1",
+        "evaluator_semantics": "axio.merge.eval/1",
+        "result_kind": "receipt",
+        "subject_id": "S-exc-1",
+        "policy_id": "waivable-review",
+        "policy_digest": "d5b326e3ce6d48377514984af7714dc414be5ee4fe5082fa1594da7a97e23b25",
+        "evidence_manifest_digest": "91f3a258123d318d367dd013e0f4e6849f19fa7e1086e5d76b7d9c6ecaa4672c",
+        "ordinary_eligibility": false,
+        "effective_eligibility": true,
+        "obligations": [
+          {
+            "id": "ci",
+            "state": "met",
+            "reason": "evidence.satisfied",
+            "evidence": [
+              "c2"
+            ]
+          },
+          {
+            "id": "review",
+            "state": "failed",
+            "reason": "evidence.adverse",
+            "evidence": [
+              "r3"
+            ]
+          }
+        ],
+        "exception": {
+          "grant_issuer": "owner",
+          "obligation": "review",
+          "original_state": "failed",
+          "reason": "emergency-hotfix-approved",
+          "remediation": "follow-up-review-issue-99",
+          "validity_interval": {
+            "first_tick": 90,
+            "last_tick": 110
+          }
+        }
+      },
+      "canonical_json": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.merge.eval/1\",\"evidence_manifest_digest\":\"91f3a258123d318d367dd013e0f4e6849f19fa7e1086e5d76b7d9c6ecaa4672c\",\"exception\":{\"grant_issuer\":\"owner\",\"obligation\":\"review\",\"original_state\":\"failed\",\"reason\":\"emergency-hotfix-approved\",\"remediation\":\"follow-up-review-issue-99\",\"validity_interval\":{\"first_tick\":90,\"last_tick\":110}},\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r3\"],\"id\":\"review\",\"reason\":\"evidence.adverse\",\"state\":\"failed\"}],\"ordinary_eligibility\":false,\"policy_digest\":\"d5b326e3ce6d48377514984af7714dc414be5ee4fe5082fa1594da7a97e23b25\",\"policy_id\":\"waivable-review\",\"profile\":\"merge/1\",\"result_kind\":\"receipt\",\"schema\":\"axio.merge.receipt/1\",\"subject_id\":\"S-exc-1\"}",
+      "sha256": "74845ee937f419b3bfc877a9b335f93494d26a642e1026bee6150007e67c2eed"
+    },
+    {
+      "id": "evaluation-error",
+      "description": "Structured evaluation error for a malformed cyclic policy, distinct from negative receipts.",
+      "schema_file": "evaluation-error.schema.json",
+      "document": {
+        "schema": "axio.merge.error/1",
+        "evaluator_semantics": "axio.merge.eval/1",
+        "result_kind": "evaluation_error",
+        "subject_id": "S-err-1",
+        "policy_id": "cyclic-policy",
+        "error_category": "policy.malformed",
+        "reason": "policy.dependency_cycle"
+      },
+      "canonical_json": "{\"error_category\":\"policy.malformed\",\"evaluator_semantics\":\"axio.merge.eval/1\",\"policy_id\":\"cyclic-policy\",\"reason\":\"policy.dependency_cycle\",\"result_kind\":\"evaluation_error\",\"schema\":\"axio.merge.error/1\",\"subject_id\":\"S-err-1\"}",
+      "sha256": "a72b09a0621b375458d8159b19e8ad2bf0b05e143be4b637b35657423e280dd6"
+    },
+    {
+      "id": "utf16-key-ordering",
+      "description": "RFC 8785 Section 3.2.3 UTF-16 code-unit key sorting (surrogate U+1F600 before BMP U+E000) and IEEE-754 safe integer bounds.",
+      "schema_file": null,
+      "document": {
+        "": "bmp-private-use-e000",
+        "😀": "supplementary-surrogate-d83d-de00",
+        "\r": "carriage-return-000d",
+        "1": -9007199254740991,
+        "": 9007199254740991,
+        "דּ": "bmp-hebrew-fb33"
+      },
+      "canonical_json": "{\"\\r\":\"carriage-return-000d\",\"1\":-9007199254740991,\"\":9007199254740991,\"😀\":\"supplementary-surrogate-d83d-de00\",\"\":\"bmp-private-use-e000\",\"דּ\":\"bmp-hebrew-fb33\"}",
+      "sha256": "47d385c8e7d880ea34010d86c7ca85f78d8eb0e62176f47bb1870cb66346e747"
+    },
+    {
+      "id": "in-toto-merge-decision",
+      "description": "in-toto Statement v1 outer envelope binding the positive merge receipt to its RFC 8785 SHA-256 digest.",
+      "schema_file": "in-toto-decision.schema.json",
+      "document": {
+        "_type": "https://in-toto.io/Statement/v1",
+        "subject": [
+          {
+            "name": "axio:subject:flyingrobots/taskalisk/pr/7:B2..H2:I2",
+            "digest": {
+              "sha256": "b10965f5a52ee1ff17438fb213faa1384027ac161f3d39152859ce8e3e341541"
+            }
+          }
+        ],
+        "predicateType": "https://axio.flyingrobots.dev/predicates/merge-decision/v1",
+        "predicate": {
+          "decision": {
+            "decision_digest": {
+              "sha256": "bc26cc61b8aab4db548cf5468dea4ab1e3d7287e20bc23a33b277898e944c910"
+            },
+            "receipt": {
+              "schema": "axio.merge.receipt/1",
+              "profile": "merge/1",
+              "evaluator_semantics": "axio.merge.eval/1",
+              "result_kind": "receipt",
+              "subject_id": "S-pos-1",
+              "policy_id": "standard",
+              "policy_digest": "1cc679458f203199664767a416fbd9571eb2e50ac99017529d097970b90dc870",
+              "evidence_manifest_digest": "c4b7ea68517bbb31a7700eaaaa90668c31cf79c06ddd75948d417f8827810900",
+              "ordinary_eligibility": true,
+              "effective_eligibility": true,
+              "obligations": [
+                {
+                  "id": "ci",
+                  "state": "met",
+                  "reason": "evidence.satisfied",
+                  "evidence": [
+                    "c2"
+                  ]
+                },
+                {
+                  "id": "review",
+                  "state": "met",
+                  "reason": "evidence.satisfied",
+                  "evidence": [
+                    "r2"
+                  ]
+                }
+              ],
+              "exception": null
+            }
+          },
+          "evaluation_context": {
+            "evaluation_tick": 100,
+            "window_start_tick": 80,
+            "window_end_tick": 100
+          }
+        }
+      },
+      "canonical_json": "{\"_type\":\"https://in-toto.io/Statement/v1\",\"predicate\":{\"decision\":{\"decision_digest\":{\"sha256\":\"bc26cc61b8aab4db548cf5468dea4ab1e3d7287e20bc23a33b277898e944c910\"},\"receipt\":{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.merge.eval/1\",\"evidence_manifest_digest\":\"c4b7ea68517bbb31a7700eaaaa90668c31cf79c06ddd75948d417f8827810900\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_digest\":\"1cc679458f203199664767a416fbd9571eb2e50ac99017529d097970b90dc870\",\"policy_id\":\"standard\",\"profile\":\"merge/1\",\"result_kind\":\"receipt\",\"schema\":\"axio.merge.receipt/1\",\"subject_id\":\"S-pos-1\"}},\"evaluation_context\":{\"evaluation_tick\":100,\"window_end_tick\":100,\"window_start_tick\":80}},\"predicateType\":\"https://axio.flyingrobots.dev/predicates/merge-decision/v1\",\"subject\":[{\"digest\":{\"sha256\":\"b10965f5a52ee1ff17438fb213faa1384027ac161f3d39152859ce8e3e341541\"},\"name\":\"axio:subject:flyingrobots/taskalisk/pr/7:B2..H2:I2\"}]}",
+      "sha256": "f78fdd1c2685ce42aa9efce6285f283e45346d2228b338a4b932d0e918cad6a8"
+    }
+  ]
+}

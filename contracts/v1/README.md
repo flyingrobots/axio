@@ -1,0 +1,75 @@
+---
+title: Axio v1 normative contracts
+summary: Normative v1 contract identity, versioning, domain separation, RFC 8785 canonical encoding rules, explicit array ordering, and resource limits.
+type: reference
+visibility: public
+version: "1"
+created: 2026-12-14T18:35:00Z
+related: [flyingrobots/axio#25, ../../docs/adr/0001-m0-3-minimum-contract.md, ../../ROADMAP.md]
+---
+
+# Axio v1 normative contracts
+
+This directory publishes the M0.4 normative v1 contract artifacts for Axio merge eligibility evaluation, verifiable offline with standard JSON Schema 2020-12 tooling and Python 3 standard library only—no Rust, Wesley, or third-party dependencies required.
+
+## 1. Contract identity, versioning, and domain separation
+
+Every v1 wire document carries explicit domain-separation fields binding its schema version, profile, evaluator semantics, and result kind so that an error can never be mistaken for a negative receipt and an unsupported contract version fails closed.
+
+| Artifact | File | Normative identifier |
+| --- | --- | --- |
+| GraphQL structural SDL | [axio-v1.graphql](axio-v1.graphql) | Structural authoring source for v1 types |
+| Merge input schema | [merge-input.schema.json](merge-input.schema.json) | `schema: "axio.merge.input/1"` |
+| Merge receipt schema | [receipt.schema.json](receipt.schema.json) | `schema: "axio.merge.receipt/1"`, `profile: "merge/1"`, `evaluator_semantics: "axio.merge.eval/1"`, `result_kind: "receipt"` |
+| Evaluation error schema | [evaluation-error.schema.json](evaluation-error.schema.json) | `schema: "axio.merge.error/1"`, `evaluator_semantics: "axio.merge.eval/1"`, `result_kind: "evaluation_error"` |
+| in-toto decision envelope schema | [in-toto-decision.schema.json](in-toto-decision.schema.json) | `_type: "https://in-toto.io/Statement/v1"`, `predicateType: "https://axio.flyingrobots.dev/predicates/merge-decision/v1"` |
+| RFC 8785 golden vectors | [golden-vectors.json](golden-vectors.json) | Cross-implementation canonical byte and SHA-256 digest vectors |
+| Independent validator | [validate_independent.py](validate_independent.py) | Standalone Python 3 stdlib JSON and RFC 8785 verifier |
+
+_Table 1.1. Normative v1 contract files and their domain-separation identifiers._
+
+Breaking structural or semantic changes require incrementing the major version suffix (for example, `axio.merge.receipt/2` or `axio.merge.eval/2`). All v1 JSON Schemas set `"additionalProperties": false` and reject unknown fields.
+
+## 2. Canonical encoding and ordering rules
+
+Canonical digests (`policy_digest`, `evidence_manifest_digest`, and receipt `decision_digest.sha256`) are computed as lowercase 64-character hexadecimal SHA-256 over the UTF-8 bytes of the document's RFC 8785 (JCS) canonical JSON serialization with no trailing newline.
+
+| Rule | Normative requirement |
+| --- | --- |
+| Object key ordering | Sorted lexicographically by UTF-16 code units per RFC 8785 §3.2.3 (note: supplementary plane characters `U+10000`–`U+10FFFF` encode as surrogate pairs `0xD800`–`0xDFFF`, sorting before BMP code points `U+E000`–`U+FFFF`) |
+| Safe integer bounds | Every integer MUST lie within IEEE-754 exact safe integer bounds: `-9_007_199_254_740_991` to `9_007_199_254_740_991` (`±(2^53 - 1)`). Integers outside this range and non-integer floating-point numbers are rejected |
+| Duplicate keys | Duplicate object keys are forbidden and MUST be rejected at parse time |
+| `obligations` array ordering | Sorted ascending by UTF-16 code-unit order of `obligation.id` |
+| `evidence` array ordering | Sorted ascending by UTF-16 code-unit order of observation `identity` |
+| Digest encoding | Lowercase hexadecimal SHA-256 (`^[0-9a-f]{64}$`) |
+
+_Table 2.1. Normative RFC 8785 (JCS) and array-ordering rules for v1 canonical identity._
+
+Any two conforming implementations given the same canonical input MUST emit byte-identical canonical JSON and identical SHA-256 digests.
+
+## 3. Resource limits
+
+Conforming evaluators and validators MUST enforce the following pre-allocation limits and fail closed with an `EvaluationError` when exceeded.
+
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `MAX_INPUT_BYTES` | `16777216` (`16 MiB`) | Maximum raw UTF-8 byte length of any input payload |
+| `MAX_OBLIGATIONS` | `64` | Maximum required obligations or `obligation_specs` entries in a policy |
+| `MAX_OBSERVATIONS` | `4096` | Maximum observation entries in a merge input bundle |
+| `MAX_DEPENDENCY_DEPTH` | `32` | Maximum acyclic dependency depth across obligations (cycles forbidden) |
+
+_Table 3.1. Normative v1 resource bounds._
+
+These bounds protect offline and CI verifiers from unbounded memory or CPU exhaustion on adversarial inputs.
+
+## 4. Independent offline verification
+
+Run the standalone Python 3 standard-library validator from the repository root with zero external packages or Rust tooling:
+
+```bash
+python3 contracts/v1/validate_independent.py
+```
+
+_Listing 4.1. Command to verify all v1 JSON Schemas and RFC 8785 golden vectors using only Python 3 stdlib._
+
+The validator exits `0` only when all schemas parse cleanly without duplicate keys and every golden vector in [golden-vectors.json](golden-vectors.json) matches its canonical JSON bytes and SHA-256 digest byte-for-byte.
