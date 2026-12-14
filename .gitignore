@@ -3,3 +3,5 @@
 .parley/
 .parley-vous/
 /target/
+
+__pycache__/
