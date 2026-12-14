@@ -23,9 +23,10 @@
 
 use crate::github::AdapterError;
 use axio_core::{
-    CollectionState, EVALUATOR_SEMANTICS, EvaluationContext, EvaluationError, ExceptionGrant,
-    INPUT_SCHEMA, MAX_INPUT_BYTES, MAX_OBSERVATIONS, MERGE_PROFILE, MergeInput, MergeReceipt,
-    Observation, OptionalField, Policy, RECEIPT_SCHEMA, RESULT_KIND_RECEIPT, Subject,
+    CollectionState, EVALUATOR_SEMANTICS, EvaluationContext, EvaluationError, EvaluationOutcome,
+    ExceptionGrant, INPUT_SCHEMA, MAX_INPUT_BYTES, MAX_OBSERVATIONS, MERGE_PROFILE, MergeInput,
+    MergeReceipt, Observation, OptionalField, Policy, RECEIPT_SCHEMA, RESULT_KIND_RECEIPT, Subject,
+    VerificationError, evaluate, parse_and_validate_input, verify_receipt,
 };
 use serde::{Deserialize, Serialize};
 
@@ -342,14 +343,225 @@ pub struct ShadowAuditSummary {
 
 impl ShadowAuditSummary {
     /// Aggregate comparison records into an 8-category audit summary with separate denominators.
-    pub fn from_records(_records: &[ShadowComparisonRecord]) -> Self {
-        Self::default()
+    pub fn from_records(records: &[ShadowComparisonRecord]) -> Self {
+        let mut summary = Self {
+            total_records: records.len(),
+            ..Self::default()
+        };
+
+        for record in records {
+            match record.classification {
+                ShadowComparisonClass::ComparableAgreement => {
+                    summary.comparable_agreement = summary.comparable_agreement.saturating_add(1);
+                    summary.comparable_denominator =
+                        summary.comparable_denominator.saturating_add(1);
+                }
+                ShadowComparisonClass::ComparableDisagreement {
+                    legacy_eligible,
+                    axio_eligible,
+                } => {
+                    summary.comparable_disagreement =
+                        summary.comparable_disagreement.saturating_add(1);
+                    summary.comparable_denominator =
+                        summary.comparable_denominator.saturating_add(1);
+                    if legacy_eligible && !axio_eligible {
+                        summary.legacy_eligible_axio_ineligible =
+                            summary.legacy_eligible_axio_ineligible.saturating_add(1);
+                    } else if !legacy_eligible && axio_eligible {
+                        summary.legacy_ineligible_axio_eligible =
+                            summary.legacy_ineligible_axio_eligible.saturating_add(1);
+                    }
+                }
+                ShadowComparisonClass::PolicyDifference => {
+                    summary.policy_difference = summary.policy_difference.saturating_add(1);
+                    summary.non_comparable_count = summary.non_comparable_count.saturating_add(1);
+                }
+                ShadowComparisonClass::SubjectMismatch => {
+                    summary.subject_mismatch = summary.subject_mismatch.saturating_add(1);
+                    summary.non_comparable_count = summary.non_comparable_count.saturating_add(1);
+                }
+                ShadowComparisonClass::IncompleteOrIncomparable => {
+                    summary.incomplete_or_incomparable =
+                        summary.incomplete_or_incomparable.saturating_add(1);
+                    summary.non_comparable_count = summary.non_comparable_count.saturating_add(1);
+                }
+                ShadowComparisonClass::EvaluationError => {
+                    summary.evaluation_error = summary.evaluation_error.saturating_add(1);
+                    summary.operational_failure_count =
+                        summary.operational_failure_count.saturating_add(1);
+                }
+                ShadowComparisonClass::MalformedReceipt => {
+                    summary.malformed_receipt = summary.malformed_receipt.saturating_add(1);
+                    summary.operational_failure_count =
+                        summary.operational_failure_count.saturating_add(1);
+                }
+                ShadowComparisonClass::Unavailable => {
+                    summary.unavailable = summary.unavailable.saturating_add(1);
+                    summary.operational_failure_count =
+                        summary.operational_failure_count.saturating_add(1);
+                }
+            }
+        }
+
+        summary
     }
 }
 
 /// Shadow-mode comparison consumer preserving legacy admission authority.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ShadowConsumer;
+
+struct CompleteLegacySubject<'a> {
+    repository: &'a str,
+    pull_request: i64,
+    target: &'a str,
+    base_sha: &'a str,
+    head_sha: &'a str,
+    integration_sha: &'a str,
+}
+
+fn require_present_coord<'a>(
+    value: Option<&'a str>,
+    field: &'static str,
+) -> Result<&'a str, String> {
+    match value {
+        Some(v) if !v.trim().is_empty() => Ok(v),
+        _ => Err(format!(
+            "missing required legacy subject coordinate '{field}'"
+        )),
+    }
+}
+
+fn extract_complete_legacy_subject(
+    legacy: &LegacyAdmissionOutcome,
+) -> Result<CompleteLegacySubject<'_>, String> {
+    if legacy.expected_head.trim().is_empty() {
+        return Err("missing required legacy expected_head coordinate".to_owned());
+    }
+    let repository = require_present_coord(legacy.subject.repository.as_deref(), "repository")?;
+    let pull_request = match legacy.subject.pull_request {
+        Some(pr) if pr >= 1 => pr,
+        _ => {
+            return Err("missing or invalid legacy subject coordinate 'pull_request'".to_owned());
+        }
+    };
+    let target = require_present_coord(legacy.subject.target.as_deref(), "target")?;
+    let base_sha = require_present_coord(legacy.subject.base_sha.as_deref(), "base_sha")?;
+    let head_sha = require_present_coord(legacy.subject.head_sha.as_deref(), "head_sha")?;
+    let integration_sha =
+        require_present_coord(legacy.subject.integration_sha.as_deref(), "integration_sha")?;
+    Ok(CompleteLegacySubject {
+        repository,
+        pull_request,
+        target,
+        base_sha,
+        head_sha,
+        integration_sha,
+    })
+}
+
+fn check_exact_subject_binding(
+    legacy: &LegacyAdmissionOutcome,
+    coords: &CompleteLegacySubject<'_>,
+    input: &MergeInput,
+    receipt: &MergeReceipt,
+) -> Result<(), String> {
+    let expected_pr_ref = format!("{}#{}", coords.repository, coords.pull_request);
+    if legacy.pull_request != expected_pr_ref {
+        return Err(format!(
+            "legacy pull_request '{}' does not match subject coordinates '{}'",
+            legacy.pull_request, expected_pr_ref
+        ));
+    }
+    if legacy.expected_head != coords.head_sha {
+        return Err(format!(
+            "legacy expected_head '{}' does not match subject head_sha '{}'",
+            legacy.expected_head, coords.head_sha
+        ));
+    }
+    if input.subject.repository != coords.repository
+        || input.subject.pull_request != coords.pull_request
+        || input.subject.target != coords.target
+        || input.subject.base != coords.base_sha
+        || input.subject.head != coords.head_sha
+        || input.subject.integration != coords.integration_sha
+    {
+        return Err(format!(
+            "input subject ({}#{} target={} base={} head={} integration={}) does not match legacy subject ({}#{} target={} base={} head={} integration={})",
+            input.subject.repository,
+            input.subject.pull_request,
+            input.subject.target,
+            input.subject.base,
+            input.subject.head,
+            input.subject.integration,
+            coords.repository,
+            coords.pull_request,
+            coords.target,
+            coords.base_sha,
+            coords.head_sha,
+            coords.integration_sha,
+        ));
+    }
+    if receipt.subject_id != input.subject.id {
+        return Err(format!(
+            "receipt subject_id '{}' does not match input subject id '{}'",
+            receipt.subject_id, input.subject.id
+        ));
+    }
+    Ok(())
+}
+
+fn check_policy_binding(
+    expectations: &ShadowComparisonExpectations,
+    input: &MergeInput,
+    receipt: &MergeReceipt,
+) -> Result<(), String> {
+    if expectations.expected_policy_id.trim().is_empty()
+        || expectations.expected_policy_digest.trim().is_empty()
+    {
+        return Err(
+            "expected authoritative policy_id and policy_digest must be non-empty".to_owned(),
+        );
+    }
+    if receipt.policy_id != expectations.expected_policy_id
+        || input.policy.id != expectations.expected_policy_id
+    {
+        return Err(format!(
+            "evaluated policy_id '{}' (input '{}') does not match expected policy_id '{}'",
+            receipt.policy_id, input.policy.id, expectations.expected_policy_id
+        ));
+    }
+    if receipt.policy_digest != expectations.expected_policy_digest {
+        return Err(format!(
+            "evaluated policy_digest '{}' does not match expected policy_digest '{}'",
+            receipt.policy_digest, expectations.expected_policy_digest
+        ));
+    }
+    Ok(())
+}
+
+fn check_trust_and_completeness(
+    legacy: &LegacyAdmissionOutcome,
+    expectations: &ShadowComparisonExpectations,
+    input: &MergeInput,
+) -> Result<(), String> {
+    if input.context.trusted_producers != expectations.expected_trusted_producers {
+        return Err(
+            "input trusted_producers do not match expected authoritative trust context".to_owned(),
+        );
+    }
+    if !legacy.collection_complete {
+        return Err("legacy observation collection was incomplete".to_owned());
+    }
+    if input
+        .observations
+        .iter()
+        .any(|obs| obs.collection != CollectionState::Complete)
+    {
+        return Err("shared input bundle contains incomplete observation collection".to_owned());
+    }
+    Ok(())
+}
 
 fn decode_normative_receipt(bytes: &[u8]) -> Result<MergeReceipt, String> {
     if bytes.is_empty() {
@@ -374,8 +586,108 @@ fn decode_normative_receipt(bytes: &[u8]) -> Result<MergeReceipt, String> {
     Ok(receipt)
 }
 
+fn classify_verified_receipt(
+    legacy: &LegacyAdmissionOutcome,
+    expectations: &ShadowComparisonExpectations,
+    raw_input_bytes: &[u8],
+    raw_receipt_bytes: &[u8],
+    receipt: &MergeReceipt,
+) -> (ShadowComparisonClass, Option<String>) {
+    let input = match parse_and_validate_input(raw_input_bytes) {
+        Ok(input) => input,
+        Err(err) => {
+            return (
+                ShadowComparisonClass::IncompleteOrIncomparable,
+                Some(format!("shared input bundle failed validation: {err}")),
+            );
+        }
+    };
+
+    let replay_result = verify_receipt(raw_input_bytes, raw_receipt_bytes);
+    if let Err(VerificationError::InvalidReceipt { message }) = &replay_result {
+        return (
+            ShadowComparisonClass::MalformedReceipt,
+            Some(message.clone()),
+        );
+    }
+
+    let coords = match extract_complete_legacy_subject(legacy) {
+        Ok(coords) => coords,
+        Err(detail) => {
+            return (
+                ShadowComparisonClass::IncompleteOrIncomparable,
+                Some(detail),
+            );
+        }
+    };
+
+    if let Err(detail) = check_exact_subject_binding(legacy, &coords, &input, receipt) {
+        return (ShadowComparisonClass::SubjectMismatch, Some(detail));
+    }
+
+    if let Err(detail) = check_policy_binding(expectations, &input, receipt) {
+        return (ShadowComparisonClass::PolicyDifference, Some(detail));
+    }
+
+    if let Err(detail) = check_trust_and_completeness(legacy, expectations, &input) {
+        return (
+            ShadowComparisonClass::IncompleteOrIncomparable,
+            Some(detail),
+        );
+    }
+
+    match replay_result {
+        Ok(report) if report.verified => {
+            let class = if receipt.effective_eligibility == legacy.eligible {
+                ShadowComparisonClass::ComparableAgreement
+            } else {
+                ShadowComparisonClass::ComparableDisagreement {
+                    legacy_eligible: legacy.eligible,
+                    axio_eligible: receipt.effective_eligibility,
+                }
+            };
+            (class, None)
+        }
+        Ok(report) => {
+            let evidence_manifest_differs = match evaluate(&input) {
+                EvaluationOutcome::Receipt(replayed) => {
+                    replayed.evidence_manifest_digest != receipt.evidence_manifest_digest
+                }
+                EvaluationOutcome::Error(_) => false,
+            };
+            if evidence_manifest_differs {
+                (
+                    ShadowComparisonClass::IncompleteOrIncomparable,
+                    Some(
+                        "receipt evidence_manifest_digest does not match shared captured input bundle"
+                            .to_owned(),
+                    ),
+                )
+            } else {
+                (
+                    ShadowComparisonClass::MalformedReceipt,
+                    Some(report.mismatch_reason.unwrap_or_else(|| {
+                        "offline receipt replay verification failed".to_owned()
+                    })),
+                )
+            }
+        }
+        Err(err) => (
+            ShadowComparisonClass::IncompleteOrIncomparable,
+            Some(format!("offline receipt replay failed: {err}")),
+        ),
+    }
+}
+
 impl ShadowConsumer {
     /// Compare a legacy Taskalisk admission outcome against a shadow Axio result.
+    ///
+    /// Never counts a comparison toward [`ShadowComparisonClass::ComparableAgreement`]
+    /// unless exact subject binding (`repository`, `pull_request`, `target`, `base`,
+    /// `head`, `integration`), shared captured evidence (`evidence_manifest_digest`),
+    /// authoritative policy ID and canonical `policy_digest`, authoritative trust
+    /// context (`trusted_producers`), complete collection, and byte-for-byte offline
+    /// replay (`axio_core::verify_receipt`) all succeed.
     ///
     /// Invariant: the returned [`ShadowComparisonRecord`] ALWAYS satisfies
     /// `record.authoritative_eligible == legacy.eligible` and
@@ -383,8 +695,8 @@ impl ShadowConsumer {
     /// disagrees, errors, returns malformed bytes, or is unavailable.
     pub fn compare(
         legacy: &LegacyAdmissionOutcome,
-        _expectations: &ShadowComparisonExpectations,
-        _raw_input_bytes: &[u8],
+        expectations: &ShadowComparisonExpectations,
+        raw_input_bytes: &[u8],
         axio_result: ShadowAxioResult,
     ) -> ShadowComparisonRecord {
         let (
@@ -419,46 +731,23 @@ impl ShadowConsumer {
             ),
             ShadowAxioResult::ReceiptBytes(bytes) => match decode_normative_receipt(&bytes) {
                 Ok(receipt) => {
-                    let expected_prefix = format!(
-                        "taskalisk:{}@{}:",
-                        legacy.pull_request, legacy.expected_head
+                    let (classification, detail) = classify_verified_receipt(
+                        legacy,
+                        expectations,
+                        raw_input_bytes,
+                        &bytes,
+                        &receipt,
                     );
-                    let is_incomparable = receipt.subject_id.starts_with("taskalisk:")
-                        && !receipt.subject_id.starts_with(&expected_prefix);
-                    if is_incomparable {
-                        (
-                            ShadowComparisonClass::SubjectMismatch,
-                            Some(receipt.effective_eligibility),
-                            Some(receipt.ordinary_eligibility),
-                            Some(receipt.subject_id.clone()),
-                            Some(receipt.policy_id),
-                            Some(receipt.policy_digest),
-                            Some(receipt.evidence_manifest_digest),
-                            Some(format!(
-                                "receipt subject '{}' does not match legacy subject '{}@{}'",
-                                receipt.subject_id, legacy.pull_request, legacy.expected_head
-                            )),
-                        )
-                    } else {
-                        let class = if receipt.effective_eligibility == legacy.eligible {
-                            ShadowComparisonClass::ComparableAgreement
-                        } else {
-                            ShadowComparisonClass::ComparableDisagreement {
-                                legacy_eligible: legacy.eligible,
-                                axio_eligible: receipt.effective_eligibility,
-                            }
-                        };
-                        (
-                            class,
-                            Some(receipt.effective_eligibility),
-                            Some(receipt.ordinary_eligibility),
-                            Some(receipt.subject_id),
-                            Some(receipt.policy_id),
-                            Some(receipt.policy_digest),
-                            Some(receipt.evidence_manifest_digest),
-                            None,
-                        )
-                    }
+                    (
+                        classification,
+                        Some(receipt.effective_eligibility),
+                        Some(receipt.ordinary_eligibility),
+                        Some(receipt.subject_id),
+                        Some(receipt.policy_id),
+                        Some(receipt.policy_digest),
+                        Some(receipt.evidence_manifest_digest),
+                        detail,
+                    )
                 }
                 Err(err_msg) => (
                     ShadowComparisonClass::MalformedReceipt,

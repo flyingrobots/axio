@@ -99,8 +99,38 @@ The Axio adapter (`crates/axio-adapters/src/taskalisk.rs`) translates `Taskalisk
 | `checks` (`TaskaliskHeadCheck`) | `obligation: "ci"`, `outcome`: `Passed -> "success"`, `Failed -> "failure"`, `Pending -> "pending"` | `cross_repository: true` namespaces producer as `untrusted-cross-repo:<producer>` so fork CI never matches trusted producers |
 | `review_receipts` (`TaskaliskReviewReceipt`) | `obligation: "review"`, bound to exact `receipt.head_sha` | Only `READY` + `Full` + `open_findings == Some(0)` maps to `"approved"`; `Delta`, `Undeclared`, or open findings emit non-positive outcomes |
 | `threads` (`TaskaliskThreadSummary`) | `obligation: "conversations_resolved"` | `unresolved_count > 0` maps to `"unresolved"`; `open_review_requests > 0` maps to `"open_review_requests"`; incomplete maps to `"incomplete"` |
-| `ShadowConsumer::compare` | `Agreement`, `Disagreement`, `AxioUnavailable`, `AxioEvaluationError`, `AxioMalformedReceipt` | `authoritative_eligible == legacy.eligible` and `authorizes_merge == false` in every branch |
+| `ShadowConsumer::compare` | 8-category `ShadowComparisonClass` + `ShadowAuditSummary` with separate denominators | `authoritative_eligible == legacy.eligible` and `authorizes_merge == false` in every branch; no agreement without exact subject, digest, trust, completeness, and replay binding |
 
 _Table 5. Normative mapping from Taskalisk observations to Axio v1 bundles and shadow comparison classifications. No shadow failure, refusal, malformed receipt, or disagreement can alter legacy authority._
+
+## Exact-Subject Comparison Contract and 8-Category Audit Reporting
+
+`ShadowConsumer::compare` never counts a comparison toward `ComparableAgreement` unless every comparability invariant holds simultaneously:
+
+1. **Exact subject binding:** all six subject coordinates (`repository`, `pull_request`, `target`, `base` commit SHA, `head` commit SHA, and `integration` commit SHA) are present and match identically between `LegacyAdmissionOutcome.subject`, the shared `MergeInput.subject`, and `MergeReceipt.subject_id`. A changed integration candidate or changed base commit on the same head commit is classified as `SubjectMismatch`, never `ComparableAgreement`.
+2. **Shared captured evidence:** the receipt's `evidence_manifest_digest` matches the canonical evidence manifest of the shared captured `MergeInput` bundle.
+3. **Authoritative policy identity and digest:** both `receipt.policy_id` and `receipt.policy_digest` match `ShadowComparisonExpectations`. An identical policy name carrying a different canonical `policy_digest` is classified as `PolicyDifference`, never `ComparableAgreement`.
+4. **Authoritative trust context:** `input.context.trusted_producers` matches `ShadowComparisonExpectations.expected_trusted_producers`.
+5. **Complete collection:** `legacy.collection_complete` is `true` and every observation in the shared input bundle has `CollectionState::Complete`. Incomplete collection is classified as `IncompleteOrIncomparable`, even when both legacy and Axio report ineligible (`false`).
+6. **Offline byte-for-byte replay:** `axio_core::verify_receipt(raw_input_bytes, raw_receipt_bytes)` succeeds and reproduces the canonical receipt bytes exactly.
+
+| `ShadowComparisonClass` variant | Denominator bucket | Meaning |
+| --- | --- | --- |
+| `ComparableAgreement` | `comparable_denominator` | All comparability invariants hold and `legacy.eligible == receipt.effective_eligibility` |
+| `ComparableDisagreement` | `comparable_denominator` | All comparability invariants hold and `legacy.eligible != receipt.effective_eligibility` (tracks both directions) |
+| `PolicyDifference` | `non_comparable_count` | Policy ID or canonical `policy_digest` differs from expected authoritative policy |
+| `SubjectMismatch` | `non_comparable_count` | Any of the six exact subject coordinates (including `base` or `integration` SHA) or `subject_id` differs |
+| `IncompleteOrIncomparable` | `non_comparable_count` | Missing subject coordinates, incomplete collection, trust-context mismatch, or unshared `evidence_manifest_digest` |
+| `EvaluationError` | `operational_failure_count` | Axio emitted a structured `EvaluationError` |
+| `MalformedReceipt` | `operational_failure_count` | Receipt bytes failed strict v1 decode or byte-for-byte replay without evidence-manifest divergence |
+| `Unavailable` | `operational_failure_count` | Axio was unavailable, timed out, or could not be invoked |
+
+_Table 6. All eight shadow comparison classifications and their separate denominator buckets in `ShadowAuditSummary::from_records`._
+
+`ShadowAuditSummary::from_records(&[ShadowComparisonRecord])` preserves all eight category counts, disagreement direction counts (`legacy_eligible_axio_ineligible` and `legacy_ineligible_axio_eligible`), and separate denominators (`total_records == comparable_denominator + non_comparable_count + operational_failure_count`) so non-comparable exclusions and operational failures never dilute or inflate comparable agreement rates.
+
+### Current Taskalisk Base and Integration SHA Gap (Stage C)
+
+As verified in Table 2, Taskalisk's `PullRequestGate` currently records `head` (`headRefOid`) and `base` (`baseRefName`), but does not yet capture the base commit SHA (`baseRefOid`) or integration candidate commit SHA (`mergeCommit` / merge-group SHA) on `taskalisk.merge_admission` outputs. Until Taskalisk emits those coordinates in Stage C, `LegacySubjectCoordinates` represents each coordinate explicitly as `Option<_>`, and any legacy outcome missing `base_sha` or `integration_sha` is classified fail-closed as `IncompleteOrIncomparable` rather than counted toward `ComparableAgreement`.
 
 Because `normalize_taskalisk_snapshot` emits standard `axio_core::MergeInput` bundles with no Taskalisk-only extensions in `axio-core`, any independently constructed non-Taskalisk `MergeInput` carrying equivalent subject, policy, context, and observations produces byte-identical canonical receipt bytes (HEXAGON Laws III and VI).
