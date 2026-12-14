@@ -7,9 +7,15 @@
 
 #![deny(clippy::arithmetic_side_effects)]
 
-use axio_core::Subject;
+use axio_core::{
+    EVALUATOR_SEMANTICS, InputError, MAX_INPUT_BYTES, MERGE_PROFILE, MergeReceipt, RECEIPT_SCHEMA,
+    RESULT_KIND_RECEIPT, Subject, parse_and_validate_input, verify_receipt,
+};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use thiserror::Error;
+
+const MAX_RECORDED_MISSED_SEQUENCES: usize = 1024;
 
 /// Source of the authoritative policy used by an enforcement profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -113,6 +119,116 @@ pub struct EnforcedDecision {
     pub reason: String,
 }
 
+fn refused(code: RefusalCode, receipt_digest: Option<String>, reason: &str) -> EnforcedDecision {
+    EnforcedDecision {
+        verdict: EnforcedVerdict::Refused(code),
+        authorizes_merge: false,
+        fallback_to_legacy: false,
+        check_status: ProviderCheckStatus::Failure,
+        receipt_digest,
+        reason: reason.to_owned(),
+    }
+}
+
+fn validate_profile_config(config: &EnforcementProfileConfig) -> Result<(), EnforcedDecision> {
+    if config.policy_authority_source == PolicyAuthoritySource::CandidateBranch {
+        return Err(refused(
+            RefusalCode::CandidateControlledPolicy,
+            None,
+            "policy authority cannot originate from the untrusted candidate branch",
+        ));
+    }
+    if config.status_publisher == StatusPublisher::CandidateToken {
+        return Err(refused(
+            RefusalCode::CandidateControlledPublisher,
+            None,
+            "acceptance status publisher cannot use a candidate-controlled token",
+        ));
+    }
+    if config.self_check_name.trim().is_empty()
+        || config
+            .required_checks
+            .iter()
+            .any(|check| check == &config.self_check_name)
+    {
+        return Err(refused(
+            RefusalCode::RecursiveRequiredCheck,
+            None,
+            "acceptance check cannot recursively require its own status check",
+        ));
+    }
+    if config.requires_provider_atomicity && !config.provider_supports_atomicity {
+        return Err(refused(
+            RefusalCode::UnsupportedAtomicityProfile,
+            None,
+            "profile requires atomic provider guarantees not supported by this provider",
+        ));
+    }
+    Ok(())
+}
+
+fn parse_and_check_receipt_version(
+    raw_receipt_bytes: &[u8],
+) -> Result<MergeReceipt, EnforcedDecision> {
+    if raw_receipt_bytes.len() > MAX_INPUT_BYTES {
+        return Err(refused(
+            RefusalCode::InvalidOrMalformedReceipt,
+            None,
+            "receipt payload exceeds maximum permitted byte length",
+        ));
+    }
+    let value: serde_json::Value = serde_json::from_slice(raw_receipt_bytes).map_err(|_| {
+        refused(
+            RefusalCode::InvalidOrMalformedReceipt,
+            None,
+            "receipt payload is not valid UTF-8 JSON",
+        )
+    })?;
+    let Some(obj) = value.as_object() else {
+        return Err(refused(
+            RefusalCode::InvalidOrMalformedReceipt,
+            None,
+            "receipt payload must be a JSON object",
+        ));
+    };
+
+    let version_mismatch = obj
+        .get("schema")
+        .and_then(serde_json::Value::as_str)
+        .is_some_and(|schema| schema != RECEIPT_SCHEMA)
+        || obj
+            .get("profile")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|profile| profile != MERGE_PROFILE)
+        || obj
+            .get("evaluator_semantics")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|semantics| semantics != EVALUATOR_SEMANTICS);
+    if version_mismatch {
+        return Err(refused(
+            RefusalCode::UnsupportedVersion,
+            None,
+            "receipt schema, profile, or evaluator semantics version is unsupported",
+        ));
+    }
+
+    let receipt: MergeReceipt = serde_json::from_value(value).map_err(|_| {
+        refused(
+            RefusalCode::InvalidOrMalformedReceipt,
+            None,
+            "receipt payload does not match normative MergeReceipt schema",
+        )
+    })?;
+    if receipt.result_kind != RESULT_KIND_RECEIPT {
+        return Err(refused(
+            RefusalCode::InvalidOrMalformedReceipt,
+            None,
+            "receipt result_kind must be 'receipt'",
+        ));
+    }
+    Ok(receipt)
+}
+
 /// Fail-closed enforced-mode gate guard.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EnforcedGateGuard;
@@ -122,18 +238,91 @@ impl EnforcedGateGuard {
     /// configuration, outage, version mismatch, malformed receipt, subject drift,
     /// replay mismatch, or negative eligibility.
     pub fn evaluate_enforced(
-        _config: &EnforcementProfileConfig,
-        _expected_subject: &Subject,
-        _raw_input_bytes: &[u8],
-        _raw_receipt_bytes_or_outage: Option<&[u8]>,
+        config: &EnforcementProfileConfig,
+        expected_subject: &Subject,
+        raw_input_bytes: &[u8],
+        raw_receipt_bytes_or_outage: Option<&[u8]>,
     ) -> EnforcedDecision {
+        if let Err(decision) = validate_profile_config(config) {
+            return decision;
+        }
+
+        let Some(raw_receipt_bytes) = raw_receipt_bytes_or_outage else {
+            return refused(
+                RefusalCode::AxioUnavailable,
+                None,
+                "Axio evaluator or receipt artifact is unavailable; failing closed",
+            );
+        };
+
+        let receipt = match parse_and_check_receipt_version(raw_receipt_bytes) {
+            Ok(receipt) => receipt,
+            Err(decision) => return decision,
+        };
+
+        let input = match parse_and_validate_input(raw_input_bytes) {
+            Ok(input) => input,
+            Err(InputError::UnsupportedSchema { .. }) => {
+                return refused(
+                    RefusalCode::UnsupportedVersion,
+                    None,
+                    "input bundle schema version is unsupported",
+                );
+            }
+            Err(_) => {
+                return refused(
+                    RefusalCode::ReplayVerificationFailed,
+                    None,
+                    "input bundle failed strict validation during replay",
+                );
+            }
+        };
+
+        if input.policy.semantics != EVALUATOR_SEMANTICS && input.policy.semantics != "baseline" {
+            return refused(
+                RefusalCode::UnsupportedVersion,
+                None,
+                "policy evaluator semantics version is unsupported",
+            );
+        }
+
+        if input.subject != *expected_subject || receipt.subject_id != expected_subject.id {
+            return refused(
+                RefusalCode::SubjectMismatch,
+                None,
+                "receipt or input subject does not match expected execution subject",
+            );
+        }
+
+        let report = match verify_receipt(raw_input_bytes, raw_receipt_bytes) {
+            Ok(report) if report.verified => report,
+            Ok(_) | Err(_) => {
+                return refused(
+                    RefusalCode::ReplayVerificationFailed,
+                    None,
+                    "deterministic replay failed to reproduce canonical receipt bytes",
+                );
+            }
+        };
+
+        if !receipt.effective_eligibility {
+            return refused(
+                RefusalCode::Ineligible,
+                Some(report.actual_digest),
+                "verified receipt establishes negative effective eligibility",
+            );
+        }
+
         EnforcedDecision {
-            verdict: EnforcedVerdict::Refused(RefusalCode::AxioUnavailable),
-            authorizes_merge: true,
-            fallback_to_legacy: true,
+            verdict: EnforcedVerdict::Eligible,
+            authorizes_merge: false,
+            fallback_to_legacy: false,
             check_status: ProviderCheckStatus::Success,
-            receipt_digest: None,
-            reason: "unimplemented stub".to_owned(),
+            receipt_digest: Some(report.actual_digest),
+            reason: format!(
+                "verified fresh eligibility under profile {}",
+                config.profile_id
+            ),
         }
     }
 }
@@ -191,19 +380,85 @@ pub struct ReconciledState {
     pub applied_event_count: usize,
 }
 
+fn event_precedence_key(event: &ProviderEvent) -> (i64, i64, bool) {
+    let is_invalidation = matches!(event.kind, ProviderEventKind::Invalidated { .. });
+    (event.attempt, event.logical_tick, is_invalidation)
+}
+
+fn collect_missed_sequences(sequences: &BTreeSet<u64>) -> (Vec<u64>, bool) {
+    let mut missed = Vec::new();
+    let mut has_gap = false;
+    let mut previous: Option<u64> = None;
+
+    for &seq in sequences {
+        if let Some(prev) = previous {
+            let mut cursor = prev.checked_add(1);
+            while let Some(expected) = cursor {
+                if expected >= seq {
+                    break;
+                }
+                has_gap = true;
+                if missed.len() < MAX_RECORDED_MISSED_SEQUENCES {
+                    missed.push(expected);
+                } else {
+                    break;
+                }
+                cursor = expected.checked_add(1);
+            }
+        }
+        previous = Some(seq);
+    }
+
+    (missed, has_gap)
+}
+
 /// Reconcile provider events with deduplication, attempt/tick supersession,
 /// and missed-event gap detection.
-pub fn reconcile_events(_events: &[ProviderEvent]) -> ReconciledState {
+///
+/// Precedence is strictly permutation-invariant: higher `attempt` supersedes lower
+/// `attempt`, higher `logical_tick` supersedes lower `logical_tick`, and on equal
+/// `(attempt, logical_tick)` an [`ProviderEventKind::Invalidated`] event always
+/// supersedes [`ProviderEventKind::EligibilityEstablished`]. Any missed sequence
+/// gap or empty event stream fails closed with `eligibility_valid = false` and
+/// `requires_full_reconciliation = true`.
+pub fn reconcile_events(events: &[ProviderEvent]) -> ReconciledState {
+    let mut seen_ids: BTreeSet<&str> = BTreeSet::new();
+    let mut duplicate_event_ids = Vec::new();
+    let mut sequences: BTreeSet<u64> = BTreeSet::new();
+    let mut unique_count = 0usize;
+    let mut winning: Option<&ProviderEvent> = None;
+
+    for event in events {
+        if !seen_ids.insert(event.event_id.as_str()) {
+            duplicate_event_ids.push(event.event_id.clone());
+            continue;
+        }
+        unique_count = unique_count.saturating_add(1);
+        sequences.insert(event.sequence);
+
+        let should_replace = winning
+            .is_none_or(|current| event_precedence_key(event) > event_precedence_key(current));
+        if should_replace {
+            winning = Some(event);
+        }
+    }
+
+    let (missed_sequences, has_gap) = collect_missed_sequences(&sequences);
+    let requires_full_reconciliation = unique_count == 0 || has_gap;
+    let invalidated =
+        winning.is_some_and(|ev| matches!(ev.kind, ProviderEventKind::Invalidated { .. }));
+    let eligibility_valid = !requires_full_reconciliation && !invalidated && winning.is_some();
+
     ReconciledState {
-        subject_id: None,
-        current_attempt: None,
-        latest_tick: None,
-        eligibility_valid: true,
-        invalidated: false,
-        duplicate_event_ids: Vec::new(),
-        missed_sequences: Vec::new(),
-        requires_full_reconciliation: false,
-        applied_event_count: 0,
+        subject_id: winning.map(|ev| ev.subject_id.clone()),
+        current_attempt: winning.map(|ev| ev.attempt),
+        latest_tick: winning.map(|ev| ev.logical_tick),
+        eligibility_valid,
+        invalidated,
+        duplicate_event_ids,
+        missed_sequences,
+        requires_full_reconciliation,
+        applied_event_count: unique_count,
     }
 }
 
@@ -284,8 +539,40 @@ pub enum RollbackError {
 /// Returns [`RollbackError`] if authorization is missing, malformed, does not preserve
 /// native repository protections, or the gate is not currently in [`GateMode::Enforced`].
 pub fn execute_authorized_rollback(
-    _current_mode: GateMode,
-    _authorization: Option<&RollbackAuthorization>,
+    current_mode: GateMode,
+    authorization: Option<&RollbackAuthorization>,
 ) -> Result<RollbackAuditRecord, RollbackError> {
-    Err(RollbackError::NativeProtectionsMustBePreserved)
+    let Some(auth) = authorization else {
+        return Err(RollbackError::MissingAuthorization);
+    };
+    if current_mode != GateMode::Enforced {
+        return Err(RollbackError::NotInEnforcedMode { current_mode });
+    }
+    if auth.authorizer.trim().is_empty() {
+        return Err(RollbackError::EmptyField {
+            field: "authorizer",
+        });
+    }
+    if auth.authorization_ref.trim().is_empty() {
+        return Err(RollbackError::EmptyField {
+            field: "authorization_ref",
+        });
+    }
+    if auth.reason.trim().is_empty() {
+        return Err(RollbackError::EmptyField { field: "reason" });
+    }
+    if !auth.preserve_native_protections {
+        return Err(RollbackError::NativeProtectionsMustBePreserved);
+    }
+
+    Ok(RollbackAuditRecord {
+        previous_mode: GateMode::Enforced,
+        new_mode: GateMode::Shadow,
+        authorizer: auth.authorizer.clone(),
+        authorization_ref: auth.authorization_ref.clone(),
+        reason: auth.reason.clone(),
+        authorized_tick: auth.authorized_tick,
+        native_protections_preserved: true,
+        silent_fallback: false,
+    })
 }

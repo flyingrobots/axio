@@ -280,7 +280,7 @@ fn provider_fixture_04_delayed_older_event_cannot_supersede_newer_invalidation()
     assert_eq!(state.current_attempt, Some(2));
     assert_eq!(state.latest_tick, Some(120));
     assert_eq!(state.duplicate_event_ids, vec!["evt-1".to_owned()]);
-    assert!(state.missed_sequences.is_empty());
+    assert_eq!(state.missed_sequences, Vec::<u64>::new());
     assert!(!state.requires_full_reconciliation);
 
     // Missed-event gap forces fail-closed reconciliation requirement.
@@ -301,7 +301,7 @@ fn provider_fixture_04_delayed_older_event_cannot_supersede_newer_invalidation()
 #[test]
 fn provider_fixture_04_stress_all_permutations_never_grant_false_positive_eligibility() {
     let subject = "github:flyingrobots/axio#42@head-sha-001:merge-sha-001".to_owned();
-    let base_events = vec![
+    let base_events = [
         ProviderEvent {
             event_id: "e1".to_owned(),
             sequence: 1,
