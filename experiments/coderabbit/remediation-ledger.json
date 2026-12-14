@@ -1,0 +1,392 @@
+{
+  "schema": "axio.workflow.post_merge_remediation_ledger/1",
+  "source_adjudication": "experiments/coderabbit/adjudication.json",
+  "entries": [
+    {
+      "original_pr": {
+        "repository": "flyingrobots/axio",
+        "number": 34
+      },
+      "reviewed_head": "84d81adeca5ab2e7e982735101a046117b80d3e6",
+      "finding_id": "cr-axio-34-4918439202",
+      "underlying_defect_id": "defect-axio-34-exception-manifest-digest",
+      "defect_description": "contracts/v1/golden-vectors.json:214 exception receipt reuses c2-only evidence_manifest_digest while citing observation r3 at line 231, violating contracts/v1/README.md:46.",
+      "category": "genuine_defect",
+      "severity": "medium",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-14T18:52:20Z",
+          "reference": "github:flyingrobots/axio#34#discussion_r4918439202",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 8m30s after PR #34 merged; exclusive to CodeRabbit."
+        }
+      ],
+      "disposition": "tracked_in_repo",
+      "corrective_task_or_pr": "flyingrobots/axio#57",
+      "verification_evidence": {
+        "status": "pending",
+        "references": [
+          "issue:flyingrobots/axio#57"
+        ],
+        "summary": "Tracked in flyingrobots/axio#57 (Scope 1.1: reconstruct exception-adjusted-receipt golden vector with complete c2+r3 input and evidence manifest, verified end-to-end across Rust and Python)."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/axio",
+        "number": 34
+      },
+      "reviewed_head": "84d81adeca5ab2e7e982735101a046117b80d3e6",
+      "finding_id": "cr-axio-34-4918439235",
+      "underlying_defect_id": "defect-axio-34-original-state-enum",
+      "defect_description": "contracts/v1/receipt.schema.json:160 accepts met and na for exception.original_state, contradicting docs/adr/0001-m0-3-minimum-contract.md:115 which permits only failed or unknown.",
+      "category": "genuine_defect",
+      "severity": "medium",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-14T18:52:20Z",
+          "reference": "github:flyingrobots/axio#34#discussion_r4918439235",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 8m30s after PR #34 merged; exclusive to CodeRabbit."
+        }
+      ],
+      "disposition": "tracked_in_repo",
+      "corrective_task_or_pr": "flyingrobots/axio#57",
+      "verification_evidence": {
+        "status": "pending",
+        "references": [
+          "issue:flyingrobots/axio#57"
+        ],
+        "summary": "Tracked in flyingrobots/axio#57 (Scope 1.2: restrict AppliedException.original_state to failed or unknown across normative schemas, axio-core, and Python validators with negative vectors rejecting met/na)."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/axio",
+        "number": 34
+      },
+      "reviewed_head": "84d81adeca5ab2e7e982735101a046117b80d3e6",
+      "finding_id": "cr-axio-34-4918439247",
+      "underlying_defect_id": "defect-axio-34-digest-trailing-lf",
+      "defect_description": "contracts/v1/validate_independent.py:259 uses regex ^[0-9a-f]{64}$ with re.search, which accepts a 64-hex string followed by a trailing newline.",
+      "category": "genuine_defect",
+      "severity": "medium",
+      "independent_detection_history": [
+        {
+          "detector": "codex",
+          "observed_at": "2026-12-14T18:46:14Z",
+          "reference": "github:flyingrobots/axio#34#discussion_r4918357816",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Independently caught 6m06s before CodeRabbit."
+        },
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-14T18:52:20Z",
+          "reference": "github:flyingrobots/axio#34#discussion_r4918439247",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 8m30s after PR #34 merged."
+        }
+      ],
+      "disposition": "tracked_in_repo",
+      "corrective_task_or_pr": "flyingrobots/axio#57",
+      "verification_evidence": {
+        "status": "pending",
+        "references": [
+          "issue:flyingrobots/axio#57"
+        ],
+        "summary": "Tracked in flyingrobots/axio#57 (Scope 1.3: reject SHA-256 digests with trailing newlines or extra characters across all schemas, Rust, and Python validators using \\Z/fullmatch with negative conformance vectors)."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/axio",
+        "number": 34
+      },
+      "reviewed_head": "84d81adeca5ab2e7e982735101a046117b80d3e6",
+      "finding_id": "cr-axio-34-4918439257",
+      "underlying_defect_id": "defect-axio-34-default-obligation-specs",
+      "defect_description": "docs/adr/0001-m0-3-minimum-contract.md:72 permits omitting policy.obligation_specs without defining the normative default outcome registry.",
+      "category": "correctness_or_reliability_risk",
+      "severity": "high",
+      "independent_detection_history": [
+        {
+          "detector": "codex",
+          "observed_at": "2026-12-14T18:46:14Z",
+          "reference": "github:flyingrobots/axio#34#discussion_r4918357798",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Independently caught 6m06s before CodeRabbit."
+        },
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-14T18:52:20Z",
+          "reference": "github:flyingrobots/axio#34#discussion_r4918439257",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 8m30s after PR #34 merged."
+        }
+      ],
+      "disposition": "tracked_in_repo",
+      "corrective_task_or_pr": "flyingrobots/axio#57",
+      "verification_evidence": {
+        "status": "pending",
+        "references": [
+          "issue:flyingrobots/axio#57"
+        ],
+        "summary": "Tracked in flyingrobots/axio#57 (Scope 1.4: publish normative language-independent contracts/v1/obligation-registry.json bound to evaluator_semantics and verified against axio-core)."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/taskalisk",
+        "number": 431
+      },
+      "reviewed_head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+      "finding_id": "cr-taskalisk-431-4896752393",
+      "underlying_defect_id": "defect-taskalisk-431-home-path-leak",
+      "defect_description": "crates/taskalisk/src/mission.rs:319 forwards Git stderr containing absolute home paths into machine output and receipts without cli::home_as_tilde sanitization.",
+      "category": "genuine_defect",
+      "severity": "medium",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-12T04:04:54Z",
+          "reference": "github:flyingrobots/taskalisk#431#discussion_r4896752393",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 19s after PR #431 merged at the 10-minute bounded wait expiry; exclusive to CodeRabbit."
+        }
+      ],
+      "disposition": "awaiting_cross_repo_authorization",
+      "corrective_task_or_pr": null,
+      "verification_evidence": {
+        "status": "pending",
+        "references": [],
+        "summary": "Awaiting separate owner authorization to open a corrective issue or PR in flyingrobots/taskalisk; no cross-repo writes performed."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/taskalisk",
+        "number": 431
+      },
+      "reviewed_head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+      "finding_id": "cr-taskalisk-431-4896752398",
+      "underlying_defect_id": "defect-taskalisk-431-truncated-prefix-digest",
+      "defect_description": "crates/taskalisk/src/mission.rs:469 hashes the 65,537-byte truncated prefix from read_capped and reports that prefix digest on refusal of oversized manifests.",
+      "category": "genuine_defect",
+      "severity": "medium",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-12T04:04:55Z",
+          "reference": "github:flyingrobots/taskalisk#431#discussion_r4896752398",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 20s after PR #431 merged; exclusive to CodeRabbit."
+        }
+      ],
+      "disposition": "awaiting_cross_repo_authorization",
+      "corrective_task_or_pr": null,
+      "verification_evidence": {
+        "status": "pending",
+        "references": [],
+        "summary": "Awaiting separate owner authorization to open a corrective issue or PR in flyingrobots/taskalisk; no cross-repo writes performed."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/taskalisk",
+        "number": 431
+      },
+      "reviewed_head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+      "finding_id": "cr-taskalisk-431-4896752402",
+      "underlying_defect_id": "defect-taskalisk-431-corrupt-ref-masking",
+      "defect_description": "crates/taskalisk/src/mission/store.rs:149 treats commit-peeling failure identically for absent refs and corrupt non-commit refs, reporting mission.not_found instead of mission.store_corrupt.",
+      "category": "correctness_or_reliability_risk",
+      "severity": "medium",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-12T04:04:55Z",
+          "reference": "github:flyingrobots/taskalisk#431#discussion_r4896752402",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 20s after PR #431 merged; exclusive to CodeRabbit."
+        }
+      ],
+      "disposition": "awaiting_cross_repo_authorization",
+      "corrective_task_or_pr": null,
+      "verification_evidence": {
+        "status": "pending",
+        "references": [],
+        "summary": "Awaiting separate owner authorization to open a corrective issue or PR in flyingrobots/taskalisk; no cross-repo writes performed."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/taskalisk",
+        "number": 431
+      },
+      "reviewed_head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+      "finding_id": "cr-taskalisk-431-4896752405",
+      "underlying_defect_id": "defect-taskalisk-431-max-pins-off-by-one",
+      "defect_description": "crates/taskalisk/src/mission/store.rs:266 appends pin 10,001 after history succeeds at 10,000, causing all subsequent pin and show calls to fail MAX_PINS at line 156.",
+      "category": "genuine_defect",
+      "severity": "high",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-12T04:04:55Z",
+          "reference": "github:flyingrobots/taskalisk#431#discussion_r4896752405",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 20s after PR #431 merged; exclusive to CodeRabbit."
+        }
+      ],
+      "disposition": "awaiting_cross_repo_authorization",
+      "corrective_task_or_pr": null,
+      "verification_evidence": {
+        "status": "pending",
+        "references": [],
+        "summary": "Awaiting separate owner authorization to open a corrective issue or PR in flyingrobots/taskalisk; no cross-repo writes performed."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/taskalisk",
+        "number": 431
+      },
+      "reviewed_head": "e232e2f0b0747a2f9e1390ff455240a8b44b1e5f",
+      "finding_id": "cr-taskalisk-431-4896752413",
+      "underlying_defect_id": "defect-taskalisk-431-owned-temp-store-boundary",
+      "defect_description": "docs/topics/missions.md:83 recommends any path outside the worktree as safe, but crates/taskalisk/src/runner/seatbelt.rs:232-234 grants executor write access to OWNED_TEMP (HOME/TMPDIR).",
+      "category": "correctness_or_reliability_risk",
+      "severity": "high",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-12T04:04:55Z",
+          "reference": "github:flyingrobots/taskalisk#431#discussion_r4896752413",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Security-boundary guidance risk arrived 20s after PR #431 merged; exclusive to CodeRabbit."
+        }
+      ],
+      "disposition": "awaiting_cross_repo_authorization",
+      "corrective_task_or_pr": null,
+      "verification_evidence": {
+        "status": "pending",
+        "references": [],
+        "summary": "Awaiting separate owner authorization to open a corrective issue or PR in flyingrobots/taskalisk; no cross-repo writes performed."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/taskalisk",
+        "number": 525
+      },
+      "reviewed_head": "58a8a82168a5169e820d2f00bc346f2bbd7b5809",
+      "finding_id": "cr-taskalisk-525-4874467068",
+      "underlying_defect_id": "defect-taskalisk-525-unvalidated-trust-policy",
+      "defect_description": "crates/taskalisk/src/repository_moves/rewrite_preflight.rs:108 never validates parameters.trust.policy, reporting ready for policies rejected with UnknownPolicy by plan.rs:437-441.",
+      "category": "genuine_defect",
+      "severity": "medium",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-10T15:07:53Z",
+          "reference": "github:flyingrobots/taskalisk#525#discussion_r4874467068",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 7m42s after PR #525 merged early at owner request; exclusive to CodeRabbit."
+        }
+      ],
+      "disposition": "awaiting_cross_repo_authorization",
+      "corrective_task_or_pr": null,
+      "verification_evidence": {
+        "status": "pending",
+        "references": [],
+        "summary": "Awaiting separate owner authorization to open a corrective issue or PR in flyingrobots/taskalisk; no cross-repo writes performed."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/taskalisk",
+        "number": 525
+      },
+      "reviewed_head": "58a8a82168a5169e820d2f00bc346f2bbd7b5809",
+      "finding_id": "cr-taskalisk-525-4874467088",
+      "underlying_defect_id": "defect-taskalisk-525-metadata-scope-gap",
+      "defect_description": "crates/taskalisk/src/repository_moves/rewrite_preflight.rs:472 omits planned metadata_scope checks, returning ready for settings rejected with MetadataOutsideScope by live planning.",
+      "category": "genuine_defect",
+      "severity": "medium",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-10T15:07:53Z",
+          "reference": "github:flyingrobots/taskalisk#525#discussion_r4874467088",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 7m42s after early merge; exclusive to CodeRabbit."
+        }
+      ],
+      "disposition": "awaiting_cross_repo_authorization",
+      "corrective_task_or_pr": null,
+      "verification_evidence": {
+        "status": "pending",
+        "references": [],
+        "summary": "Awaiting separate owner authorization to open a corrective issue or PR in flyingrobots/taskalisk; no cross-repo writes performed."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/taskalisk",
+        "number": 525
+      },
+      "reviewed_head": "58a8a82168a5169e820d2f00bc346f2bbd7b5809",
+      "finding_id": "cr-taskalisk-525-4874467104",
+      "underlying_defect_id": "defect-taskalisk-525-unenrolled-closure-expansion",
+      "defect_description": "crates/taskalisk/src/repository_moves/rewrite_preflight.rs:507 does not bound planned trust/read_scope/capacities against the baseline closure, allowing ready when later comparison refuses an unenrolled repository.",
+      "category": "correctness_or_reliability_risk",
+      "severity": "medium",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-10T15:07:53Z",
+          "reference": "github:flyingrobots/taskalisk#525#discussion_r4874467104",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 7m42s after early merge; exclusive to CodeRabbit."
+        }
+      ],
+      "disposition": "awaiting_cross_repo_authorization",
+      "corrective_task_or_pr": null,
+      "verification_evidence": {
+        "status": "pending",
+        "references": [],
+        "summary": "Awaiting separate owner authorization to open a corrective issue or PR in flyingrobots/taskalisk; no cross-repo writes performed."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/taskalisk",
+        "number": 525
+      },
+      "reviewed_head": "58a8a82168a5169e820d2f00bc346f2bbd7b5809",
+      "finding_id": "cr-taskalisk-525-4874467119",
+      "underlying_defect_id": "defect-taskalisk-525-test-stub-quoting",
+      "defect_description": "crates/taskalisk/tests/repository_rewrite_preflight.rs:56 interpolates TMPDIR into single-quoted shell source; an apostrophe breaks the fake gh stub and yields a false-positive empty log assertion.",
+      "category": "correctness_or_reliability_risk",
+      "severity": "low",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-10T15:07:53Z",
+          "reference": "github:flyingrobots/taskalisk#525#discussion_r4874467119",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Test reliability edge case; arrived 7m42s after early merge."
+        }
+      ],
+      "disposition": "awaiting_cross_repo_authorization",
+      "corrective_task_or_pr": null,
+      "verification_evidence": {
+        "status": "pending",
+        "references": [],
+        "summary": "Awaiting separate owner authorization to open a corrective issue or PR in flyingrobots/taskalisk; no cross-repo writes performed."
+      }
+    }
+  ]
+}

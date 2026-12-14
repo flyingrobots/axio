@@ -13,6 +13,7 @@ Table 1 routes to the living guides, profiles, integration handoffs, and decisio
 | [Taskalisk shadow integration](integration/taskalisk-shadow.md) | Read-only Taskalisk `gate`/`admit` inventory and M2a shadow adapter mapping |
 | [Wesley CLI upstream handoff](integration/wesley-cli-handoff.md) | Six upstream `wesley-cli-rust` parity requirements before retiring handwritten CLI dispatch |
 | [GitHub merge profile (`github-merge-v1`)](profiles/github-merge-v1.md) | M2b provider operations, non-atomic TOCTOU disclosures, fail-closed guard, and promotion gate |
+| [Post-merge finding feedback loop](workflow/post-merge-findings.md) | Outside-`axio-core` process and remediation ledger for material post-merge review findings |
 | [ADR 0001 — M0.3 minimum contract](adr/0001-m0-3-minimum-contract.md) | Proposed M0.3 contract decisions (awaiting owner sign-off) |
 | [RFC index](rfc/README.md) | Index of RFCs: founding design and integration proposals |
 | [ADR index](adr/README.md) | Index of architecture decision records |
