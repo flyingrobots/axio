@@ -1,0 +1,13 @@
+{
+  "id": "standard",
+  "semantics": "axio.merge.eval/1",
+  "required": [
+    "ci",
+    "review"
+  ],
+  "dependencies": {},
+  "exception_allowed": false,
+  "nonwaivable": [
+    "ci"
+  ]
+}

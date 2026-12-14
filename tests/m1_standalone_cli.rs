@@ -88,7 +88,7 @@ fn sample_eligible_bundle() -> Value {
                 "attempt": 1,
                 "tick": 95,
                 "collection": "complete",
-                "outcome": "pass"
+                "outcome": "success"
             }
         ],
         "grant": null
@@ -707,6 +707,25 @@ fn diff_policy_single_bundle_and_batch_dir_preserve_original_receipt() {
             .unwrap()
             .contains("standard")
     );
+}
+
+#[test]
+fn diff_policy_error_usage_and_io_exit_codes() {
+    let tmp = TempDir::new().unwrap();
+    let bundle_path = tmp.path().join("bundle.json");
+    let policy_path = tmp.path().join("policy-standard.json");
+    let batch_dir = tmp.path().join("bundles");
+    fs::create_dir_all(&batch_dir).unwrap();
+    fs::write(
+        &bundle_path,
+        serde_json::to_vec(&sample_eligible_bundle()).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        &policy_path,
+        serde_json::to_vec(&sample_standard_policy()).unwrap(),
+    )
+    .unwrap();
 
     // Invalid policy exits 2.
     let bad_policy = tmp.path().join("bad-policy.json");
