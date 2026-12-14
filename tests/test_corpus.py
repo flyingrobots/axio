@@ -1,5 +1,6 @@
 """Check the shared M0 experiment inputs and calibrate each refusal with a mutation."""
 
+import json
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
@@ -88,3 +89,16 @@ class Integrity(TestCase):
                 self.assertEqual(
                     sha256((ROOT / filename).read_bytes()).hexdigest(), expected
                 )
+
+    def test_prior_head_request_can_block_authorized_delivery(self) -> None:
+        provider = json.loads((ROOT / "provider.json").read_text(encoding="utf-8"))
+        self.assertNotIn(provider["scenario"], self.cases)
+        self.assertEqual(provider["eligibility_case"], "success")
+        self.assertEqual(self.cases["success"].effective, "yes")
+        self.assertEqual(provider["authorization"], {"head": "H2", "granted": True})
+        self.assertEqual(provider["change_request"], {"head": "H1", "open": True})
+        self.assertEqual(
+            provider["execution"],
+            {"head": "H2", "outcome": "refused", "reason": "prior-head-change-request"},
+        )
+        self.assertFalse(provider["merged"])
