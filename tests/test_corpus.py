@@ -82,7 +82,7 @@ class Integrity(TestCase):
     def test_revision_of_frozen_inputs_requires_an_explicit_update(self) -> None:
         for filename, expected in {
             "cases.csv": "81bf20d20a4b3186d57144720ebea90258e70f80f2f5d94d2cbef0632764290c",
-            "evidence.csv": "a47e7210286d21df826fd7704bb1044292642bca41e58ab6d0e7da6a291a29ac",
+            "evidence.csv": "4188eea728138f98a215648ce207076e85b4264fd2d4790859cbf81006c89859",
             "grants.csv": "a679d96075a1879423423ee76afec1039c9523a3101dccf3b907a058a998434f",
             "policies.csv": "9dea5896ac5934224a716f71175e051238164dca6a0308f0792223a902445930",
         }.items():

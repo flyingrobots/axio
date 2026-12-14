@@ -2,7 +2,7 @@ row,identity,obligation,producer,head,integration,attempt,tick,collection,outcom
 pass,c2,ci,runner,H2,I2,2,90,complete,success
 fail,f2,ci,runner,H2,I2,2,90,complete,failure
 ready,r2,review,reviewer,H2,I2,1,92,complete,approved
-previous,r1,review,reviewer,H1,I1,1,92,complete,approved
+previous,r1,review,reviewer,H1,I2,1,92,complete,approved
 other,c3,ci,runner,H2,I3,2,90,complete,success
 partial,c4,ci,runner,H2,I2,2,90,page1of2,success
 conflicting,c5,ci,runner,H2,I2,2,90,complete,failure
