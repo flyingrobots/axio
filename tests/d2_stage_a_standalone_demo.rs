@@ -213,6 +213,196 @@ fn retained_real_pr_bundles_validate_against_v1_schema_and_pilot_policy() -> Res
     Ok(())
 }
 
+fn replay_baseline_steps(temp_dir: &Path, case_dir: &str, case_path: &Path) -> Result<(), String> {
+    let bundle_path = case_path.join("bundle.json");
+    let expected_baseline_receipt = read_bytes(&case_path.join("receipt-baseline.json"))?;
+
+    // Step 3: Evaluate baseline bundle in a clean offline environment.
+    let out_baseline = temp_dir.join(format!("{case_dir}-receipt-baseline.json"));
+    let eval_out = axio_clean(temp_dir)
+        .arg("evaluate")
+        .arg("--bundle")
+        .arg(&bundle_path)
+        .arg("--out")
+        .arg(&out_baseline)
+        .output()
+        .map_err(|err| format!("failed to execute axio evaluate for {case_dir}: {err}"))?;
+    if eval_out.status.code() != Some(0) || !eval_out.stderr.is_empty() {
+        return Err(format!(
+            "{case_dir}: expected clean exit 0 for baseline evaluate, got {:?}; stderr={}",
+            eval_out.status.code(),
+            String::from_utf8_lossy(&eval_out.stderr)
+        ));
+    }
+    let actual_baseline_receipt = read_bytes(&out_baseline)?;
+    if actual_baseline_receipt != expected_baseline_receipt {
+        return Err(format!(
+            "{case_dir}: receipt-baseline.json did not reproduce byte-for-byte"
+        ));
+    }
+    let baseline_receipt_json: Value = serde_json::from_slice(&actual_baseline_receipt)
+        .map_err(|err| format!("{case_dir}: invalid baseline receipt JSON: {err}"))?;
+    validate_schema(
+        "contracts/v1/receipt.schema.json",
+        &baseline_receipt_json,
+        &format!("{case_dir}/receipt-baseline.json"),
+    )?;
+    if baseline_receipt_json.get("effective_eligibility") != Some(&Value::Bool(true)) {
+        return Err(format!(
+            "{case_dir}: expected baseline effective_eligibility=true"
+        ));
+    }
+
+    // Step 4: Verify canonical baseline receipt offline.
+    let verify_out = axio_clean(temp_dir)
+        .arg("verify")
+        .arg("--bundle")
+        .arg(&bundle_path)
+        .arg("--receipt")
+        .arg(&out_baseline)
+        .output()
+        .map_err(|err| format!("failed to execute axio verify for {case_dir}: {err}"))?;
+    if verify_out.status.code() != Some(0) || !verify_out.stderr.is_empty() {
+        return Err(format!(
+            "{case_dir}: expected clean exit 0 for baseline verify, got {:?}",
+            verify_out.status.code()
+        ));
+    }
+    let verify_json: Value = serde_json::from_slice(&verify_out.stdout)
+        .map_err(|err| format!("{case_dir}: invalid verify JSON: {err}"))?;
+    if verify_json.get("verified") != Some(&Value::Bool(true)) {
+        return Err(format!("{case_dir}: expected verify.verified=true"));
+    }
+
+    // Step 5: Explain baseline receipt (machine JSON and --human).
+    let explain_out = axio_clean(temp_dir)
+        .arg("explain")
+        .arg("--receipt")
+        .arg(&out_baseline)
+        .output()
+        .map_err(|err| format!("failed to execute axio explain for {case_dir}: {err}"))?;
+    if explain_out.status.code() != Some(0) || !explain_out.stderr.is_empty() {
+        return Err(format!(
+            "{case_dir}: expected clean exit 0 for explain, got {:?}",
+            explain_out.status.code()
+        ));
+    }
+    let explain_json: Value = serde_json::from_slice(&explain_out.stdout)
+        .map_err(|err| format!("{case_dir}: invalid explain JSON: {err}"))?;
+    if explain_json.get("effective_eligibility") != Some(&Value::Bool(true)) {
+        return Err(format!(
+            "{case_dir}: expected explain.effective_eligibility=true"
+        ));
+    }
+
+    let explain_human = axio_clean(temp_dir)
+        .arg("explain")
+        .arg("--receipt")
+        .arg(&out_baseline)
+        .arg("--human")
+        .output()
+        .map_err(|err| format!("failed to execute axio explain --human: {err}"))?;
+    if explain_human.status.code() != Some(0) || !explain_human.stderr.is_empty() {
+        return Err(format!(
+            "{case_dir}: expected clean exit 0 for explain --human"
+        ));
+    }
+
+    Ok(())
+}
+
+fn replay_counterfactual_steps(
+    temp_dir: &Path,
+    case_dir: &str,
+    case_path: &Path,
+    counterfactual_policy_path: &Path,
+) -> Result<(), String> {
+    let bundle_path = case_path.join("bundle.json");
+    let counterfactual_bundle_path = case_path.join("bundle-counterfactual.json");
+    let expected_counterfactual_receipt =
+        read_bytes(&case_path.join("receipt-counterfactual.json"))?;
+    let expected_diff_report = read_bytes(&case_path.join("diff-report.json"))?;
+
+    // Step 6 & 8: Evaluate and verify counterfactual receipt offline.
+    let out_counterfactual = temp_dir.join(format!("{case_dir}-receipt-counterfactual.json"));
+    let cf_eval_out = axio_clean(temp_dir)
+        .arg("evaluate")
+        .arg("--bundle")
+        .arg(&counterfactual_bundle_path)
+        .arg("--out")
+        .arg(&out_counterfactual)
+        .output()
+        .map_err(|err| format!("failed to execute counterfactual evaluate: {err}"))?;
+    if cf_eval_out.status.code() != Some(1) || !cf_eval_out.stderr.is_empty() {
+        return Err(format!(
+            "{case_dir}: expected exit 1 (valid negative receipt) for counterfactual evaluate, got {:?}",
+            cf_eval_out.status.code()
+        ));
+    }
+    let actual_counterfactual_receipt = read_bytes(&out_counterfactual)?;
+    if actual_counterfactual_receipt != expected_counterfactual_receipt {
+        return Err(format!(
+            "{case_dir}: receipt-counterfactual.json did not reproduce byte-for-byte"
+        ));
+    }
+    let cf_receipt_json: Value = serde_json::from_slice(&actual_counterfactual_receipt)
+        .map_err(|err| format!("{case_dir}: invalid counterfactual receipt JSON: {err}"))?;
+    validate_schema(
+        "contracts/v1/receipt.schema.json",
+        &cf_receipt_json,
+        &format!("{case_dir}/receipt-counterfactual.json"),
+    )?;
+    if cf_receipt_json.get("effective_eligibility") != Some(&Value::Bool(false)) {
+        return Err(format!(
+            "{case_dir}: expected counterfactual effective_eligibility=false"
+        ));
+    }
+
+    let cf_verify_out = axio_clean(temp_dir)
+        .arg("verify")
+        .arg("--bundle")
+        .arg(&counterfactual_bundle_path)
+        .arg("--receipt")
+        .arg(&out_counterfactual)
+        .output()
+        .map_err(|err| format!("failed to execute counterfactual verify: {err}"))?;
+    if cf_verify_out.status.code() != Some(0) || !cf_verify_out.stderr.is_empty() {
+        return Err(format!(
+            "{case_dir}: expected exit 0 verifying negative counterfactual receipt"
+        ));
+    }
+
+    // Step 7: Counterfactual policy diff without rerunning CI or reviews.
+    let diff_out = axio_clean(temp_dir)
+        .arg("diff-policy")
+        .arg("--bundle")
+        .arg(&bundle_path)
+        .arg("--to-policy")
+        .arg(counterfactual_policy_path)
+        .output()
+        .map_err(|err| format!("failed to execute axio diff-policy for {case_dir}: {err}"))?;
+    if diff_out.status.code() != Some(0) || !diff_out.stderr.is_empty() {
+        return Err(format!(
+            "{case_dir}: expected clean exit 0 for diff-policy, got {:?}",
+            diff_out.status.code()
+        ));
+    }
+    if diff_out.stdout != expected_diff_report {
+        return Err(format!(
+            "{case_dir}: diff-report.json did not reproduce byte-for-byte"
+        ));
+    }
+    let diff_json: Value = serde_json::from_slice(&diff_out.stdout)
+        .map_err(|err| format!("{case_dir}: invalid diff-policy JSON: {err}"))?;
+    if diff_json.get("effective_eligibility_changed") != Some(&Value::Bool(true)) {
+        return Err(format!(
+            "{case_dir}: expected diff-policy effective_eligibility_changed=true"
+        ));
+    }
+
+    Ok(())
+}
+
 #[test]
 fn standalone_replay_reproduces_receipts_and_diff_byte_for_byte_offline() -> Result<(), String> {
     let repo_root =
@@ -223,189 +413,13 @@ fn standalone_replay_reproduces_receipts_and_diff_byte_for_byte_offline() -> Res
 
     for (case_dir, _pr_number) in PR_CASES {
         let case_path = demo_root.join(case_dir);
-        let bundle_path = case_path.join("bundle.json");
-        let counterfactual_bundle_path = case_path.join("bundle-counterfactual.json");
-        let expected_baseline_receipt = read_bytes(&case_path.join("receipt-baseline.json"))?;
-        let expected_counterfactual_receipt =
-            read_bytes(&case_path.join("receipt-counterfactual.json"))?;
-        let expected_diff_report = read_bytes(&case_path.join("diff-report.json"))?;
-
-        // Step 3: Evaluate baseline bundle in a clean offline environment.
-        let out_baseline = temp
-            .path()
-            .join(format!("{case_dir}-receipt-baseline.json"));
-        let eval_out = axio_clean(temp.path())
-            .arg("evaluate")
-            .arg("--bundle")
-            .arg(&bundle_path)
-            .arg("--out")
-            .arg(&out_baseline)
-            .output()
-            .map_err(|err| format!("failed to execute axio evaluate for {case_dir}: {err}"))?;
-        if eval_out.status.code() != Some(0) {
-            return Err(format!(
-                "{case_dir}: expected exit 0 for baseline evaluate, got {:?}; stderr={}",
-                eval_out.status.code(),
-                String::from_utf8_lossy(&eval_out.stderr)
-            ));
-        }
-        if !eval_out.stderr.is_empty() {
-            return Err(format!(
-                "{case_dir}: expected empty stderr on baseline evaluate"
-            ));
-        }
-        let actual_baseline_receipt = read_bytes(&out_baseline)?;
-        if actual_baseline_receipt != expected_baseline_receipt {
-            return Err(format!(
-                "{case_dir}: receipt-baseline.json did not reproduce byte-for-byte"
-            ));
-        }
-        let baseline_receipt_json: Value = serde_json::from_slice(&actual_baseline_receipt)
-            .map_err(|err| format!("{case_dir}: invalid baseline receipt JSON: {err}"))?;
-        validate_schema(
-            "contracts/v1/receipt.schema.json",
-            &baseline_receipt_json,
-            &format!("{case_dir}/receipt-baseline.json"),
+        replay_baseline_steps(temp.path(), case_dir, &case_path)?;
+        replay_counterfactual_steps(
+            temp.path(),
+            case_dir,
+            &case_path,
+            &counterfactual_policy_path,
         )?;
-        if baseline_receipt_json.get("effective_eligibility") != Some(&Value::Bool(true)) {
-            return Err(format!(
-                "{case_dir}: expected baseline effective_eligibility=true"
-            ));
-        }
-
-        // Step 4: Verify canonical baseline receipt offline.
-        let verify_out = axio_clean(temp.path())
-            .arg("verify")
-            .arg("--bundle")
-            .arg(&bundle_path)
-            .arg("--receipt")
-            .arg(&out_baseline)
-            .output()
-            .map_err(|err| format!("failed to execute axio verify for {case_dir}: {err}"))?;
-        if verify_out.status.code() != Some(0) || !verify_out.stderr.is_empty() {
-            return Err(format!(
-                "{case_dir}: expected clean exit 0 for baseline verify, got {:?}",
-                verify_out.status.code()
-            ));
-        }
-        let verify_json: Value = serde_json::from_slice(&verify_out.stdout)
-            .map_err(|err| format!("{case_dir}: invalid verify JSON: {err}"))?;
-        if verify_json.get("verified") != Some(&Value::Bool(true)) {
-            return Err(format!("{case_dir}: expected verify.verified=true"));
-        }
-
-        // Step 5: Explain baseline receipt (machine JSON and --human).
-        let explain_out = axio_clean(temp.path())
-            .arg("explain")
-            .arg("--receipt")
-            .arg(&out_baseline)
-            .output()
-            .map_err(|err| format!("failed to execute axio explain for {case_dir}: {err}"))?;
-        if explain_out.status.code() != Some(0) || !explain_out.stderr.is_empty() {
-            return Err(format!(
-                "{case_dir}: expected clean exit 0 for explain, got {:?}",
-                explain_out.status.code()
-            ));
-        }
-        let explain_json: Value = serde_json::from_slice(&explain_out.stdout)
-            .map_err(|err| format!("{case_dir}: invalid explain JSON: {err}"))?;
-        if explain_json.get("effective_eligibility") != Some(&Value::Bool(true)) {
-            return Err(format!(
-                "{case_dir}: expected explain.effective_eligibility=true"
-            ));
-        }
-
-        let explain_human = axio_clean(temp.path())
-            .arg("explain")
-            .arg("--receipt")
-            .arg(&out_baseline)
-            .arg("--human")
-            .output()
-            .map_err(|err| format!("failed to execute axio explain --human: {err}"))?;
-        if explain_human.status.code() != Some(0) || !explain_human.stderr.is_empty() {
-            return Err(format!(
-                "{case_dir}: expected clean exit 0 for explain --human"
-            ));
-        }
-
-        // Step 6 & 8: Evaluate and verify counterfactual receipt offline.
-        let out_counterfactual = temp
-            .path()
-            .join(format!("{case_dir}-receipt-counterfactual.json"));
-        let cf_eval_out = axio_clean(temp.path())
-            .arg("evaluate")
-            .arg("--bundle")
-            .arg(&counterfactual_bundle_path)
-            .arg("--out")
-            .arg(&out_counterfactual)
-            .output()
-            .map_err(|err| format!("failed to execute counterfactual evaluate: {err}"))?;
-        if cf_eval_out.status.code() != Some(1) || !cf_eval_out.stderr.is_empty() {
-            return Err(format!(
-                "{case_dir}: expected exit 1 (valid negative receipt) for counterfactual evaluate, got {:?}",
-                cf_eval_out.status.code()
-            ));
-        }
-        let actual_counterfactual_receipt = read_bytes(&out_counterfactual)?;
-        if actual_counterfactual_receipt != expected_counterfactual_receipt {
-            return Err(format!(
-                "{case_dir}: receipt-counterfactual.json did not reproduce byte-for-byte"
-            ));
-        }
-        let cf_receipt_json: Value = serde_json::from_slice(&actual_counterfactual_receipt)
-            .map_err(|err| format!("{case_dir}: invalid counterfactual receipt JSON: {err}"))?;
-        validate_schema(
-            "contracts/v1/receipt.schema.json",
-            &cf_receipt_json,
-            &format!("{case_dir}/receipt-counterfactual.json"),
-        )?;
-        if cf_receipt_json.get("effective_eligibility") != Some(&Value::Bool(false)) {
-            return Err(format!(
-                "{case_dir}: expected counterfactual effective_eligibility=false"
-            ));
-        }
-
-        let cf_verify_out = axio_clean(temp.path())
-            .arg("verify")
-            .arg("--bundle")
-            .arg(&counterfactual_bundle_path)
-            .arg("--receipt")
-            .arg(&out_counterfactual)
-            .output()
-            .map_err(|err| format!("failed to execute counterfactual verify: {err}"))?;
-        if cf_verify_out.status.code() != Some(0) || !cf_verify_out.stderr.is_empty() {
-            return Err(format!(
-                "{case_dir}: expected exit 0 verifying negative counterfactual receipt"
-            ));
-        }
-
-        // Step 7: Counterfactual policy diff without rerunning CI or reviews.
-        let diff_out = axio_clean(temp.path())
-            .arg("diff-policy")
-            .arg("--bundle")
-            .arg(&bundle_path)
-            .arg("--to-policy")
-            .arg(&counterfactual_policy_path)
-            .output()
-            .map_err(|err| format!("failed to execute axio diff-policy for {case_dir}: {err}"))?;
-        if diff_out.status.code() != Some(0) || !diff_out.stderr.is_empty() {
-            return Err(format!(
-                "{case_dir}: expected clean exit 0 for diff-policy, got {:?}",
-                diff_out.status.code()
-            ));
-        }
-        if diff_out.stdout != expected_diff_report {
-            return Err(format!(
-                "{case_dir}: diff-report.json did not reproduce byte-for-byte"
-            ));
-        }
-        let diff_json: Value = serde_json::from_slice(&diff_out.stdout)
-            .map_err(|err| format!("{case_dir}: invalid diff-policy JSON: {err}"))?;
-        if diff_json.get("effective_eligibility_changed") != Some(&Value::Bool(true)) {
-            return Err(format!(
-                "{case_dir}: expected diff-policy effective_eligibility_changed=true"
-            ));
-        }
     }
 
     Ok(())
