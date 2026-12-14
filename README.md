@@ -1,6 +1,21 @@
 # Axio
 
-Axio checks the 18 synthetic merge cases in the [M0 comparison charter](docs/m0/README.md). The command verifies the frozen fixtures and their expected outcomes. Evaluator selection remains open. The command neither evaluates live changes nor authorizes delivery.
+Axio evaluates merge and release acceptance evidence offline into deterministic RFC 8785 (JCS) decision receipts and verifies them byte-for-byte. **Authorized deployment is limited to offline evaluation and read-only shadow pilot only; no production enforcement is authorized and no live publication is authorized.**
+
+## Project status (M0–M3)
+
+Repository code now spans M0 through M3, but code existence and offline test passage are distinct from empirically demonstrated guarantees, outstanding evidence, and deployment authorization. Table 1 separates those four states explicitly across every milestone.
+
+| Milestone | Implemented capabilities | Demonstrated guarantees | Outstanding evidence | Authorized deployment |
+| --- | --- | --- | --- | --- |
+| **M0** | Frozen 18-case corpus (`axio check`), three-candidate harness (`python-baseline`, `regorus-rego`, `rust-dedicated`), v1 GraphQL SDL and JSON Schema 2020-12 contracts, proposed [ADR 0001](docs/adr/0001-m0-3-minimum-contract.md) | 18/18 three-way byte-identical RFC 8785 receipts, 0 false positives, offline replay (4/4 exact, 4/4 mutated refused), macOS `arm64` + offline Linux Docker parity | ADR 0001 final owner ratification; cross-arch `x86_64`/`arm64` native verification | Offline evaluation only; **no production enforcement**; **no live publication** |
+| **M1** | Pure Rust `axio-core` evaluator, standalone CLI (`evaluate`, `verify`, `explain`, `diff-policy`), single/batch counterfactual diffs, in-toto Statement v1 envelope, [quickstart](docs/quickstart.md) | Deterministic offline evaluation, byte-for-byte replay, incomplete/redacted refusal, clean-environment quickstart tests | D2 Stage A–C real-world Taskalisk shadow pilot; CodeRabbit counterfactual policy experiment | Offline evaluation and read-only shadow pilot only; **no production enforcement**; **no live publication** |
+| **M2a / M2b** | Read-only [Taskalisk shadow adapter and consumer](docs/integration/taskalisk-shadow.md), [`github-merge-v1` provider profile](docs/profiles/github-merge-v1.md), adversarial conformance suite, fail-closed `EnforcedGateGuard`, authorized rollback audit | Offline shadow isolation (`authorizes_merge: false`), pagination/supersession/TOCTOU refusal, privilege-isolation and rollback tests | D2 Stage A–C real-world Taskalisk shadow pilot; 30-day live shadow evidence; separate owner promotion ADR | Read-only shadow pilot only; **no production enforcement**; **no live publication** |
+| **M3** | Release acceptance evaluator (`evaluate-release`), exact-byte artifact verifier (`verify-release`), publication reconciliation (`reconcile-release`), in-toto release statements | Offline exact-byte digest verification, path-escape refusal, separation of eligibility, authorization, and observed publication | Real release rehearsal on an identified artifact set; cross-arch `x86_64`/`arm64` verification; separate owner release authorization | Offline evaluation only; **no production enforcement**; **no live publication** |
+
+_Table 1. Honest status separation across M0–M3. Implementation and offline conformance never substitute for live evidence or explicit owner authorization._
+
+For the four-command offline walkthrough, see the [standalone quickstart](docs/quickstart.md). For why M1/M3 subcommands use handwritten dispatch in [src/cli.rs](src/cli.rs) alongside the Wesley-generated `check` command, see the [Wesley CLI upstream parity handoff](docs/integration/wesley-cli-handoff.md).
 
 ## Check the corpus
 
@@ -25,7 +40,7 @@ The [Wesley declaration](schemas/axio.graphql) defines the command and its resul
 | 3 | Parley-vous startup failed | Check the diagnostic and receipt directory permissions. |
 | 4 | Command binding, adapter or output failure | Treat missing or incomplete evidence as inconclusive. |
 
-_Table 1. Use the process status and the matching terminal event to distinguish a completed check from incomplete evidence._
+_Table 2. Use the process status and the matching terminal event to distinguish a completed check from incomplete evidence._
 
 ## Inspect a run
 
@@ -71,6 +86,6 @@ The following records define Axio's proposed role in merge decisions.
 | Taskalisk accepting ADR | [docs/adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md](docs/adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) | Accepted — architecture only |
 | Delivery sequence | [ROADMAP.md](ROADMAP.md) | Foundation through M3 gates |
 
-_Table 2. Start with the ratified founding design; the RFC and ADR apply it without replacing it._
+_Table 3. Start with the ratified founding design; the RFC and ADR apply it without replacing it._
 
 The [documentation index](docs/README.md) links the design records and comparison charter. The binary links the native Parley-vous adapter and runs independently of Taskalisk. Only generation and tests need Wesley.

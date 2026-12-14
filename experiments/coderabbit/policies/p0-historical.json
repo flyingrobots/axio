@@ -1,0 +1,42 @@
+{
+  "id": "coderabbit-exp/p0-historical/v1",
+  "semantics": "axio.merge.eval/1",
+  "required": [
+    "ci",
+    "review",
+    "conversations_resolved",
+    "coderabbit_review",
+    "coderabbit_findings_clear"
+  ],
+  "dependencies": {},
+  "exception_allowed": false,
+  "nonwaivable": [
+    "ci",
+    "review",
+    "conversations_resolved",
+    "coderabbit_review",
+    "coderabbit_findings_clear"
+  ],
+  "obligation_specs": {
+    "coderabbit_review": {
+      "positive_outcomes": [
+        "completed",
+        "skipped_not_applicable"
+      ],
+      "adverse_outcomes": [
+        "errored",
+        "rate_limited",
+        "timed_out"
+      ]
+    },
+    "coderabbit_findings_clear": {
+      "positive_outcomes": [
+        "no_adverse_findings_observed",
+        "all_findings_resolved"
+      ],
+      "adverse_outcomes": [
+        "unresolved_material_finding"
+      ]
+    }
+  }
+}

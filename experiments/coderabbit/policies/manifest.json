@@ -1,0 +1,37 @@
+{
+  "schema": "axio.experiment.coderabbit.policy-manifest/1",
+  "encoding": "rfc8785-jcs",
+  "research_only": true,
+  "policies": [
+    {
+      "id": "coderabbit-exp/p0-historical/v1",
+      "path": "experiments/coderabbit/policies/p0-historical.json",
+      "sha256": "7ce0bd1a53892bd226bbe2c4476bcb5ee660f8609f29ce0615ebe58b73a5adbb"
+    },
+    {
+      "id": "coderabbit-exp/p1-advisory/v1",
+      "path": "experiments/coderabbit/policies/p1-advisory.json",
+      "sha256": "08bfb6d665868feb6801b99dec7a02736e0ecd68dae3de3a4e029c4a68850612"
+    },
+    {
+      "id": "coderabbit-exp/p2-bounded-5m/v1",
+      "path": "experiments/coderabbit/policies/p2-bounded-5m.json",
+      "sha256": "15b61422e6ad698fd79c35c0be3c05943fc2ea1e40fc185c446907145993f077"
+    },
+    {
+      "id": "coderabbit-exp/p2-bounded-10m/v1",
+      "path": "experiments/coderabbit/policies/p2-bounded-10m.json",
+      "sha256": "84006042f1b4c1e4a6c045a766c217249d67b8502c365368131317132a4aefdd"
+    },
+    {
+      "id": "coderabbit-exp/p2-bounded-15m/v1",
+      "path": "experiments/coderabbit/policies/p2-bounded-15m.json",
+      "sha256": "8be28f7a2ce21edf70434d48fa1f2a955b49fe61c07e3d403637a0cac4306874"
+    },
+    {
+      "id": "coderabbit-exp/p2-bounded-30m/v1",
+      "path": "experiments/coderabbit/policies/p2-bounded-30m.json",
+      "sha256": "5b8b19315d7f7183de8dfdf15debf36bb39f33dc487b36af5f3f6c4cef65bbf5"
+    }
+  ]
+}
