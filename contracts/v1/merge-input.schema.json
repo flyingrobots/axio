@@ -113,11 +113,16 @@
           "$ref": "#/$defs/safe_int"
         },
         "trusted_producers": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/non_empty_string"
-          },
-          "uniqueItems": true
+          "type": "object",
+          "maxProperties": 64,
+          "additionalProperties": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/$defs/non_empty_string"
+            },
+            "uniqueItems": true
+          }
         },
         "trusted_grant_issuers": {
           "type": "array",

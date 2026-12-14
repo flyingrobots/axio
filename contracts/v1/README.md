@@ -42,8 +42,10 @@ Canonical digests (`policy_digest`, `evidence_manifest_digest`, and receipt `dec
 | `obligations` array ordering | Sorted ascending by UTF-16 code-unit order of `obligation.id` |
 | `evidence` array ordering | Sorted ascending by UTF-16 code-unit order of observation `identity` |
 | Digest encoding | Lowercase hexadecimal SHA-256 (`^[0-9a-f]{64}$`) |
+| `policy_digest` preimage | `SHA-256(JCS(input.policy))` over the exact decoded `policy` object from `MergeInput` |
+| `evidence_manifest_digest` preimage | `SHA-256(JCS({"observations": input.observations_sorted}))` where `observations_sorted` contains every observation in `input.observations` (including rejected or inapplicable observations so the manifest commits to the entire supplied evidence set), sorted lexicographically by `(identity, obligation, producer, attempt, tick, head, integration, collection, outcome)` |
 
-_Table 2.1. Normative RFC 8785 (JCS) and array-ordering rules for v1 canonical identity._
+_Table 2.1. Normative RFC 8785 (JCS), array-ordering, and digest-preimage rules for v1 canonical identity._
 
 Any two conforming implementations given the same canonical input MUST emit byte-identical canonical JSON and identical SHA-256 digests.
 

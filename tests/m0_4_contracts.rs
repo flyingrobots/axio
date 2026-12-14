@@ -159,6 +159,8 @@ fn contracts_readme_and_graphql_sdl_define_v1_surface() {
         "MAX_OBLIGATIONS",
         "MAX_OBSERVATIONS",
         "MAX_DEPENDENCY_DEPTH",
+        "policy_digest",
+        "evidence_manifest_digest",
     ] {
         assert!(
             readme.contains(phrase),
@@ -173,6 +175,7 @@ fn contracts_readme_and_graphql_sdl_define_v1_surface() {
         "MergeInput",
         "Subject",
         "EvaluationContext",
+        "TrustedProducerMap",
         "Policy",
         "ObligationSpec",
         "Observation",
@@ -265,35 +268,47 @@ fn golden_vectors_match_schemas_and_rfc8785_sha256_digests() {
     }
 
     for required_id in [
+        "merge-input-valid",
+        "evidence-manifest",
         "positive-merge-receipt",
         "negative-merge-receipt",
         "exception-adjusted-receipt",
         "evaluation-error",
+        "evaluation-error-pre-decode",
         "utf16-key-ordering",
+        "in-toto-merge-decision",
     ] {
         assert!(
             ids.iter().any(|item| item == required_id),
             "golden-vectors.json must include vector {required_id:?}"
         );
     }
+
+    let manifest_sha = vectors
+        .iter()
+        .find(|v| v.get("id").and_then(Value::as_str) == Some("evidence-manifest"))
+        .and_then(|v| v.get("sha256"))
+        .and_then(Value::as_str)
+        .expect("evidence-manifest sha256");
+    let pos_manifest_digest = vectors
+        .iter()
+        .find(|v| v.get("id").and_then(Value::as_str) == Some("positive-merge-receipt"))
+        .and_then(|v| v.get("document"))
+        .and_then(|d| d.get("evidence_manifest_digest"))
+        .and_then(Value::as_str)
+        .expect("positive-merge-receipt evidence_manifest_digest");
+    assert_eq!(
+        pos_manifest_digest, manifest_sha,
+        "positive-merge-receipt evidence_manifest_digest must equal evidence-manifest sha256"
+    );
 }
 
 #[test]
-fn schemas_reject_invalid_documents_missing_fields_unsafe_ints_and_extra_properties() {
+fn merge_input_schema_rejects_missing_fields_unsafe_ints_and_flat_producers() {
     let input_validator =
         jsonschema::validator_for(&load_json("contracts/v1/merge-input.schema.json"))
             .expect("compile merge-input schema");
-    let receipt_validator =
-        jsonschema::validator_for(&load_json("contracts/v1/receipt.schema.json"))
-            .expect("compile receipt schema");
-    let error_validator =
-        jsonschema::validator_for(&load_json("contracts/v1/evaluation-error.schema.json"))
-            .expect("compile evaluation-error schema");
-    let in_toto_validator =
-        jsonschema::validator_for(&load_json("contracts/v1/in-toto-decision.schema.json"))
-            .expect("compile in-toto-decision schema");
 
-    // 1. Missing required fields in merge-input
     let missing_required = json!({
         "schema": "axio.merge.input/1",
         "subject": {
@@ -305,7 +320,6 @@ fn schemas_reject_invalid_documents_missing_fields_unsafe_ints_and_extra_propert
         "merge-input schema must reject missing required fields"
     );
 
-    // 2. Unsafe integer (> 2^53 - 1) in merge-input context.evaluation_tick
     let unsafe_int_input = json!({
         "schema": "axio.merge.input/1",
         "subject": {
@@ -321,7 +335,7 @@ fn schemas_reject_invalid_documents_missing_fields_unsafe_ints_and_extra_propert
             "evaluation_tick": 9_007_199_254_740_992_i64,
             "window_start_tick": 80,
             "window_end_tick": 100,
-            "trusted_producers": ["runner"],
+            "trusted_producers": { "ci": ["runner"] },
             "trusted_grant_issuers": ["owner"]
         },
         "policy": {
@@ -340,7 +354,54 @@ fn schemas_reject_invalid_documents_missing_fields_unsafe_ints_and_extra_propert
         "merge-input schema must reject integers outside ±(2^53 - 1)"
     );
 
-    // 3. Unknown additional property in receipt
+    let flat_producers_input = json!({
+        "schema": "axio.merge.input/1",
+        "subject": {
+            "id": "S1",
+            "repository": "flyingrobots/axio",
+            "pull_request": 25,
+            "target": "main",
+            "base": "B1",
+            "head": "H1",
+            "integration": "I1"
+        },
+        "context": {
+            "evaluation_tick": 100,
+            "window_start_tick": 80,
+            "window_end_tick": 100,
+            "trusted_producers": ["runner"],
+            "trusted_grant_issuers": ["owner"]
+        },
+        "policy": {
+            "id": "standard",
+            "semantics": "axio.merge.eval/1",
+            "required": ["ci"],
+            "dependencies": {},
+            "exception_allowed": false,
+            "nonwaivable": ["ci"]
+        },
+        "observations": [],
+        "grant": null
+    });
+    assert!(
+        !input_validator.is_valid(&flat_producers_input),
+        "merge-input schema must reject flat-array trusted_producers"
+    );
+}
+
+#[test]
+fn output_schemas_reject_extra_properties_and_wrong_discriminators() {
+    let receipt_validator =
+        jsonschema::validator_for(&load_json("contracts/v1/receipt.schema.json"))
+            .expect("compile receipt schema");
+    let error_validator =
+        jsonschema::validator_for(&load_json("contracts/v1/evaluation-error.schema.json"))
+            .expect("compile evaluation-error schema");
+    let in_toto_validator =
+        jsonschema::validator_for(&load_json("contracts/v1/in-toto-decision.schema.json"))
+            .expect("compile in-toto-decision schema");
+
+    // Unknown additional property in receipt
     let receipt_with_extra = json!({
         "schema": "axio.merge.receipt/1",
         "profile": "merge/1",
