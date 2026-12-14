@@ -185,6 +185,9 @@ pub enum ErrorReason {
     /// Policy dependency graph contains a cycle.
     #[serde(rename = "policy.dependency_cycle")]
     PolicyDependencyCycle,
+    /// Policy dependency references an unknown obligation identifier.
+    #[serde(rename = "policy.unknown_dependency")]
+    PolicyUnknownDependency,
     /// Two observations share an identity with conflicting payloads.
     #[serde(rename = "evidence.duplicate_identity")]
     EvidenceDuplicateIdentity,
@@ -196,9 +199,25 @@ impl ErrorReason {
         match self {
             Self::PolicyUnsupportedSemantics => "policy.unsupported_semantics",
             Self::PolicyDependencyCycle => "policy.dependency_cycle",
+            Self::PolicyUnknownDependency => "policy.unknown_dependency",
             Self::EvidenceDuplicateIdentity => "evidence.duplicate_identity",
         }
     }
+}
+
+/// Errors returned when counterfactual policy comparison cannot be performed.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[non_exhaustive]
+pub enum DiffPolicyError {
+    /// Non-policy inputs differed between `from` and `to`.
+    #[error("non-policy inputs differ across counterfactual comparison: {field}")]
+    NonPolicyInputMismatch {
+        /// Name of the differing non-policy field.
+        field: &'static str,
+    },
+    /// Canonical JCS encoding failed for an evaluation outcome.
+    #[error("canonical encoding error: {0}")]
+    CanonicalEncode(#[from] jcs::JcsError),
 }
 
 /// Exact subject identity supplied to the evaluator.

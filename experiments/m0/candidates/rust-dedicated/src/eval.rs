@@ -6,12 +6,12 @@
 #![deny(clippy::arithmetic_side_effects)]
 
 use crate::{
-    AppliedException, DecisionReceipt, ERROR_SCHEMA, EVALUATOR_SEMANTICS, ErrorCategory,
-    ErrorReason, EvaluationContext, EvaluationError, EvaluationInput, EvaluationOutcome,
-    ObligationKind, ObligationReason, ObligationResult, ObligationState, Observation,
-    ObservationOutcome, Policy, PolicyDiffReport, RECEIPT_SCHEMA, RESULT_KIND_ERROR,
+    AppliedException, DecisionReceipt, DiffPolicyError, ERROR_SCHEMA, EVALUATOR_SEMANTICS,
+    ErrorCategory, ErrorReason, EvaluationContext, EvaluationError, EvaluationInput,
+    EvaluationOutcome, ObligationKind, ObligationReason, ObligationResult, ObligationState,
+    Observation, ObservationOutcome, Policy, PolicyDiffReport, RECEIPT_SCHEMA, RESULT_KIND_ERROR,
     RESULT_KIND_RECEIPT, Subject, VerificationReport,
-    jcs::{JcsValue, to_canonical_bytes},
+    jcs::{JcsError, JcsValue, to_canonical_bytes},
 };
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -41,36 +41,52 @@ fn outcome_polarity(kind: ObligationKind, outcome: &str) -> Option<OutcomePolari
     }
 }
 
-fn has_dependency_cycle(policy: &Policy) -> bool {
-    let mut graph: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
-    let mut nodes: BTreeSet<&str> = BTreeSet::new();
+fn build_dependency_graph(
+    policy: &Policy,
+) -> Result<BTreeMap<ObligationKind, BTreeSet<ObligationKind>>, (ErrorCategory, ErrorReason)> {
+    let mut graph: BTreeMap<ObligationKind, BTreeSet<ObligationKind>> = BTreeMap::new();
     for dep in &policy.dependencies {
-        nodes.insert(dep.from.as_str());
-        nodes.insert(dep.to.as_str());
-        graph
-            .entry(dep.from.as_str())
-            .or_default()
-            .insert(dep.to.as_str());
+        let (Some(from), Some(to)) = (
+            ObligationKind::parse(&dep.from),
+            ObligationKind::parse(&dep.to),
+        ) else {
+            return Err((
+                ErrorCategory::InvalidPolicy,
+                ErrorReason::PolicyUnknownDependency,
+            ));
+        };
+        graph.entry(from).or_default().insert(to);
+    }
+    Ok(graph)
+}
+
+fn has_dependency_cycle(graph: &BTreeMap<ObligationKind, BTreeSet<ObligationKind>>) -> bool {
+    let mut nodes: BTreeSet<ObligationKind> = BTreeSet::new();
+    for (&from, tos) in graph {
+        nodes.insert(from);
+        for &to in tos {
+            nodes.insert(to);
+        }
     }
 
-    let mut state: BTreeMap<&str, VisitState> = BTreeMap::new();
+    let mut state: BTreeMap<ObligationKind, VisitState> = BTreeMap::new();
     for node in nodes {
-        if !state.contains_key(node) && dfs_cycle(node, &graph, &mut state) {
+        if !state.contains_key(&node) && dfs_cycle(node, graph, &mut state) {
             return true;
         }
     }
     false
 }
 
-fn dfs_cycle<'a>(
-    node: &'a str,
-    graph: &BTreeMap<&'a str, BTreeSet<&'a str>>,
-    state: &mut BTreeMap<&'a str, VisitState>,
+fn dfs_cycle(
+    node: ObligationKind,
+    graph: &BTreeMap<ObligationKind, BTreeSet<ObligationKind>>,
+    state: &mut BTreeMap<ObligationKind, VisitState>,
 ) -> bool {
     state.insert(node, VisitState::Visiting);
-    if let Some(neighbors) = graph.get(node) {
+    if let Some(neighbors) = graph.get(&node) {
         for &next in neighbors {
-            match state.get(next) {
+            match state.get(&next) {
                 Some(VisitState::Visiting) => return true,
                 Some(VisitState::Visited) => {}
                 None => {
@@ -85,12 +101,30 @@ fn dfs_cycle<'a>(
     false
 }
 
-/// Validate policy semantics, obligation vocabulary, and dependency acyclicity.
+fn expand_transitive_prerequisites(
+    required: &mut BTreeSet<ObligationKind>,
+    graph: &BTreeMap<ObligationKind, BTreeSet<ObligationKind>>,
+) {
+    let mut worklist: Vec<ObligationKind> = required.iter().copied().collect();
+    while let Some(current) = worklist.pop() {
+        if let Some(prereqs) = graph.get(&current) {
+            for &prereq in prereqs {
+                if required.insert(prereq) {
+                    worklist.push(prereq);
+                }
+            }
+        }
+    }
+}
+
+/// Validate policy semantics, obligation vocabulary, and dependency acyclicity,
+/// returning the transitive closure of required obligations.
 ///
 /// # Errors
 ///
 /// Returns `(ErrorCategory, ErrorReason)` when policy semantics or obligations are
-/// unsupported or when the dependency graph contains a cycle.
+/// unsupported, when a dependency names an unknown obligation, or when the
+/// dependency graph contains a cycle.
 pub fn validate_policy(
     policy: &Policy,
 ) -> Result<Vec<ObligationKind>, (ErrorCategory, ErrorReason)> {
@@ -112,13 +146,15 @@ pub fn validate_policy(
         required.insert(kind);
     }
 
-    if has_dependency_cycle(policy) {
+    let graph = build_dependency_graph(policy)?;
+    if has_dependency_cycle(&graph) {
         return Err((
             ErrorCategory::InvalidPolicy,
             ErrorReason::PolicyDependencyCycle,
         ));
     }
 
+    expand_transitive_prerequisites(&mut required, &graph);
     Ok(required.into_iter().collect())
 }
 
@@ -449,7 +485,12 @@ pub fn outcome_to_jcs(outcome: &EvaluationOutcome) -> JcsValue {
 }
 
 /// Encode an [`EvaluationOutcome`] to canonical RFC 8785 bytes with no trailing newline.
-pub fn encode_outcome_jcs(outcome: &EvaluationOutcome) -> Vec<u8> {
+///
+/// # Errors
+///
+/// Returns [`JcsError::UnsafeInteger`] if any integer in the outcome lies outside
+/// the IEEE-754 exact safe integer range.
+pub fn encode_outcome_jcs(outcome: &EvaluationOutcome) -> Result<Vec<u8>, JcsError> {
     to_canonical_bytes(&outcome_to_jcs(outcome))
 }
 
@@ -459,16 +500,23 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// Replay evaluation offline and verify byte-for-byte reproduction against retained bytes.
-pub fn verify_bytes(input: &EvaluationInput, expected_bytes: &[u8]) -> VerificationReport {
+///
+/// # Errors
+///
+/// Returns [`JcsError::UnsafeInteger`] if canonical encoding fails.
+pub fn verify_bytes(
+    input: &EvaluationInput,
+    expected_bytes: &[u8],
+) -> Result<VerificationReport, JcsError> {
     let outcome = evaluate(input);
-    let actual_bytes = encode_outcome_jcs(&outcome);
-    VerificationReport {
+    let actual_bytes = encode_outcome_jcs(&outcome)?;
+    Ok(VerificationReport {
         verified: actual_bytes == expected_bytes,
         expected_digest: sha256_hex(expected_bytes),
         actual_digest: sha256_hex(&actual_bytes),
         expected_byte_len: expected_bytes.len(),
         actual_byte_len: actual_bytes.len(),
-    }
+    })
 }
 
 fn receipt_obligations(outcome: &EvaluationOutcome) -> BTreeMap<&str, &ObligationResult> {
@@ -483,11 +531,35 @@ fn receipt_obligations(outcome: &EvaluationOutcome) -> BTreeMap<&str, &Obligatio
 }
 
 /// Compare two policy evaluations counterfactually while preserving the original decision.
-pub fn diff_policy(from_input: &EvaluationInput, to_input: &EvaluationInput) -> PolicyDiffReport {
+///
+/// # Errors
+///
+/// Returns [`DiffPolicyError::NonPolicyInputMismatch`] if `subject`, `context`,
+/// `observations`, or `grant` differ between `from_input` and `to_input`, or
+/// [`DiffPolicyError::CanonicalEncode`] if JCS encoding fails.
+pub fn diff_policy(
+    from_input: &EvaluationInput,
+    to_input: &EvaluationInput,
+) -> Result<PolicyDiffReport, DiffPolicyError> {
+    if from_input.subject != to_input.subject {
+        return Err(DiffPolicyError::NonPolicyInputMismatch { field: "subject" });
+    }
+    if from_input.context != to_input.context {
+        return Err(DiffPolicyError::NonPolicyInputMismatch { field: "context" });
+    }
+    if from_input.observations != to_input.observations {
+        return Err(DiffPolicyError::NonPolicyInputMismatch {
+            field: "observations",
+        });
+    }
+    if from_input.grant != to_input.grant {
+        return Err(DiffPolicyError::NonPolicyInputMismatch { field: "grant" });
+    }
+
     let from_outcome = evaluate(from_input);
     let to_outcome = evaluate(to_input);
-    let from_bytes = encode_outcome_jcs(&from_outcome);
-    let to_bytes = encode_outcome_jcs(&to_outcome);
+    let from_bytes = encode_outcome_jcs(&from_outcome)?;
+    let to_bytes = encode_outcome_jcs(&to_outcome)?;
 
     let from_obs = receipt_obligations(&from_outcome);
     let to_obs = receipt_obligations(&to_outcome);
@@ -517,7 +589,7 @@ pub fn diff_policy(from_input: &EvaluationInput, to_input: &EvaluationInput) -> 
             _ => (false, false),
         };
 
-    PolicyDiffReport {
+    Ok(PolicyDiffReport {
         from_policy_id: from_input.policy.id.clone(),
         to_policy_id: to_input.policy.id.clone(),
         from_digest: sha256_hex(&from_bytes),
@@ -529,5 +601,5 @@ pub fn diff_policy(from_input: &EvaluationInput, to_input: &EvaluationInput) -> 
         missing_evidence_obligations,
         ordinary_eligibility_changed,
         effective_eligibility_changed,
-    }
+    })
 }

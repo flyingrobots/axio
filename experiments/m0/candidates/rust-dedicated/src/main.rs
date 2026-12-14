@@ -35,7 +35,7 @@ fn cmd_evaluate(input_path: &Path) -> Result<ExitCode, String> {
     let raw = read_input_file(input_path)?;
     let input = decode_input(&raw).map_err(|err| err.to_string())?;
     let outcome = evaluate(&input);
-    let canonical = encode_outcome_jcs(&outcome);
+    let canonical = encode_outcome_jcs(&outcome).map_err(|err| err.to_string())?;
     io::stdout()
         .write_all(&canonical)
         .map_err(|err| format!("failed to write stdout: {err}"))?;
@@ -49,7 +49,7 @@ fn cmd_verify(input_path: &Path, receipt_path: &Path) -> Result<ExitCode, String
     let raw = read_input_file(input_path)?;
     let input = decode_input(&raw).map_err(|err| err.to_string())?;
     let expected = read_input_file(receipt_path)?;
-    let report = verify_bytes(&input, &expected);
+    let report = verify_bytes(&input, &expected).map_err(|err| err.to_string())?;
     let json = serde_json::to_vec(&report).map_err(|err| err.to_string())?;
     io::stdout()
         .write_all(&json)
@@ -66,7 +66,7 @@ fn cmd_diff_policy(from_path: &Path, to_path: &Path) -> Result<ExitCode, String>
     let to_raw = read_input_file(to_path)?;
     let from_input = decode_input(&from_raw).map_err(|err| err.to_string())?;
     let to_input = decode_input(&to_raw).map_err(|err| err.to_string())?;
-    let report = diff_policy(&from_input, &to_input);
+    let report = diff_policy(&from_input, &to_input).map_err(|err| err.to_string())?;
     let json = serde_json::to_vec(&report).map_err(|err| err.to_string())?;
     io::stdout()
         .write_all(&json)
@@ -84,7 +84,7 @@ fn cmd_bench(input_path: &Path, iterations_raw: &str) -> Result<ExitCode, String
     let raw = read_input_file(input_path)?;
     let input = decode_input(&raw).map_err(|err| err.to_string())?;
     let outcome = evaluate(&input);
-    let canonical = encode_outcome_jcs(&outcome);
+    let canonical = encode_outcome_jcs(&outcome).map_err(|err| err.to_string())?;
 
     let start_load = Instant::now();
     for _ in 0..iterations {
@@ -101,13 +101,16 @@ fn cmd_bench(input_path: &Path, iterations_raw: &str) -> Result<ExitCode, String
 
     let start_encode = Instant::now();
     for _ in 0..iterations {
-        let _ = black_box(encode_outcome_jcs(black_box(&outcome)));
+        let encoded = encode_outcome_jcs(black_box(&outcome)).map_err(|err| err.to_string())?;
+        let _ = black_box(encoded);
     }
     let receipt_encode_micros = start_encode.elapsed().as_micros();
 
     let start_verify = Instant::now();
     for _ in 0..iterations {
-        let _ = black_box(verify_bytes(black_box(&input), black_box(&canonical)));
+        let verified = verify_bytes(black_box(&input), black_box(&canonical))
+            .map_err(|err| err.to_string())?;
+        let _ = black_box(verified);
     }
     let verify_micros = start_verify.elapsed().as_micros();
 

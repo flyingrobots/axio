@@ -5,11 +5,11 @@
 )]
 
 use axio_m0_rust_dedicated::{
-    AppliedException, ErrorCategory, ErrorReason, EvaluationContext, EvaluationInput,
-    EvaluationOutcome, ExceptionGrant, ObligationReason, ObligationState, Observation, Policy,
-    PolicyDependency, Subject,
+    AppliedException, DiffPolicyError, ErrorCategory, ErrorReason, EvaluationContext,
+    EvaluationInput, EvaluationOutcome, ExceptionGrant, ObligationReason, ObligationState,
+    Observation, Policy, PolicyDependency, Subject,
     eval::{diff_policy, encode_outcome_jcs, evaluate, verify_bytes},
-    jcs::{JcsValue, to_canonical_string},
+    jcs::{JCS_MAX_SAFE_INT, JCS_MIN_SAFE_INT, JcsError, JcsValue, to_canonical_string},
 };
 use std::{collections::BTreeMap, fs, process::Command};
 use tempfile::TempDir;
@@ -424,12 +424,12 @@ fn jcs_serializer_enforces_rfc8785_utf16_key_order_escaping_and_canonical_receip
         ),
     ]);
     assert_eq!(
-        to_canonical_string(&val),
+        to_canonical_string(&val).unwrap(),
         "{\"a\":\"x\\n\\t\\\"\\\\\\u0001\",\"\u{10000}\":1,\"\u{E000}\":2}"
     );
 
     let input = build_input(standard_policy(), vec![obs_pass(), obs_ready()], None);
-    let bytes = encode_outcome_jcs(&evaluate(&input));
+    let bytes = encode_outcome_jcs(&evaluate(&input)).unwrap();
     let expected = concat!(
         r#"{"effective_eligibility":true,"#,
         r#""evaluator_semantics":"axio.m0.2.eval/1","#,
@@ -449,7 +449,7 @@ fn jcs_serializer_enforces_rfc8785_utf16_key_order_escaping_and_canonical_receip
 
     // Reordering observations produces byte-identical canonical bytes.
     let reversed = build_input(standard_policy(), vec![obs_ready(), obs_pass()], None);
-    assert_eq!(bytes, encode_outcome_jcs(&evaluate(&reversed)));
+    assert_eq!(bytes, encode_outcome_jcs(&evaluate(&reversed)).unwrap());
 }
 
 #[test]
@@ -457,11 +457,11 @@ fn offline_verify_and_counterfactual_diff_preserve_original_receipt() {
     let from = build_input(ci_only_policy(), vec![obs_pass()], None);
     let to = build_input(standard_policy(), vec![obs_pass()], None);
 
-    let from_bytes = encode_outcome_jcs(&evaluate(&from));
-    assert!(verify_bytes(&from, &from_bytes).verified);
-    assert!(!verify_bytes(&from, b"{}").verified);
+    let from_bytes = encode_outcome_jcs(&evaluate(&from)).unwrap();
+    assert!(verify_bytes(&from, &from_bytes).unwrap().verified);
+    assert!(!verify_bytes(&from, b"{}").unwrap().verified);
 
-    let diff = diff_policy(&from, &to);
+    let diff = diff_policy(&from, &to).unwrap();
     assert_eq!(diff.from_policy_id, "ci-only");
     assert_eq!(diff.to_policy_id, "standard");
     assert_eq!(diff.added_obligations, vec!["review"]);
@@ -469,6 +469,125 @@ fn offline_verify_and_counterfactual_diff_preserve_original_receipt() {
     assert_eq!(diff.missing_evidence_obligations, vec!["review"]);
     assert!(diff.ordinary_eligibility_changed);
     assert!(diff.effective_eligibility_changed);
+}
+
+#[test]
+fn acyclic_policy_dependencies_require_transitive_prerequisites_and_reject_unknown_endpoints() {
+    // Acyclic dependency `ci>review` pulls `review` into evaluation even when only `ci` is listed in `required`.
+    let mut dep_policy = ci_only_policy();
+    dep_policy.id = "ci-requires-review".to_owned();
+    dep_policy.dependencies = vec![PolicyDependency {
+        from: "ci".to_owned(),
+        to: "review".to_owned(),
+    }];
+    let EvaluationOutcome::Receipt(missing_prereq) =
+        evaluate(&build_input(dep_policy.clone(), vec![obs_pass()], None))
+    else {
+        panic!("expected receipt for acyclic dependency policy");
+    };
+    assert_eq!(missing_prereq.obligations.len(), 2);
+    assert_eq!(missing_prereq.obligations[0].id, "ci");
+    assert_eq!(missing_prereq.obligations[0].state, ObligationState::Met);
+    assert_eq!(missing_prereq.obligations[1].id, "review");
+    assert_eq!(
+        missing_prereq.obligations[1].state,
+        ObligationState::Unknown
+    );
+    assert!(!missing_prereq.ordinary_eligibility);
+    assert!(!missing_prereq.effective_eligibility);
+
+    // Providing review evidence satisfies the transitive prerequisite.
+    let EvaluationOutcome::Receipt(satisfied_prereq) = evaluate(&build_input(
+        dep_policy,
+        vec![obs_pass(), obs_ready()],
+        None,
+    )) else {
+        panic!("expected receipt");
+    };
+    assert!(satisfied_prereq.ordinary_eligibility);
+    assert!(satisfied_prereq.effective_eligibility);
+
+    // Unknown obligation in a dependency endpoint is rejected as `invalid-policy`.
+    let mut bad_dep = ci_only_policy();
+    bad_dep.dependencies = vec![PolicyDependency {
+        from: "ci".to_owned(),
+        to: "deploy".to_owned(),
+    }];
+    let EvaluationOutcome::Error(err) = evaluate(&build_input(bad_dep, vec![obs_pass()], None))
+    else {
+        panic!("expected invalid-policy error for unknown dependency endpoint");
+    };
+    assert_eq!(err.error_category, ErrorCategory::InvalidPolicy);
+    assert_eq!(err.reason, ErrorReason::PolicyUnknownDependency);
+}
+
+#[test]
+fn jcs_rejects_integers_outside_ieee754_safe_range() {
+    assert_eq!(
+        to_canonical_string(&JcsValue::Int(JCS_MAX_SAFE_INT)).unwrap(),
+        "9007199254740991"
+    );
+    assert_eq!(
+        to_canonical_string(&JcsValue::Int(JCS_MIN_SAFE_INT)).unwrap(),
+        "-9007199254740991"
+    );
+
+    let too_large = JCS_MAX_SAFE_INT + 1;
+    assert_eq!(
+        to_canonical_string(&JcsValue::Int(too_large)),
+        Err(JcsError::UnsafeInteger {
+            value: too_large,
+            min: JCS_MIN_SAFE_INT,
+            max: JCS_MAX_SAFE_INT,
+        })
+    );
+
+    let too_small = JCS_MIN_SAFE_INT - 1;
+    assert_eq!(
+        to_canonical_string(&JcsValue::Int(too_small)),
+        Err(JcsError::UnsafeInteger {
+            value: too_small,
+            min: JCS_MIN_SAFE_INT,
+            max: JCS_MAX_SAFE_INT,
+        })
+    );
+}
+
+#[test]
+fn diff_policy_rejects_differing_non_policy_inputs() {
+    let from = build_input(ci_only_policy(), vec![obs_pass()], None);
+
+    let mut diff_subject = build_input(standard_policy(), vec![obs_pass()], None);
+    diff_subject.subject.head = "H99".to_owned();
+    assert_eq!(
+        diff_policy(&from, &diff_subject),
+        Err(DiffPolicyError::NonPolicyInputMismatch { field: "subject" })
+    );
+
+    let mut diff_context = build_input(standard_policy(), vec![obs_pass()], None);
+    diff_context.context.evaluation_tick = 101;
+    assert_eq!(
+        diff_policy(&from, &diff_context),
+        Err(DiffPolicyError::NonPolicyInputMismatch { field: "context" })
+    );
+
+    let diff_observations = build_input(standard_policy(), vec![obs_pass(), obs_ready()], None);
+    assert_eq!(
+        diff_policy(&from, &diff_observations),
+        Err(DiffPolicyError::NonPolicyInputMismatch {
+            field: "observations"
+        })
+    );
+
+    let diff_grant = build_input(
+        standard_policy(),
+        vec![obs_pass()],
+        Some(maintainer_grant()),
+    );
+    assert_eq!(
+        diff_policy(&from, &diff_grant),
+        Err(DiffPolicyError::NonPolicyInputMismatch { field: "grant" })
+    );
 }
 
 #[test]
