@@ -153,6 +153,14 @@ def compute_metrics() -> dict[str, Any]:
     saved_uncensored: dict[str, list[int]] = {
         k: [] for k in POLICY_KEYS if k != "p0"
     }
+    observed_pre_term_waits: list[int] = []
+    hypothetical_post_term_waits: list[int] = []
+    wait_decomposition_by_candidate: dict[str, dict[str, Any]] = {}
+    post_term_nonzero_by_pr: dict[str, int] = {}
+    pr_observed_pre_term: dict[str, int] = {}
+    pr_hypothetical_post_term: dict[str, int] = {}
+    ruleset_enforced_blocking_s = 0
+    candidates_missing_non_cr_readiness = 0
     wait_p0_censored_lower_bounds: list[int] = []
     pr_wait_uncensored: dict[str, dict[str, int]] = {
         k: {} for k in POLICY_KEYS
@@ -173,14 +181,38 @@ def compute_metrics() -> dict[str, Any]:
             cr_comp_t = parse_ts(ts["t_coderabbit_completed"])
 
             if ci_t is None or rev_t is None or elig_t is None or term_t is None:
+                candidates_missing_non_cr_readiness += 1
                 continue
             other_ready_t = max(ci_t, rev_t, elig_t)
             if other_ready_t > term_t:
+                candidates_missing_non_cr_readiness += 1
                 continue
 
             if cr_comp_t is not None:
                 pr_has_observed_completed.add(pr_key)
                 w_p0 = max(0, cr_comp_t - other_ready_t)
+                w_pre = max(0, min(cr_comp_t, term_t) - other_ready_t)
+                w_post = max(0, cr_comp_t - max(term_t, other_ready_t))
+                observed_pre_term_waits.append(w_pre)
+                hypothetical_post_term_waits.append(w_post)
+                wait_decomposition_by_candidate[c["candidate_id"]] = {
+                    "pull_request": pr_key,
+                    "modeled_strict_wait_s": w_p0,
+                    "observed_pre_termination_s": w_pre,
+                    "hypothetical_post_termination_s": w_post,
+                }
+                if w_post > 0:
+                    post_term_nonzero_by_pr[pr_key] = (
+                        post_term_nonzero_by_pr.get(pr_key, 0) + w_post
+                    )
+                pr_observed_pre_term[pr_key] = (
+                    pr_observed_pre_term.get(pr_key, 0) + w_pre
+                )
+                pr_hypothetical_post_term[pr_key] = (
+                    pr_hypothetical_post_term.get(pr_key, 0) + w_post
+                )
+                if pr["github_ruleset_coderabbit_required"]:
+                    ruleset_enforced_blocking_s += w_pre
                 wait_uncensored["p0"].append(w_p0)
                 pr_wait_uncensored["p0"][pr_key] = (
                     pr_wait_uncensored["p0"].get(pr_key, 0) + w_p0
@@ -541,6 +573,45 @@ def compute_metrics() -> dict[str, Any]:
                 "uncensored_completed_candidates": {
                     pk: summarize_dist(wait_uncensored[pk]) for pk in POLICY_KEYS
                 },
+                "observed_pre_termination_wait": {
+                    "epistemic_label": "derived_measurement",
+                    "formula": "max(0, min(t_coderabbit_completed, t_merged_or_superseded) - t_other_obligations_ready)",
+                    "note": "Observed wall-clock interval after non-CodeRabbit obligations were ready and before actual candidate termination (merge or supersession).",
+                    "distribution": summarize_dist(observed_pre_term_waits),
+                    "by_candidate": wait_decomposition_by_candidate,
+                },
+                "hypothetical_post_termination_wait": {
+                    "epistemic_label": "counterfactual_outcome",
+                    "formula": "max(0, t_coderabbit_completed - max(t_merged_or_superseded, t_other_obligations_ready))",
+                    "note": "Additional hypothetical waiting occurring strictly after actual candidate termination under mandatory CodeRabbit completion (p0-strict-completion); never historically incurred delay.",
+                    "distribution": summarize_dist(hypothetical_post_term_waits),
+                    "nonzero_candidates_count": sum(
+                        1 for v in hypothetical_post_term_waits if v > 0
+                    ),
+                    "nonzero_by_pull_request": dict(
+                        sorted(post_term_nonzero_by_pr.items())
+                    ),
+                },
+                "actual_evidenced_blocking": {
+                    "epistemic_label": "observed_fact",
+                    "github_ruleset_coderabbit_required_prs": sum(
+                        1 for p in prs if p["github_ruleset_coderabbit_required"]
+                    ),
+                    "total_sampled_prs": len(prs),
+                    "ruleset_enforced_blocking_s": ruleset_enforced_blocking_s,
+                    "operational_pre_termination_wait_s": sum(observed_pre_term_waits),
+                    "note": "0/12 sampled PRs required CodeRabbit in GitHub branch rulesets (ruleset-enforced blocking = 0 s). Observed pre-termination waiting reflects operational workflow convention rather than GitHub ruleset enforcement.",
+                },
+                "indeterminate_intervals": {
+                    "epistemic_label": "unresolved_uncertainty",
+                    "unobserved_or_fully_censored_prs_count": len(
+                        pr_unobserved_or_fully_censored
+                    ),
+                    "unobserved_or_fully_censored_prs": pr_unobserved_or_fully_censored,
+                    "partially_censored_prs_count": len(pr_partially_censored),
+                    "partially_censored_prs": pr_partially_censored,
+                    "candidates_missing_non_cr_readiness": candidates_missing_non_cr_readiness,
+                },
                 "counterfactual_time_saved_vs_p0": {
                     pk: summarize_dist(saved_uncensored[pk])
                     for pk in POLICY_KEYS
@@ -559,6 +630,12 @@ def compute_metrics() -> dict[str, Any]:
                     pk: summarize_dist(list(pr_wait_uncensored[pk].values()))
                     for pk in POLICY_KEYS
                 },
+                "observed_pre_termination_pr_sums": summarize_dist(
+                    list(pr_observed_pre_term.values())
+                ),
+                "hypothetical_post_termination_pr_sums": summarize_dist(
+                    list(pr_hypothetical_post_term.values())
+                ),
                 "unobserved_or_fully_censored_prs": pr_unobserved_or_fully_censored,
                 "partially_censored_prs": pr_partially_censored,
                 "p0_right_censored_pr_lower_bounds": summarize_dist(

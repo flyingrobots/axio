@@ -2,6 +2,9 @@
 
 This document preregisters the offline experimental protocol, versioned v1 Axio policy definitions, temporal reconstruction rules, finding adjudication rubric, required measurements, causal limitations, and v1 expressiveness gap analysis for evaluating CodeRabbit merge-gating policies before analyzing real-world pull request outcomes.
 
+> [!NOTE]
+> **Preserved original preregistration.** The body of this document is preserved intact as originally preregistered. Subsequent methodological refinements—separating observed pre-termination opportunity intervals from hypothetical post-termination waiting, distinguishing historical ruleset and operational workflow baselines from hypothetical strict completion, and recording prospective hypotheses—are documented transparently in [AMENDMENT-01.md](AMENDMENT-01.md).
+
 ## Table of Contents
 
 - [1. Research Question and Conceptual Separation](#1-research-question-and-conceptual-separation)

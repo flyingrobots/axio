@@ -20,10 +20,22 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const POLICY_FILES: [(&str, &str); 6] = [
+const POLICY_FILES: [(&str, &str); 9] = [
     (
         "coderabbit-exp/p0-historical/v1",
         "experiments/coderabbit/policies/p0-historical.json",
+    ),
+    (
+        "coderabbit-exp/p0-ruleset-historical/v1",
+        "experiments/coderabbit/policies/p0-ruleset-historical.json",
+    ),
+    (
+        "coderabbit-exp/p0-workflow-operational/v1",
+        "experiments/coderabbit/policies/p0-workflow-operational.json",
+    ),
+    (
+        "coderabbit-exp/p0-strict-completion/v1",
+        "experiments/coderabbit/policies/p0-strict-completion.json",
     ),
     (
         "coderabbit-exp/p1-advisory/v1",
