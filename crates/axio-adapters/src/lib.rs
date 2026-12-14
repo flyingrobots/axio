@@ -8,8 +8,15 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs, clippy::print_stdout, clippy::print_stderr, clippy::exit)]
 
+pub mod enforce;
 pub mod github;
 
+pub use enforce::{
+    EnforcedDecision, EnforcedGateGuard, EnforcedVerdict, EnforcementProfileConfig, GateMode,
+    PolicyAuthoritySource, ProviderCheckStatus, ProviderEvent, ProviderEventKind, ReconciledState,
+    RefusalCode, RollbackAuditRecord, RollbackAuthorization, RollbackError, StatusPublisher,
+    execute_authorized_rollback, reconcile_events,
+};
 pub use github::{
     AdapterError, GitHubCheckRun, GitHubCheckRunPage, GitHubPullRequestSnapshot, GitHubReview,
     GitHubReviewPage, GitHubSnapshot, GitHubThreadPage, github_subject_id,
