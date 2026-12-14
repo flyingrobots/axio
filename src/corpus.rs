@@ -279,7 +279,12 @@ struct Provider {
 }
 
 fn provider(cases: &Rows<Case>, bytes: &[u8]) -> Check<()> {
-    let scenario: Provider = serde_json::from_slice(bytes).map_err(|_| Refusal::Provider)?;
+    // A derived struct also accepts a positional sequence. Require an object
+    // and check every key before nested values can overwrite a duplicate.
+    let text = std::str::from_utf8(bytes).map_err(|_| Refusal::Provider)?;
+    let fields = parley_vous::messages::from_line(text).map_err(|_| Refusal::Provider)?;
+    let scenario: Provider =
+        serde_json::from_value(Value::Object(fields)).map_err(|_| Refusal::Provider)?;
     if cases.contains_key(&scenario.scenario)
         || scenario.eligibility_case != "success"
         || cases.get("success").ok_or(Refusal::Coverage)?.effective != "yes"
