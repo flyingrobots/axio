@@ -195,31 +195,28 @@ fn is_fresh(tick: i64, context: &EvaluationContext) -> bool {
     tick >= context.window_start_tick && tick <= context.window_end_tick
 }
 
-fn applicable_polarity(
+fn is_applicable(
     kind: ObligationKind,
     obs: &Observation,
     subject: &Subject,
     context: &EvaluationContext,
-) -> Option<OutcomePolarity> {
-    if obs.obligation != kind.as_str()
-        || !subject_matches(obs, subject)
-        || !producer_trusted(kind, &obs.producer, context)
-        || !is_fresh(obs.tick, context)
-        || obs.collection != "complete"
-    {
-        return None;
-    }
-    outcome_polarity(kind, &obs.outcome)
+) -> bool {
+    obs.obligation == kind.as_str()
+        && subject_matches(obs, subject)
+        && producer_trusted(kind, &obs.producer, context)
+        && is_fresh(obs.tick, context)
+        && obs.collection == "complete"
 }
 
 fn evaluate_obligation(kind: ObligationKind, input: &EvaluationInput) -> ObligationResult {
-    let applicable: Vec<(&Observation, OutcomePolarity)> = input
+    // Keep every applicable observation (even with an unrecognized outcome) before
+    // computing `max_attempt`, so a newer attempt with an unrecognized outcome
+    // supersedes an earlier success instead of falling back to it.
+    let applicable: Vec<(&Observation, Option<OutcomePolarity>)> = input
         .observations
         .iter()
-        .filter_map(|obs| {
-            applicable_polarity(kind, obs, &input.subject, &input.context)
-                .map(|polarity| (obs, polarity))
-        })
+        .filter(|obs| is_applicable(kind, obs, &input.subject, &input.context))
+        .map(|obs| (obs, outcome_polarity(kind, &obs.outcome)))
         .collect();
 
     let Some(max_attempt) = applicable.iter().map(|(obs, _)| obs.attempt).max() else {
@@ -234,24 +231,36 @@ fn evaluate_obligation(kind: ObligationKind, input: &EvaluationInput) -> Obligat
     let mut evidence_ids = BTreeSet::new();
     let mut has_positive = false;
     let mut has_adverse = false;
+    let mut has_unrecognized = false;
     for (obs, polarity) in applicable {
         if obs.attempt == max_attempt {
-            evidence_ids.insert(obs.identity.clone());
             match polarity {
-                OutcomePolarity::Positive => has_positive = true,
-                OutcomePolarity::Adverse => has_adverse = true,
+                Some(OutcomePolarity::Positive) => {
+                    evidence_ids.insert(obs.identity.clone());
+                    has_positive = true;
+                }
+                Some(OutcomePolarity::Adverse) => {
+                    evidence_ids.insert(obs.identity.clone());
+                    has_adverse = true;
+                }
+                None => {
+                    has_unrecognized = true;
+                }
             }
         }
     }
 
-    let (state, reason) = match (has_positive, has_adverse) {
-        (true, true) => (
+    let (state, reason) = match (has_positive, has_adverse, has_unrecognized) {
+        (true, true, _) => (
             ObligationState::Unknown,
             ObligationReason::EvidenceContradiction,
         ),
-        (true, false) => (ObligationState::Met, ObligationReason::EvidenceSatisfied),
-        (false, true) => (ObligationState::Failed, ObligationReason::EvidenceFailed),
-        (false, false) => (ObligationState::Unknown, ObligationReason::EvidenceMissing),
+        (true, false, false) => (ObligationState::Met, ObligationReason::EvidenceSatisfied),
+        (false, true, false) => (ObligationState::Failed, ObligationReason::EvidenceFailed),
+        _ => {
+            evidence_ids.clear();
+            (ObligationState::Unknown, ObligationReason::EvidenceMissing)
+        }
     };
 
     ObligationResult {

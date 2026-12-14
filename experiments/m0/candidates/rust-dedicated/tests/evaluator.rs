@@ -591,6 +591,32 @@ fn diff_policy_rejects_differing_non_policy_inputs() {
 }
 
 #[test]
+fn unrecognized_newer_attempt_supersedes_earlier_success() {
+    let mut attempt1 = obs_pass();
+    attempt1.identity = "c1".to_owned();
+    attempt1.attempt = 1;
+    let mut attempt2 = obs_pass();
+    attempt2.identity = "c2".to_owned();
+    attempt2.attempt = 2;
+    attempt2.outcome = "cancelled".to_owned();
+
+    let EvaluationOutcome::Receipt(receipt) = evaluate(&build_input(
+        ci_only_policy(),
+        vec![attempt1, attempt2],
+        None,
+    )) else {
+        panic!("expected negative receipt when newer attempt has unrecognized outcome");
+    };
+    assert!(!receipt.ordinary_eligibility);
+    assert!(!receipt.effective_eligibility);
+    assert_eq!(receipt.obligations[0].state, ObligationState::Unknown);
+    assert_eq!(
+        receipt.obligations[0].reason,
+        ObligationReason::EvidenceMissing
+    );
+}
+
+#[test]
 fn cli_supports_evaluate_verify_diff_policy_and_bench() {
     let bin = env!("CARGO_BIN_EXE_axio-m0-rust-dedicated");
     let dir = TempDir::new().unwrap();
