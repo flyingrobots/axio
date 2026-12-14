@@ -214,3 +214,53 @@ fn provider_boundary_demo_and_baton_consumer_projection_preserve_authority_bound
     assert!(!view.authorizes_merge);
     assert_eq!(view.obligations.len(), 2);
 }
+
+#[test]
+fn single_finisher_never_reports_cross_implementation_agreement() {
+    let run = axio_m0_harness::RawCandidateRun {
+        exit_code: Some(0),
+        raw_stdout: b"{}".to_vec(),
+        raw_stdout_sha256: "abc".to_owned(),
+        raw_stderr: Vec::new(),
+        duration_micros: 10,
+    };
+    let mut one = BTreeMap::new();
+    one.insert("only-one".to_owned(), (true, run));
+    let single = compare_cross_implementation("success", &one);
+    assert!(
+        !single.semantic_agreement,
+        "a single finisher has not been compared against another implementation"
+    );
+    assert!(
+        !single.byte_identical,
+        "a single finisher cannot establish cross-implementation byte identity"
+    );
+}
+
+#[test]
+fn duplicate_candidate_ids_are_rejected_before_writing_artifacts() {
+    let out_dir = tempfile::tempdir().unwrap();
+    let target = out_dir.path().join("results");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_axio-m0-harness"))
+        .args([
+            "grade",
+            "--repo",
+            repo_root().to_str().unwrap(),
+            "--out",
+            target.to_str().unwrap(),
+            "--candidate",
+            "dup=python3 -c pass",
+            "--candidate",
+            "dup=python3 -c pass",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        !output.status.success(),
+        "duplicate candidate IDs must fail closed"
+    );
+    assert!(
+        !target.exists(),
+        "duplicate candidate IDs must fail before creating output directory"
+    );
+}
