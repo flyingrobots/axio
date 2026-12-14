@@ -214,35 +214,109 @@ fn analyze_script_reproduces_feasibility_metrics_deterministically() {
             "feasibility-metrics.json must contain top-level key {key:?}"
         );
     }
+
+    let m02 = &metrics["metrics"]["m02_candidate_incremental_wall_clock_wait"];
+    assert_eq!(
+        m02["uncensored_completed_candidates"]["p0"]["sum_s"].as_i64(),
+        Some(3329),
+        "modeled strict-wait counterfactual total must remain 3,329 s"
+    );
+    assert_eq!(
+        m02["p0_right_censored_lower_bounds"]["distribution"]["sum_s"].as_i64(),
+        Some(1186),
+        "right-censored lower bound must remain 1,186 s"
+    );
+
+    let pre = m02
+        .get("observed_pre_termination_wait")
+        .expect("m02 must report observed_pre_termination_wait");
+    assert_eq!(
+        pre["distribution"]["count"].as_i64(),
+        Some(7),
+        "observed_pre_termination_wait must cover n=7 uncensored candidates"
+    );
+    assert_eq!(
+        pre["distribution"]["sum_s"].as_i64(),
+        Some(2531),
+        "observed_pre_termination_wait sum_s must equal 2,531 s"
+    );
+
+    let post = m02
+        .get("hypothetical_post_termination_wait")
+        .expect("m02 must report hypothetical_post_termination_wait");
+    assert_eq!(
+        post["distribution"]["sum_s"].as_i64(),
+        Some(798),
+        "hypothetical_post_termination_wait sum_s must equal 798 s"
+    );
+    let post_by_pr = post
+        .get("nonzero_by_pull_request")
+        .and_then(Value::as_object)
+        .expect("hypothetical_post_termination_wait must include nonzero_by_pull_request");
+    assert_eq!(
+        post_by_pr
+            .get("flyingrobots/axio#17")
+            .and_then(Value::as_i64),
+        Some(298),
+        "axio#17 hypothetical post-termination wait must be 298 s"
+    );
+    assert_eq!(
+        post_by_pr
+            .get("flyingrobots/taskalisk#431")
+            .and_then(Value::as_i64),
+        Some(27),
+        "taskalisk#431 hypothetical post-termination wait must be 27 s"
+    );
+    assert_eq!(
+        post_by_pr
+            .get("flyingrobots/taskalisk#525")
+            .and_then(Value::as_i64),
+        Some(473),
+        "taskalisk#525 hypothetical post-termination wait must be 473 s"
+    );
+    assert_eq!(
+        post_by_pr.len(),
+        3,
+        "only axio#17, taskalisk#431, and taskalisk#525 have nonzero post-termination wait"
+    );
+
+    let blocking = m02
+        .get("actual_evidenced_blocking")
+        .expect("m02 must report actual_evidenced_blocking");
+    assert_eq!(
+        blocking["github_ruleset_coderabbit_required_prs"].as_i64(),
+        Some(0),
+        "0/12 PRs required CodeRabbit in GitHub rulesets"
+    );
+    assert_eq!(
+        blocking["ruleset_enforced_blocking_s"].as_i64(),
+        Some(0),
+        "actual GitHub ruleset-enforced blocking must be 0 s"
+    );
+    assert_eq!(
+        blocking["operational_pre_termination_wait_s"].as_i64(),
+        Some(2531),
+        "operational pre-termination wait must equal 2,531 s"
+    );
+
+    let indeterminate = m02
+        .get("indeterminate_intervals")
+        .expect("m02 must report indeterminate_intervals");
+    assert_eq!(
+        indeterminate["unobserved_or_fully_censored_prs_count"].as_i64(),
+        Some(5),
+        "indeterminate intervals must report 5 unobserved/fully-censored PRs"
+    );
 }
 
-#[test]
-fn feasibility_report_links_resolve_and_experiment_tree_has_no_machine_paths() {
-    let report_path = Path::new("experiments/coderabbit/FEASIBILITY_REPORT.md");
-    let report = fs::read_to_string(report_path)
-        .expect("experiments/coderabbit/FEASIBILITY_REPORT.md must exist");
-
-    for required in [
-        "observed_fact",
-        "derived_measurement",
-        "counterfactual_outcome",
-        "assumption",
-        "unresolved_uncertainty",
-        "feasibility-metrics.json",
-        "adjudication.json",
-        "prospective",
-    ] {
-        assert!(
-            report.contains(required),
-            "FEASIBILITY_REPORT.md must include {required:?}"
-        );
-    }
-
-    let report_dir = report_path
+fn assert_markdown_local_links_resolve(doc_path: &Path) -> BTreeSet<String> {
+    let content = fs::read_to_string(doc_path)
+        .unwrap_or_else(|err| panic!("failed to read {}: {err}", doc_path.display()));
+    let doc_dir = doc_path
         .parent()
-        .expect("FEASIBILITY_REPORT.md must have parent directory");
+        .expect("markdown document must have parent directory");
     let mut checked_links = BTreeSet::new();
-    let mut rest = report.as_str();
+    let mut rest = content.as_str();
     while let Some((_, after_open)) = rest.split_once("](") {
         let Some((raw_target, after_close)) = after_open.split_once(')') else {
             break;
@@ -261,17 +335,88 @@ fn feasibility_report_links_resolve_and_experiment_tree_has_no_machine_paths() {
         if path_part.is_empty() {
             continue;
         }
-        let resolved = report_dir.join(path_part);
+        let resolved = doc_dir.join(path_part);
         assert!(
             resolved.exists(),
-            "broken local link in FEASIBILITY_REPORT.md: {target} (resolved to {})",
+            "broken local link in {}: {target} (resolved to {})",
+            doc_path.display(),
             resolved.display()
         );
         checked_links.insert(path_part.to_owned());
     }
+    checked_links
+}
+
+#[test]
+fn feasibility_report_links_resolve_and_experiment_tree_has_no_machine_paths() {
+    let report_path = Path::new("experiments/coderabbit/FEASIBILITY_REPORT.md");
+    let report = fs::read_to_string(report_path)
+        .expect("experiments/coderabbit/FEASIBILITY_REPORT.md must exist");
+
+    for required in [
+        "observed_fact",
+        "derived_measurement",
+        "counterfactual_outcome",
+        "assumption",
+        "unresolved_uncertainty",
+        "feasibility-metrics.json",
+        "adjudication.json",
+        "prospective",
+        "AMENDMENT-01.md",
+        "2,531",
+        "798",
+        "p0-ruleset-historical",
+        "p0-workflow-operational",
+        "p0-strict-completion",
+        "Footprint",
+    ] {
+        assert!(
+            report.contains(required),
+            "FEASIBILITY_REPORT.md must include {required:?}"
+        );
+    }
+
+    let checked_links = assert_markdown_local_links_resolve(report_path);
     assert!(
         !checked_links.is_empty(),
         "FEASIBILITY_REPORT.md must link to local experiment artifacts"
+    );
+
+    let amendment_path = Path::new("experiments/coderabbit/AMENDMENT-01.md");
+    let amendment = fs::read_to_string(amendment_path)
+        .expect("experiments/coderabbit/AMENDMENT-01.md must exist");
+    for required in [
+        "p0-ruleset-historical",
+        "p0-workflow-operational",
+        "p0-strict-completion",
+        "p1-advisory",
+        "p2-bounded-5m",
+        "p2-bounded-10m",
+        "p2-bounded-15m",
+        "p2-bounded-30m",
+        "2,531",
+        "798",
+        "Footprint",
+        "10-minute",
+        "15-minute",
+        "blinded",
+    ] {
+        assert!(
+            amendment.contains(required),
+            "AMENDMENT-01.md must include {required:?}"
+        );
+    }
+    let amendment_links = assert_markdown_local_links_resolve(amendment_path);
+    assert!(
+        !amendment_links.is_empty(),
+        "AMENDMENT-01.md must link to local experiment artifacts"
+    );
+
+    let protocol = fs::read_to_string("experiments/coderabbit/PROTOCOL.md")
+        .expect("experiments/coderabbit/PROTOCOL.md must exist");
+    assert!(
+        protocol.contains("AMENDMENT-01.md"),
+        "PROTOCOL.md must link to AMENDMENT-01.md while preserving the original preregistration"
     );
 
     let mut files = Vec::new();
