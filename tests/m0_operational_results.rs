@@ -20,6 +20,12 @@ const REQUIRED_FIXTURES: [&str; 5] = [
     "docs/m0/provider.json",
 ];
 
+const FROZEN_M0_LOCKFILES: [&str; 3] = [
+    "experiments/m0/harness/Cargo.lock",
+    "experiments/m0/candidates/regorus-rego/Cargo.lock",
+    "experiments/m0/candidates/rust-dedicated/Cargo.lock",
+];
+
 const REQUIRED_LOCKFILES: [&str; 4] = [
     "Cargo.lock",
     "experiments/m0/harness/Cargo.lock",
@@ -322,13 +328,41 @@ fn operational_results_match_all_five_fixture_digests_and_host_environment() {
     ] {
         require_non_empty_str(host, field, "environments.host");
     }
-    verify_sha256_map(
-        root,
-        host.get("lockfile_digests")
-            .expect("environments.host.lockfile_digests must be present"),
-        &REQUIRED_LOCKFILES,
-        "environments.host.lockfile_digests",
+    let lockfiles = host
+        .get("lockfile_digests")
+        .and_then(Value::as_object)
+        .expect("environments.host.lockfile_digests must be a JSON object");
+    assert_eq!(
+        lockfiles.len(),
+        REQUIRED_LOCKFILES.len(),
+        "environments.host.lockfile_digests must contain {} entries",
+        REQUIRED_LOCKFILES.len()
     );
+    for rel in REQUIRED_LOCKFILES {
+        let recorded = lockfiles
+            .get(rel)
+            .and_then(Value::as_str)
+            .unwrap_or_else(|| panic!("environments.host.lockfile_digests missing {rel}"));
+        assert!(
+            recorded.len() == 64 && recorded.bytes().all(|b| b.is_ascii_hexdigit()),
+            "environments.host.lockfile_digests[{rel}] must be a 64-hex SHA-256 digest"
+        );
+    }
+    // Frozen M0.2 candidate/harness lockfiles must remain byte-identical on disk.
+    // Root Cargo.lock is the live workspace lockfile and evolves in M1+ milestones.
+    for rel in FROZEN_M0_LOCKFILES {
+        let recorded = lockfiles
+            .get(rel)
+            .and_then(Value::as_str)
+            .unwrap_or_else(|| panic!("environments.host.lockfile_digests missing {rel}"));
+        let bytes =
+            fs::read(root.join(rel)).unwrap_or_else(|err| panic!("failed to read {rel}: {err}"));
+        let actual = hex::encode(Sha256::digest(&bytes));
+        assert_eq!(
+            recorded, actual,
+            "environments.host.lockfile_digests digest mismatch for frozen {rel}"
+        );
+    }
 }
 
 #[test]
