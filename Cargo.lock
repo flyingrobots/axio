@@ -59,8 +59,10 @@ name = "axio"
 version = "0.1.0"
 dependencies = [
  "csv",
+ "hex",
  "jsonschema",
  "parley-vous",
+ "serde",
  "serde_json",
  "sha2 0.11.3",
  "tempfile",

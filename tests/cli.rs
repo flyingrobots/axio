@@ -239,7 +239,7 @@ fn malformed_inputs_leave_no_raw_content() {
     scene.mutate("cases.csv", "success,standard", "private-witness");
     scene.refuses("table");
     let receipts = scene.records(".parley-vous/receipts", Source::Receipt);
-    assert!(!receipts.is_empty());
+    assert!(receipts.iter().any(|line| line["event"] == "result"));
     assert!(!json!(receipts).to_string().contains("private-witness"));
 }
 
@@ -326,4 +326,75 @@ fn fresh_reader_distinguishes_runs_without_retaining_rejected_arguments() {
             );
         }
     }
+}
+
+#[test]
+fn input_identity_follows_the_checked_bytes() {
+    use sha2::{Digest, Sha256};
+    let scene = Scene::new();
+    let check = || {
+        let output = scene.command().arg("check").output().unwrap();
+        assert_eq!(output.status.code(), Some(0));
+        let records = scene.records(".parley-vous/receipts", Source::Receipt);
+        let lines = machine(&output);
+        let run = &lines.iter().find(|v| v["event"] == "run").unwrap()["run"];
+        let settled = records
+            .iter()
+            .find(|v| v["event"] == "receipt.inputs" && &v["run"] == run)
+            .expect("missing receipt.inputs");
+        let inputs = settled["inputs"].as_array().unwrap();
+        assert_eq!(inputs.len(), 5);
+        for name in [
+            "cases.csv",
+            "policies.csv",
+            "evidence.csv",
+            "grants.csv",
+            "provider.json",
+        ] {
+            let path = format!("docs/m0/{name}");
+            let bytes = fs::read(scene.0.path().join(&path)).unwrap();
+            let digest = hex::encode(Sha256::digest(bytes));
+            assert!(
+                inputs.contains(&json!({"path":path,"sha256":digest})),
+                "{path}"
+            );
+        }
+        settled["inv"].as_str().unwrap().to_owned()
+    };
+    let first = check();
+    assert_eq!(first, check());
+    // Insignificant whitespace keeps the provider example valid but changes its bytes.
+    scene.mutate("provider.json", "\"merged\": false", "\"merged\":  false");
+    assert_ne!(first, check());
+}
+
+#[test]
+fn unavailable_input_never_claims_a_digest() {
+    let scene = Scene::new();
+    fs::remove_file(scene.0.path().join("docs/m0/provider.json")).unwrap();
+    scene.refuses("unreadable");
+    let records = scene.records(".parley-vous/receipts", Source::Receipt);
+    let settled = records
+        .iter()
+        .find(|v| v["event"] == "receipt.inputs")
+        .expect("missing receipt.inputs");
+    assert!(
+        settled["inputs"]
+            .as_array()
+            .unwrap()
+            .contains(&json!({"path":"docs/m0/provider.json","error":"input.unreadable"}))
+    );
+}
+
+#[test]
+fn bare_invocation_describes_the_command_without_running_it() {
+    let output = Scene::new().command().output().unwrap();
+    assert_eq!(output.status.code(), Some(0));
+    let lines = machine(&output);
+    assert!(
+        lines
+            .iter()
+            .any(|v| v["event"] == "command" && v["name"] == "check")
+    );
+    assert!(lines.iter().all(|v| v["event"] != "result"));
 }
