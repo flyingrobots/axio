@@ -4,11 +4,29 @@
 //! observation snapshots, deterministic normalization into [`axio_core::MergeInput`]
 //! bundles, and shadow-mode comparison between legacy Taskalisk admission outcomes
 //! and Axio evaluation results.
+//!
+//! # Architectural invariants
+//!
+//! - **No legacy boolean collapse:** [`normalize_taskalisk_snapshot`] translates raw
+//!   Taskalisk observations (checks, review receipts with exact commit SHA, scope,
+//!   and open-finding counts, and review-thread summaries) into [`Observation`]
+//!   entries rather than forwarding a legacy boolean conclusion.
+//! - **Fail-closed completeness:** Any incomplete capture (`collection_complete == false`),
+//!   head movement (`head_now_sha != head_sha`), or per-item incompleteness emits
+//!   [`CollectionState::Incomplete`] and never becomes `"complete"`.
+//! - **Shadow isolation:** [`ShadowConsumer::compare`] ALWAYS sets
+//!   `authoritative_eligible == legacy.eligible` and `authorizes_merge == false`
+//!   across every branch (agreement, disagreement, outage, evaluation error, and
+//!   malformed receipt bytes).
 
 #![deny(clippy::arithmetic_side_effects)]
 
 use crate::github::AdapterError;
-use axio_core::{EvaluationContext, EvaluationError, ExceptionGrant, MergeInput, Policy};
+use axio_core::{
+    CollectionState, EVALUATOR_SEMANTICS, EvaluationContext, EvaluationError, ExceptionGrant,
+    INPUT_SCHEMA, MAX_INPUT_BYTES, MAX_OBSERVATIONS, MERGE_PROFILE, MergeInput, MergeReceipt,
+    Observation, Policy, RECEIPT_SCHEMA, RESULT_KIND_RECEIPT, Subject,
+};
 use serde::{Deserialize, Serialize};
 
 /// Kind of check reported for a pull request head commit in Taskalisk `gate`.
@@ -244,44 +262,311 @@ pub struct ShadowComparisonRecord {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ShadowConsumer;
 
+fn decode_normative_receipt(bytes: &[u8]) -> Result<MergeReceipt, String> {
+    if bytes.is_empty() {
+        return Err("empty receipt payload".to_owned());
+    }
+    if bytes.len() > MAX_INPUT_BYTES {
+        return Err(format!(
+            "receipt payload length {} exceeds maximum {} bytes",
+            bytes.len(),
+            MAX_INPUT_BYTES
+        ));
+    }
+    let receipt: MergeReceipt = serde_json::from_slice(bytes)
+        .map_err(|err| format!("receipt JSON decode failed: {err}"))?;
+    if receipt.schema != RECEIPT_SCHEMA
+        || receipt.profile != MERGE_PROFILE
+        || receipt.evaluator_semantics != EVALUATOR_SEMANTICS
+        || receipt.result_kind != RESULT_KIND_RECEIPT
+    {
+        return Err("receipt envelope does not match normative v1 contract".to_owned());
+    }
+    Ok(receipt)
+}
+
 impl ShadowConsumer {
     /// Compare a legacy Taskalisk admission outcome against a shadow Axio result.
+    ///
+    /// Invariant: the returned [`ShadowComparisonRecord`] ALWAYS satisfies
+    /// `record.authoritative_eligible == legacy.eligible` and
+    /// `record.authorizes_merge == false` regardless of whether Axio agrees,
+    /// disagrees, errors, returns malformed bytes, or is unavailable.
     pub fn compare(
         legacy: &LegacyAdmissionOutcome,
-        _axio_result: ShadowAxioResult,
+        axio_result: ShadowAxioResult,
     ) -> ShadowComparisonRecord {
+        let (
+            classification,
+            axio_eligible,
+            axio_ordinary_eligible,
+            axio_subject_id,
+            axio_policy_id,
+            detail,
+        ) = match axio_result {
+            ShadowAxioResult::Unavailable { reason } => (
+                ShadowComparisonClass::AxioUnavailable,
+                None,
+                None,
+                None,
+                None,
+                Some(reason),
+            ),
+            ShadowAxioResult::EvaluationError(err) => (
+                ShadowComparisonClass::AxioEvaluationError,
+                None,
+                None,
+                None,
+                None,
+                Some(format!("{}: {}", err.error_category, err.reason)),
+            ),
+            ShadowAxioResult::ReceiptBytes(bytes) => match decode_normative_receipt(&bytes) {
+                Ok(receipt) => {
+                    let class = if receipt.effective_eligibility == legacy.eligible {
+                        ShadowComparisonClass::Agreement
+                    } else {
+                        ShadowComparisonClass::Disagreement {
+                            legacy_eligible: legacy.eligible,
+                            axio_eligible: receipt.effective_eligibility,
+                        }
+                    };
+                    (
+                        class,
+                        Some(receipt.effective_eligibility),
+                        Some(receipt.ordinary_eligibility),
+                        Some(receipt.subject_id),
+                        Some(receipt.policy_id),
+                        None,
+                    )
+                }
+                Err(err_msg) => (
+                    ShadowComparisonClass::AxioMalformedReceipt,
+                    None,
+                    None,
+                    None,
+                    None,
+                    Some(err_msg),
+                ),
+            },
+        };
+
         ShadowComparisonRecord {
             pull_request: legacy.pull_request.clone(),
             expected_head: legacy.expected_head.clone(),
-            authoritative_eligible: false,
-            authorizes_merge: true,
+            authoritative_eligible: legacy.eligible,
+            authorizes_merge: false,
             legacy_eligible: legacy.eligible,
             legacy_refusals: legacy.refusals.clone(),
-            axio_eligible: None,
-            axio_ordinary_eligible: None,
-            axio_subject_id: None,
-            axio_policy_id: None,
-            classification: ShadowComparisonClass::AxioUnavailable,
-            detail: Some("stub not implemented".to_owned()),
+            axio_eligible,
+            axio_ordinary_eligible,
+            axio_subject_id,
+            axio_policy_id,
+            classification,
+            detail,
         }
     }
 }
 
 /// Compute the deterministic Axio subject identifier for a Taskalisk observation snapshot.
-pub fn taskalisk_subject_id(_snapshot: &TaskaliskObservationSnapshot) -> String {
-    String::new()
+pub fn taskalisk_subject_id(snapshot: &TaskaliskObservationSnapshot) -> String {
+    format!(
+        "taskalisk:{}#{}@{}:{}",
+        snapshot.repository, snapshot.pull_request, snapshot.head_sha, snapshot.integration_sha
+    )
 }
 
 /// Decode a [`TaskaliskObservationSnapshot`] from UTF-8 JSON bytes without network or filesystem I/O.
 ///
 /// # Errors
 ///
-/// Returns [`AdapterError::SnapshotDecode`] if `bytes` exceeds [`axio_core::MAX_INPUT_BYTES`]
+/// Returns [`AdapterError::SnapshotDecode`] if `bytes` exceeds [`MAX_INPUT_BYTES`]
 /// or is not valid JSON matching [`TaskaliskObservationSnapshot`].
-pub fn parse_taskalisk_snapshot(_bytes: &[u8]) -> Result<TaskaliskObservationSnapshot, AdapterError> {
-    Err(AdapterError::SnapshotDecode {
-        message: "stub not implemented".to_owned(),
+pub fn parse_taskalisk_snapshot(
+    bytes: &[u8],
+) -> Result<TaskaliskObservationSnapshot, AdapterError> {
+    if bytes.len() > MAX_INPUT_BYTES {
+        return Err(AdapterError::SnapshotDecode {
+            message: format!(
+                "snapshot length {} exceeds maximum {} bytes",
+                bytes.len(),
+                MAX_INPUT_BYTES
+            ),
+        });
+    }
+    serde_json::from_slice(bytes).map_err(|err| AdapterError::SnapshotDecode {
+        message: err.to_string(),
     })
+}
+
+fn require_non_empty(value: &str, field: &'static str) -> Result<(), AdapterError> {
+    if value.is_empty() {
+        return Err(AdapterError::EmptyField { field });
+    }
+    Ok(())
+}
+
+fn validate_snapshot_header(snapshot: &TaskaliskObservationSnapshot) -> Result<(), AdapterError> {
+    require_non_empty(&snapshot.repository, "repository")?;
+    if snapshot.pull_request < 1 {
+        return Err(AdapterError::InvalidPullRequestNumber {
+            number: snapshot.pull_request,
+        });
+    }
+    require_non_empty(&snapshot.base_ref, "base_ref")?;
+    require_non_empty(&snapshot.base_sha, "base_sha")?;
+    require_non_empty(&snapshot.head_sha, "head_sha")?;
+    require_non_empty(&snapshot.head_now_sha, "head_now_sha")?;
+    require_non_empty(&snapshot.integration_sha, "integration_sha")?;
+    Ok(())
+}
+
+fn effective_collection(base_complete: bool, item_complete: bool) -> CollectionState {
+    if base_complete && item_complete {
+        CollectionState::Complete
+    } else {
+        CollectionState::Incomplete
+    }
+}
+
+fn normalize_checks(
+    snapshot: &TaskaliskObservationSnapshot,
+    base_complete: bool,
+    out: &mut Vec<Observation>,
+) -> Result<(), AdapterError> {
+    for check in &snapshot.checks {
+        require_non_empty(&check.id, "checks.id")?;
+        require_non_empty(&check.name, "checks.name")?;
+        require_non_empty(&check.producer, "checks.producer")?;
+        require_non_empty(&check.head_sha, "checks.head_sha")?;
+        require_non_empty(&check.integration_sha, "checks.integration_sha")?;
+        if check.attempt < 0 {
+            return Err(AdapterError::InvalidAttempt {
+                check_run_id: check.id.clone(),
+                run_attempt: check.attempt,
+            });
+        }
+
+        let producer = if snapshot.cross_repository {
+            format!("untrusted-cross-repo:{}", check.producer)
+        } else {
+            check.producer.clone()
+        };
+        let outcome = match check.state {
+            TaskaliskCheckState::Passed => "success",
+            TaskaliskCheckState::Failed => "failure",
+            TaskaliskCheckState::Pending => "pending",
+        };
+        out.push(Observation {
+            identity: format!("taskalisk:check:{}:attempt:{}", check.id, check.attempt),
+            obligation: "ci".to_owned(),
+            producer,
+            repository: snapshot.repository.clone(),
+            pull_request: snapshot.pull_request,
+            target: snapshot.base_ref.clone(),
+            base: snapshot.base_sha.clone(),
+            head: check.head_sha.clone(),
+            integration: check.integration_sha.clone(),
+            attempt: check.attempt,
+            tick: check.observed_tick,
+            occurrence_tick: None,
+            collection: effective_collection(base_complete, check.complete),
+            outcome: outcome.to_owned(),
+        });
+    }
+    Ok(())
+}
+
+fn map_review_receipt_outcome(receipt: &TaskaliskReviewReceipt) -> String {
+    match receipt.decision.as_str() {
+        "READY" => match (receipt.scope, receipt.open_findings) {
+            (TaskaliskReviewScope::Full, Some(0)) => "approved".to_owned(),
+            (TaskaliskReviewScope::Delta, _) => "delta_only".to_owned(),
+            (TaskaliskReviewScope::Undeclared, _) => "scope_undeclared".to_owned(),
+            (TaskaliskReviewScope::Full, _) => "findings_open".to_owned(),
+        },
+        "CHANGES_REQUIRED" | "BLOCKED" => "changes_requested".to_owned(),
+        "INVESTIGATION_REQUIRED" => "investigation_required".to_owned(),
+        "REFERRAL" => "referral".to_owned(),
+        other => other.to_owned(),
+    }
+}
+
+fn normalize_review_receipts(
+    snapshot: &TaskaliskObservationSnapshot,
+    base_complete: bool,
+    out: &mut Vec<Observation>,
+) -> Result<(), AdapterError> {
+    for receipt in &snapshot.review_receipts {
+        require_non_empty(&receipt.id, "review_receipts.id")?;
+        require_non_empty(&receipt.reviewer, "review_receipts.reviewer")?;
+        require_non_empty(&receipt.head_sha, "review_receipts.head_sha")?;
+        require_non_empty(&receipt.decision, "review_receipts.decision")?;
+        if receipt.attempt < 0 {
+            return Err(AdapterError::InvalidAttempt {
+                check_run_id: receipt.id.clone(),
+                run_attempt: receipt.attempt,
+            });
+        }
+        out.push(Observation {
+            identity: format!(
+                "taskalisk:review:{}:attempt:{}",
+                receipt.id, receipt.attempt
+            ),
+            obligation: "review".to_owned(),
+            producer: receipt.reviewer.clone(),
+            repository: snapshot.repository.clone(),
+            pull_request: snapshot.pull_request,
+            target: snapshot.base_ref.clone(),
+            base: snapshot.base_sha.clone(),
+            head: receipt.head_sha.clone(),
+            integration: snapshot.integration_sha.clone(),
+            attempt: receipt.attempt,
+            tick: receipt.submitted_tick,
+            occurrence_tick: None,
+            collection: effective_collection(base_complete, receipt.complete),
+            outcome: map_review_receipt_outcome(receipt),
+        });
+    }
+    Ok(())
+}
+
+fn normalize_threads(
+    snapshot: &TaskaliskObservationSnapshot,
+    base_complete: bool,
+    out: &mut Vec<Observation>,
+) -> Result<(), AdapterError> {
+    let threads = &snapshot.threads;
+    require_non_empty(&threads.producer, "threads.producer")?;
+    let collection = effective_collection(base_complete, threads.complete);
+    let outcome = if threads.unresolved_count > 0 {
+        "unresolved"
+    } else if threads.open_review_requests > 0 {
+        "open_review_requests"
+    } else if collection == CollectionState::Incomplete {
+        "incomplete"
+    } else {
+        "resolved"
+    };
+    out.push(Observation {
+        identity: format!(
+            "taskalisk:threads:{}#{}@{}:{}",
+            snapshot.repository, snapshot.pull_request, snapshot.head_sha, threads.observed_tick
+        ),
+        obligation: "conversations_resolved".to_owned(),
+        producer: threads.producer.clone(),
+        repository: snapshot.repository.clone(),
+        pull_request: snapshot.pull_request,
+        target: snapshot.base_ref.clone(),
+        base: snapshot.base_sha.clone(),
+        head: snapshot.head_sha.clone(),
+        integration: snapshot.integration_sha.clone(),
+        attempt: 1,
+        tick: threads.observed_tick,
+        occurrence_tick: None,
+        collection,
+        outcome: outcome.to_owned(),
+    });
+    Ok(())
 }
 
 /// Normalize a captured [`TaskaliskObservationSnapshot`] into a conforming [`MergeInput`] bundle.
@@ -289,14 +574,51 @@ pub fn parse_taskalisk_snapshot(_bytes: &[u8]) -> Result<TaskaliskObservationSna
 /// # Errors
 ///
 /// Returns [`AdapterError`] if required snapshot fields are empty, numeric bounds
-/// are invalid, or the observation count exceeds [`axio_core::MAX_OBSERVATIONS`].
+/// are invalid, or the observation count exceeds [`MAX_OBSERVATIONS`].
 pub fn normalize_taskalisk_snapshot(
-    _snapshot: &TaskaliskObservationSnapshot,
-    _policy: Policy,
-    _context: EvaluationContext,
-    _grant: Option<ExceptionGrant>,
+    snapshot: &TaskaliskObservationSnapshot,
+    policy: Policy,
+    context: EvaluationContext,
+    grant: Option<ExceptionGrant>,
 ) -> Result<MergeInput, AdapterError> {
-    Err(AdapterError::SnapshotDecode {
-        message: "stub not implemented".to_owned(),
+    validate_snapshot_header(snapshot)?;
+
+    let total_observations = snapshot
+        .checks
+        .len()
+        .checked_add(snapshot.review_receipts.len())
+        .and_then(|count| count.checked_add(1))
+        .ok_or(AdapterError::TooManyObservations {
+            actual: usize::MAX,
+            limit: MAX_OBSERVATIONS,
+        })?;
+    if total_observations > MAX_OBSERVATIONS {
+        return Err(AdapterError::TooManyObservations {
+            actual: total_observations,
+            limit: MAX_OBSERVATIONS,
+        });
+    }
+
+    let base_complete = snapshot.collection_complete && snapshot.head_sha == snapshot.head_now_sha;
+    let mut observations = Vec::with_capacity(total_observations);
+    normalize_checks(snapshot, base_complete, &mut observations)?;
+    normalize_review_receipts(snapshot, base_complete, &mut observations)?;
+    normalize_threads(snapshot, base_complete, &mut observations)?;
+
+    Ok(MergeInput {
+        schema: INPUT_SCHEMA.to_owned(),
+        subject: Subject {
+            id: taskalisk_subject_id(snapshot),
+            repository: snapshot.repository.clone(),
+            pull_request: snapshot.pull_request,
+            target: snapshot.base_ref.clone(),
+            base: snapshot.base_sha.clone(),
+            head: snapshot.head_sha.clone(),
+            integration: snapshot.integration_sha.clone(),
+        },
+        context,
+        policy,
+        observations,
+        grant,
     })
 }

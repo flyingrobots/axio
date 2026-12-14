@@ -179,9 +179,8 @@ fn golden_shared_observation_agreement_ineligible() {
     snapshot.review_receipts[0].decision = "CHANGES_REQUIRED".to_owned();
     snapshot.threads.unresolved_count = 2;
 
-    let input =
-        normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
-            .expect("normalize ineligible snapshot");
+    let input = normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
+        .expect("normalize ineligible snapshot");
     let receipt = expect_receipt(evaluate(&input));
     assert!(!receipt.ordinary_eligibility);
     assert!(!receipt.effective_eligibility);
