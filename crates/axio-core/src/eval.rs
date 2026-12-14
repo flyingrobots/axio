@@ -6,8 +6,8 @@
 #![deny(clippy::arithmetic_side_effects)]
 
 use crate::{
-    ERROR_SCHEMA, EVALUATOR_SEMANTICS, MAX_DEPENDENCY_DEPTH, MAX_OBLIGATIONS, MAX_OBSERVATIONS,
-    MERGE_PROFILE, RECEIPT_SCHEMA, RESULT_KIND_ERROR, RESULT_KIND_RECEIPT,
+    ERROR_SCHEMA, EVALUATOR_SEMANTICS, INPUT_SCHEMA, MAX_DEPENDENCY_DEPTH, MAX_OBLIGATIONS,
+    MAX_OBSERVATIONS, MERGE_PROFILE, RECEIPT_SCHEMA, RESULT_KIND_ERROR, RESULT_KIND_RECEIPT,
     contract::{
         AppliedException, CollectionState, EvaluationContext, EvaluationError, EvaluationOutcome,
         MergeInput, MergeReceipt, ObligationOutcome, ObligationState, Observation, Policy, Subject,
@@ -410,6 +410,10 @@ fn evaluate_exception(
 
 /// Evaluate a v1 merge input bundle deterministically without I/O, clocks, or ambient state.
 pub fn evaluate(input: &MergeInput) -> EvaluationOutcome {
+    if input.schema != INPUT_SCHEMA {
+        return build_error(input, "unsupported-schema", "input.unsupported_schema");
+    }
+
     if input.observations.len() > MAX_OBSERVATIONS {
         return build_error(
             input,

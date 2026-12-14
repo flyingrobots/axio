@@ -50,8 +50,8 @@ fn builtin_specs() -> BTreeMap<String, ObligationSpec> {
     specs.insert(
         "ci".to_owned(),
         ObligationSpec {
-            positive_outcomes: vec!["success".to_owned()],
-            adverse_outcomes: vec!["failure".to_owned()],
+            positive_outcomes: vec!["success".to_owned(), "pass".to_owned()],
+            adverse_outcomes: vec!["failure".to_owned(), "fail".to_owned()],
         },
     );
     specs.insert(
