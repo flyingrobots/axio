@@ -249,6 +249,16 @@ fn verify_candidate_maintenance(cand_id: &str, entry: &Value) {
         .get("maintenance_trial")
         .unwrap_or_else(|| panic!("{ctx} must be present"));
     require_non_empty_str(trial, "task_description", &ctx);
+    assert_eq!(
+        trial.get("measurement_kind").and_then(Value::as_str),
+        Some("automated_patch_and_test_turnaround"),
+        "{ctx}.measurement_kind must label automated patch/test turnaround explicitly"
+    );
+    assert_eq!(
+        trial.get("human_authoring_time").and_then(Value::as_str),
+        Some("unavailable"),
+        "{ctx}.human_authoring_time must explicitly mark human authoring time as unavailable"
+    );
     require_positive_f64(trial, "elapsed_seconds", &ctx);
     let changed = trial
         .get("changed_files")
@@ -427,7 +437,7 @@ fn operational_results_cover_all_three_candidates_phases_bounds_footprint_and_ma
 #[test]
 fn operational_results_contain_no_machine_local_absolute_paths() {
     let (raw, doc) = load_operational_json();
-    let forbidden = ["/Users/", "/var/folders/", "C:\\Users\\"];
+    let forbidden = ["/Users/", "/home/", "/var/folders/", "C:\\Users\\"];
     for marker in forbidden {
         assert!(
             !raw.contains(marker),
