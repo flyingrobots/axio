@@ -1,5 +1,6 @@
 """Check the shared M0 experiment inputs and calibrate each refusal with a mutation."""
 
+import csv
 import json
 from dataclasses import replace
 from hashlib import sha256
@@ -102,3 +103,23 @@ class Integrity(TestCase):
             {"head": "H2", "outcome": "refused", "reason": "prior-head-change-request"},
         )
         self.assertFalse(provider["merged"])
+
+    def test_subject_mismatches_isolate_one_field_each(self) -> None:
+        with (ROOT / "evidence.csv").open(encoding="utf-8", newline="") as source:
+            evidence = {row["row"]: row for row in csv.DictReader(source)}
+        baseline = self.cases["success"].evidence.split()
+        for name, field in (
+            ("wrong-head", "head"),
+            ("wrong-integration", "integration"),
+        ):
+            with self.subTest(case=name):
+                keys = self.cases[name].evidence.split()
+                self.assertEqual(len(keys), len(baseline))
+                differences = [
+                    column
+                    for ref, key in zip(baseline, keys)
+                    for column, value in evidence[ref].items()
+                    if column not in {"row", "identity"}
+                    and evidence[key][column] != value
+                ]
+                self.assertEqual(differences, [field])
