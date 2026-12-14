@@ -382,6 +382,68 @@ fn jcs_sorts_object_keys_by_utf16_code_units() {
 }
 
 #[test]
+fn jcs_canonicalizes_floats_per_rfc8785() {
+    // Oracle: RFC 8785 §3.2.2.3 / ECMAScript Number::toString rules.
+    assert_eq!(
+        String::from_utf8(to_jcs_bytes(&json!(1.0)).unwrap()).unwrap(),
+        "1"
+    );
+    assert_eq!(
+        String::from_utf8(to_jcs_bytes(&json!(-0.0)).unwrap()).unwrap(),
+        "0"
+    );
+    assert_eq!(
+        String::from_utf8(to_jcs_bytes(&json!(-12.0)).unwrap()).unwrap(),
+        "-12"
+    );
+    assert_eq!(
+        String::from_utf8(to_jcs_bytes(&json!(1.5)).unwrap()).unwrap(),
+        "1.5"
+    );
+    assert_eq!(
+        String::from_utf8(to_jcs_bytes(&json!(1e20)).unwrap()).unwrap(),
+        "100000000000000000000"
+    );
+    assert_eq!(
+        String::from_utf8(to_jcs_bytes(&json!(1e21)).unwrap()).unwrap(),
+        "1e+21"
+    );
+    assert_eq!(
+        String::from_utf8(to_jcs_bytes(&json!(1e-6)).unwrap()).unwrap(),
+        "0.000001"
+    );
+    assert_eq!(
+        String::from_utf8(to_jcs_bytes(&json!(1e-7)).unwrap()).unwrap(),
+        "1e-7"
+    );
+}
+
+#[test]
+fn jcs_enforces_ieee754_safe_integer_bounds() {
+    // Oracle: IEEE-754 double-precision safe integer range ±(2^53 - 1) = ±9_007_199_254_740_991.
+    assert_eq!(
+        String::from_utf8(to_jcs_bytes(&json!(9_007_199_254_740_991_i64)).unwrap()).unwrap(),
+        "9007199254740991"
+    );
+    assert_eq!(
+        String::from_utf8(to_jcs_bytes(&json!(-9_007_199_254_740_991_i64)).unwrap()).unwrap(),
+        "-9007199254740991"
+    );
+    assert!(matches!(
+        to_jcs_bytes(&json!(9_007_199_254_740_992_i64)),
+        Err(EvaluatorError::Jcs(_))
+    ));
+    assert!(matches!(
+        to_jcs_bytes(&json!(-9_007_199_254_740_992_i64)),
+        Err(EvaluatorError::Jcs(_))
+    ));
+    assert!(matches!(
+        to_jcs_bytes(&json!(u64::MAX)),
+        Err(EvaluatorError::Jcs(_))
+    ));
+}
+
+#[test]
 fn verify_replay_matches_exact_bytes_and_rejects_mutation() {
     let input = make_input(standard_policy(), vec![fail_ci(), ready_review()], None);
     let output = evaluate_input(&input).unwrap();

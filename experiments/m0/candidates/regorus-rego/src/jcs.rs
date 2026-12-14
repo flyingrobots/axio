@@ -5,12 +5,100 @@
 use crate::{EvaluationOutput, EvaluatorError};
 use serde_json::{Number, Value};
 
+/// Maximum IEEE-754 double-precision safe integer (`2^53 - 1`).
+const MAX_SAFE_INT_I64: i64 = 9_007_199_254_740_991;
+/// Minimum IEEE-754 double-precision safe integer (`-(2^53 - 1)`).
+const MIN_SAFE_INT_I64: i64 = -9_007_199_254_740_991;
+/// Maximum IEEE-754 double-precision safe unsigned integer (`2^53 - 1`).
+const MAX_SAFE_INT_U64: u64 = 9_007_199_254_740_991;
+
+fn write_es6_float(f: f64, out: &mut Vec<u8>) -> Result<(), EvaluatorError> {
+    if !f.is_finite() {
+        return Err(EvaluatorError::Jcs(format!(
+            "non-finite JSON number is forbidden by RFC 8785: {f}"
+        )));
+    }
+    if f == 0.0 {
+        out.push(b'0');
+        return Ok(());
+    }
+    if f.is_sign_negative() {
+        out.push(b'-');
+    }
+
+    // Rust's `{:e}` emits the shortest round-trip decimal significand and base-10 exponent.
+    let sci = format!("{:e}", f.abs());
+    let Some((mantissa, exp_str)) = sci.split_once('e') else {
+        return Err(EvaluatorError::Jcs(format!(
+            "unexpected scientific float format: {sci}"
+        )));
+    };
+    let exp: i32 = exp_str
+        .parse()
+        .map_err(|_| EvaluatorError::Jcs(format!("invalid exponent in float format: {exp_str}")))?;
+
+    let digits: String = mantissa.chars().filter(|ch| *ch != '.').collect();
+    let k = i32::try_from(digits.len())
+        .map_err(|_| EvaluatorError::Jcs("float significand length overflow".to_owned()))?;
+    let n = exp
+        .checked_add(1)
+        .ok_or_else(|| EvaluatorError::Jcs("float exponent overflow".to_owned()))?;
+
+    if k <= n && n <= 21 {
+        out.extend_from_slice(digits.as_bytes());
+        let zeros = usize::try_from(n - k)
+            .map_err(|_| EvaluatorError::Jcs("float zero-padding count invalid".to_owned()))?;
+        out.resize(out.len() + zeros, b'0');
+    } else if n > 0 && n < k {
+        let split = usize::try_from(n)
+            .map_err(|_| EvaluatorError::Jcs("float decimal split invalid".to_owned()))?;
+        let (int_part, frac_part) = digits.as_bytes().split_at(split);
+        out.extend_from_slice(int_part);
+        out.push(b'.');
+        out.extend_from_slice(frac_part);
+    } else if n > -6 && n <= 0 {
+        out.extend_from_slice(b"0.");
+        let zeros = usize::try_from(-n)
+            .map_err(|_| EvaluatorError::Jcs("float leading-zero count invalid".to_owned()))?;
+        out.resize(out.len() + zeros, b'0');
+        out.extend_from_slice(digits.as_bytes());
+    } else {
+        let mut digit_bytes = digits.as_bytes().iter();
+        if let Some(&first) = digit_bytes.next() {
+            out.push(first);
+            let rest = digit_bytes.as_slice();
+            if !rest.is_empty() {
+                out.push(b'.');
+                out.extend_from_slice(rest);
+            }
+        }
+        out.push(b'e');
+        if exp >= 0 {
+            out.push(b'+');
+            out.extend_from_slice(exp.to_string().as_bytes());
+        } else {
+            out.extend_from_slice(exp.to_string().as_bytes());
+        }
+    }
+    Ok(())
+}
+
 fn write_jcs_number(num: &Number, out: &mut Vec<u8>) -> Result<(), EvaluatorError> {
     if let Some(i) = num.as_i64() {
+        if !(MIN_SAFE_INT_I64..=MAX_SAFE_INT_I64).contains(&i) {
+            return Err(EvaluatorError::Jcs(format!(
+                "integer {i} exceeds IEEE-754 safe integer bounds (±{MAX_SAFE_INT_I64})"
+            )));
+        }
         out.extend_from_slice(i.to_string().as_bytes());
         return Ok(());
     }
     if let Some(u) = num.as_u64() {
+        if u > MAX_SAFE_INT_U64 {
+            return Err(EvaluatorError::Jcs(format!(
+                "integer {u} exceeds IEEE-754 safe integer bound ({MAX_SAFE_INT_U64})"
+            )));
+        }
         out.extend_from_slice(u.to_string().as_bytes());
         return Ok(());
     }
@@ -19,18 +107,7 @@ fn write_jcs_number(num: &Number, out: &mut Vec<u8>) -> Result<(), EvaluatorErro
             "unsupported JSON number: {num}"
         )));
     };
-    if !f.is_finite() {
-        return Err(EvaluatorError::Jcs(format!(
-            "non-finite JSON number is forbidden by RFC 8785: {num}"
-        )));
-    }
-    if f == 0.0 {
-        out.push(b'0');
-        return Ok(());
-    }
-    let encoded = serde_json::to_string(num)?;
-    out.extend_from_slice(encoded.as_bytes());
-    Ok(())
+    write_es6_float(f, out)
 }
 
 fn write_jcs_string(text: &str, out: &mut Vec<u8>) -> Result<(), EvaluatorError> {
