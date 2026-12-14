@@ -22,7 +22,7 @@ Reproduce the symptom in section 2c. Record the cause in section 2f.
 Write a regression test. Make sure that it fails before the fix.
 Fix the cause. Make sure that the test passes after the fix.
 Do not change items that section 4 puts out of scope.
-Run python3 -m unittest discover -s tests. Do not use --no-verify.
+Run cargo fmt --all -- --check, cargo clippy --workspace --all-targets --locked -- -D warnings, and cargo test --workspace --locked. Do not use --no-verify.
 Read AGENTS.md and the project's code conventions before you change code.
 Open a draft pull request. Link this issue. Write progress comments on the pull request.
 Make the pull request ready only when all items in the Definition of Done are true and CI passes.

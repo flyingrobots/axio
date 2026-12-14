@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["_schema", "event", "run", "seq", "t", "ok", "cases", "reason", "canon"],
+  "additionalProperties": false,
+  "properties": {
+    "_schema": {"const": {"id": "axio.check.result", "version": "1.0.0"}},
+    "event": {"const": "result"},
+    "run": {"type": "string", "minLength": 1},
+    "seq": {"type": "integer", "minimum": 0},
+    "t": {"type": "integer", "minimum": 0},
+    "ok": {"type": "boolean"},
+    "cases": {"enum": [0, 18]},
+    "reason": {"type": "string", "minLength": 1},
+    "canon": {"type": "string", "minLength": 64, "maxLength": 64}
+  }
+}

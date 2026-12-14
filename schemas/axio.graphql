@@ -1,0 +1,30 @@
+schema @cliTool(name: "axio", version: "0.1.0", intent: "Check the frozen M0 comparison corpus") {
+  query: Query
+}
+
+type Query { _cli: Boolean }
+
+directive @cliTool(name: String!, version: String!, intent: String!) on SCHEMA
+directive @cliCommand(
+  name: String!
+  intent: String!
+  idempotent: Boolean!
+  network: Boolean!
+  emits: [String!]! = []
+) on INPUT_OBJECT
+directive @cliResult(id: String!, version: String!) on OBJECT
+
+input CheckArgs @cliCommand(
+  name: "check"
+  intent: "Verify the frozen cases in docs/m0 from the Axio repository root"
+  idempotent: true
+  network: false
+  emits: ["CheckResult"]
+)
+
+type CheckResult @cliResult(id: "axio.check.result", version: "1.0.0") {
+  ok: Boolean!
+  cases: Int!
+  reason: String!
+  canon: String!
+}

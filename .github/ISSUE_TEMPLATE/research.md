@@ -22,7 +22,7 @@ Use the method in section 2c. Obey the limits in section 2d.
 Record the value, the command, and the time in section 2f.
 If you cannot answer the question, record why in section 2f.
 Do not change code.
-Run python3 -m unittest discover -s tests. Do not use --no-verify.
+Run cargo fmt --all -- --check, cargo clippy --workspace --all-targets --locked -- -D warnings, and cargo test --workspace --locked. Do not use --no-verify.
 Read AGENTS.md and the project's code conventions before you change code.
 Open a draft pull request. Link this issue. Write progress comments on the pull request.
 Make the pull request ready only when all items in the Definition of Done are true and CI passes.
