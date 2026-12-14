@@ -398,3 +398,46 @@ fn bare_invocation_describes_the_command_without_running_it() {
     );
     assert!(lines.iter().all(|v| v["event"] != "result"));
 }
+
+fn rejects_provider_document(document: &str) {
+    let scene = Scene::new();
+    fs::write(scene.0.path().join("docs/m0/provider.json"), document).unwrap();
+    scene.refuses("provider");
+    let receipts = scene.records(".parley-vous/receipts", Source::Receipt);
+    let result = receipts
+        .iter()
+        .find(|line| line["event"] == "result")
+        .unwrap();
+    assert_eq!(result["reason"], "provider");
+    assert_eq!(result["ok"], false);
+    assert!(
+        receipts.iter().any(|line| line["run"] == result["run"]
+            && line["event"] == "end"
+            && line["status"] == 1)
+    );
+}
+
+#[test]
+fn positional_values_cannot_stand_in_for_provider_fields() {
+    let fixture: Value = serde_json::from_str(include_str!("../docs/m0/provider.json")).unwrap();
+    let positional = json!([
+        fixture["scenario"],
+        fixture["eligibility_case"],
+        fixture["authorization"],
+        fixture["change_request"],
+        fixture["execution"],
+        fixture["merged"]
+    ]);
+    rejects_provider_document(&positional.to_string());
+}
+
+#[test]
+fn duplicate_provider_fields_cannot_hide_conflicting_values() {
+    let fixture = include_str!("../docs/m0/provider.json");
+    rejects_provider_document(
+        &fixture.replace(r#""merged": false"#, r#""merged": true, "merged": false"#),
+    );
+    rejects_provider_document(
+        &fixture.replace(r#""granted": true"#, r#""granted": false, "granted": true"#),
+    );
+}
