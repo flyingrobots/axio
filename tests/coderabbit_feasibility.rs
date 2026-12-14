@@ -214,6 +214,14 @@ fn analyze_script_reproduces_feasibility_metrics_deterministically() {
             "feasibility-metrics.json must contain top-level key {key:?}"
         );
     }
+}
+
+#[test]
+fn feasibility_metrics_decompose_pre_and_post_termination_waiting() {
+    let metrics_raw = fs::read_to_string("experiments/coderabbit/feasibility-metrics.json")
+        .expect("experiments/coderabbit/feasibility-metrics.json must exist");
+    let metrics: Value =
+        serde_json::from_str(&metrics_raw).expect("feasibility-metrics.json must be valid JSON");
 
     let m02 = &metrics["metrics"]["m02_candidate_incremental_wall_clock_wait"];
     assert_eq!(

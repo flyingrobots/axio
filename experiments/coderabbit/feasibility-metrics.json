@@ -27,6 +27,14 @@
       "uncensored_total_candidates": 23
     },
     "m02_candidate_incremental_wall_clock_wait": {
+      "actual_evidenced_blocking": {
+        "epistemic_label": "observed_fact",
+        "github_ruleset_coderabbit_required_prs": 0,
+        "note": "0/12 sampled PRs required CodeRabbit in GitHub branch rulesets (ruleset-enforced blocking = 0 s). Observed pre-termination waiting reflects operational workflow convention rather than GitHub ruleset enforcement.",
+        "operational_pre_termination_wait_s": 2531,
+        "ruleset_enforced_blocking_s": 0,
+        "total_sampled_prs": 12
+      },
       "counterfactual_time_saved_vs_p0": {
         "p1": {
           "count": 7,
@@ -75,6 +83,102 @@
         }
       },
       "epistemic_label": "counterfactual_outcome",
+      "hypothetical_post_termination_wait": {
+        "distribution": {
+          "count": 7,
+          "max_s": 473,
+          "median_s": 0.0,
+          "p75_s": 162.5,
+          "p90_s": 368.0,
+          "p95_s": 420.5,
+          "sum_s": 798
+        },
+        "epistemic_label": "counterfactual_outcome",
+        "formula": "max(0, t_coderabbit_completed - max(t_merged_or_superseded, t_other_obligations_ready))",
+        "nonzero_by_pull_request": {
+          "flyingrobots/axio#17": 298,
+          "flyingrobots/taskalisk#431": 27,
+          "flyingrobots/taskalisk#525": 473
+        },
+        "nonzero_candidates_count": 3,
+        "note": "Additional hypothetical waiting occurring strictly after actual candidate termination under mandatory CodeRabbit completion (p0-strict-completion); never historically incurred delay."
+      },
+      "indeterminate_intervals": {
+        "candidates_missing_non_cr_readiness": 11,
+        "epistemic_label": "unresolved_uncertainty",
+        "partially_censored_prs": [
+          "flyingrobots/axio#6",
+          "flyingrobots/taskalisk#522",
+          "flyingrobots/taskalisk#538"
+        ],
+        "partially_censored_prs_count": 3,
+        "unobserved_or_fully_censored_prs": [
+          "flyingrobots/axio#22",
+          "flyingrobots/axio#34",
+          "flyingrobots/axio#39",
+          "flyingrobots/axio#50",
+          "flyingrobots/taskalisk#426"
+        ],
+        "unobserved_or_fully_censored_prs_count": 5
+      },
+      "observed_pre_termination_wait": {
+        "by_candidate": {
+          "axio-17-77a5a1fd": {
+            "hypothetical_post_termination_s": 298,
+            "modeled_strict_wait_s": 301,
+            "observed_pre_termination_s": 3,
+            "pull_request": "flyingrobots/axio#17"
+          },
+          "axio-6-9ccc7927": {
+            "hypothetical_post_termination_s": 0,
+            "modeled_strict_wait_s": 467,
+            "observed_pre_termination_s": 467,
+            "pull_request": "flyingrobots/axio#6"
+          },
+          "taskalisk-431-e232e2f0": {
+            "hypothetical_post_termination_s": 27,
+            "modeled_strict_wait_s": 636,
+            "observed_pre_termination_s": 609,
+            "pull_request": "flyingrobots/taskalisk#431"
+          },
+          "taskalisk-522-42325097": {
+            "hypothetical_post_termination_s": 0,
+            "modeled_strict_wait_s": 390,
+            "observed_pre_termination_s": 390,
+            "pull_request": "flyingrobots/taskalisk#522"
+          },
+          "taskalisk-525-58a8a821": {
+            "hypothetical_post_termination_s": 473,
+            "modeled_strict_wait_s": 666,
+            "observed_pre_termination_s": 193,
+            "pull_request": "flyingrobots/taskalisk#525"
+          },
+          "taskalisk-534-ada06fec": {
+            "hypothetical_post_termination_s": 0,
+            "modeled_strict_wait_s": 299,
+            "observed_pre_termination_s": 299,
+            "pull_request": "flyingrobots/taskalisk#534"
+          },
+          "taskalisk-538-ffcb35e4": {
+            "hypothetical_post_termination_s": 0,
+            "modeled_strict_wait_s": 570,
+            "observed_pre_termination_s": 570,
+            "pull_request": "flyingrobots/taskalisk#538"
+          }
+        },
+        "distribution": {
+          "count": 7,
+          "max_s": 609,
+          "median_s": 390.0,
+          "p75_s": 518.5,
+          "p90_s": 585.6,
+          "p95_s": 597.3,
+          "sum_s": 2531
+        },
+        "epistemic_label": "derived_measurement",
+        "formula": "max(0, min(t_coderabbit_completed, t_merged_or_superseded) - t_other_obligations_ready)",
+        "note": "Observed wall-clock interval after non-CodeRabbit obligations were ready and before actual candidate termination (merge or supersession)."
+      },
       "p0_right_censored_lower_bounds": {
         "distribution": {
           "count": 5,
@@ -147,7 +251,25 @@
     },
     "m03_pr_cumulative_incremental_wall_clock_wait": {
       "epistemic_label": "counterfactual_outcome",
+      "hypothetical_post_termination_pr_sums": {
+        "count": 7,
+        "max_s": 473,
+        "median_s": 0.0,
+        "p75_s": 162.5,
+        "p90_s": 368.0,
+        "p95_s": 420.5,
+        "sum_s": 798
+      },
       "note": "Includes only PRs with >= 1 observed completed evaluable candidate; PRs with zero completed evaluable candidates are excluded and reported separately.",
+      "observed_pre_termination_pr_sums": {
+        "count": 7,
+        "max_s": 609,
+        "median_s": 390.0,
+        "p75_s": 518.5,
+        "p90_s": 585.6,
+        "p95_s": 597.3,
+        "sum_s": 2531
+      },
       "p0_right_censored_pr_lower_bounds": {
         "count": 5,
         "max_s": 474,
