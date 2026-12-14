@@ -180,7 +180,21 @@ fn raw_outputs_exist_and_match_recorded_sha256_digests_and_cross_impl() {
             let raw_path = PathBuf::from(format!(
                 "experiments/m0/results/raw/{candidate}/{case_id}.run1.raw"
             ));
-            let actual = sha256_file(&raw_path);
+            let run2_path = PathBuf::from(format!(
+                "experiments/m0/results/raw/{candidate}/{case_id}.run2.raw"
+            ));
+            let run1_bytes = fs::read(&raw_path)
+                .unwrap_or_else(|err| panic!("failed to read {}: {err}", raw_path.display()));
+            let run2_bytes = fs::read(&run2_path)
+                .unwrap_or_else(|err| panic!("failed to read {}: {err}", run2_path.display()));
+            assert_eq!(
+                run1_bytes,
+                run2_bytes,
+                "repeated run bytes differ between {} and {}",
+                raw_path.display(),
+                run2_path.display()
+            );
+            let actual = hex::encode(Sha256::digest(&run1_bytes));
             assert_eq!(
                 recorded,
                 actual,
