@@ -10,6 +10,7 @@
 
 pub mod enforce;
 pub mod github;
+pub mod taskalisk;
 
 pub use enforce::{
     AuthoritativeEnforcementContext, EnforcedDecision, EnforcedGateGuard, EnforcedVerdict,
@@ -21,4 +22,11 @@ pub use github::{
     AdapterError, GitHubCheckRun, GitHubCheckRunPage, GitHubPullRequestSnapshot, GitHubReview,
     GitHubReviewPage, GitHubSnapshot, GitHubThreadPage, github_subject_id,
     normalize_github_snapshot, parse_github_snapshot,
+};
+pub use taskalisk::{
+    LegacyAdmissionOutcome, ShadowAxioResult, ShadowComparisonClass, ShadowComparisonRecord,
+    ShadowConsumer, TaskaliskCheckKind, TaskaliskCheckState, TaskaliskHeadCheck,
+    TaskaliskObservationAdapter, TaskaliskObservationSnapshot, TaskaliskReviewReceipt,
+    TaskaliskReviewScope, TaskaliskThreadSummary, normalize_taskalisk_snapshot,
+    parse_taskalisk_snapshot, taskalisk_subject_id,
 };
