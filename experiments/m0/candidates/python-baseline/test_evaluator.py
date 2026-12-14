@@ -234,7 +234,12 @@ class TestEvaluatorSemantics(unittest.TestCase):
         self.assertIs(receipt["effective_eligibility"], False)
         self.assertEqual(
             receipt["obligations"][0],
-            {"evidence": ["f2"], "id": "ci", "reason": "evidence.failed", "state": "failed"},
+            {
+                "evidence": ["f2"],
+                "id": "ci",
+                "reason": "evidence.failed",
+                "state": "failed",
+            },
         )
 
     def test_missing_observation_yields_unknown_with_missing_reason(self) -> None:
@@ -244,7 +249,12 @@ class TestEvaluatorSemantics(unittest.TestCase):
         self.assertIs(receipt["ordinary_eligibility"], False)
         self.assertEqual(
             receipt["obligations"][1],
-            {"evidence": [], "id": "review", "reason": "evidence.missing", "state": "unknown"},
+            {
+                "evidence": [],
+                "id": "review",
+                "reason": "evidence.missing",
+                "state": "unknown",
+            },
         )
 
     def test_minimal_policy_evaluates_only_required_obligations(self) -> None:
@@ -304,7 +314,12 @@ class TestEvaluatorSemantics(unittest.TestCase):
         self.assertIs(receipt["ordinary_eligibility"], False)
 
     def test_freshness_window_bounds_are_inclusive(self) -> None:
-        for tick, expected_state in ((79, "unknown"), (80, "met"), (100, "met"), (101, "unknown")):
+        for tick, expected_state in (
+            (79, "unknown"),
+            (80, "met"),
+            (100, "met"),
+            (101, "unknown"),
+        ):
             with self.subTest(tick=tick):
                 doc = make_input(
                     observations=[
@@ -330,7 +345,9 @@ class TestEvaluatorSemantics(unittest.TestCase):
         self.assertEqual(receipt["obligations"][0]["evidence"], ["f2"])
         self.assertIs(receipt["ordinary_eligibility"], False)
 
-    def test_same_attempt_contradiction_yields_unknown_with_sorted_evidence(self) -> None:
+    def test_same_attempt_contradiction_yields_unknown_with_sorted_evidence(
+        self,
+    ) -> None:
         doc = make_input(
             observations=[
                 make_observation(identity="c5", attempt=2, outcome="failure"),
@@ -446,7 +463,9 @@ class TestEvaluatorSemantics(unittest.TestCase):
         self.assertEqual(error["reason"], "policy.dependency_cycle")
         self.assertEqual(error["schema"], "axio.m0.2.error/1")
 
-    def test_conflicting_duplicate_identity_returns_duplicate_identity_error(self) -> None:
+    def test_conflicting_duplicate_identity_returns_duplicate_identity_error(
+        self,
+    ) -> None:
         doc = make_input(
             observations=[
                 make_observation(identity="c2", outcome="success"),
@@ -476,7 +495,9 @@ class TestCliSubcommands(unittest.TestCase):
             input_path = Path(tmp) / "input.json"
             input_path.write_text(json.dumps(make_input()), encoding="utf-8")
             proc = run_cli("evaluate", str(input_path))
-            self.assertEqual(proc.returncode, 0, msg=proc.stderr.decode("utf-8", "replace"))
+            self.assertEqual(
+                proc.returncode, 0, msg=proc.stderr.decode("utf-8", "replace")
+            )
             self.assertFalse(proc.stdout.endswith(b"\n"))
             parsed = json.loads(proc.stdout.decode("utf-8"))
             self.assertEqual(proc.stdout, jcs.canonicalize_bytes(parsed))
@@ -500,7 +521,9 @@ class TestCliSubcommands(unittest.TestCase):
                 ),
                 (
                     "error",
-                    make_input(policy=make_policy(id="future", semantics="unsupported")),
+                    make_input(
+                        policy=make_policy(id="future", semantics="unsupported")
+                    ),
                     1,
                 ),
             ):
@@ -522,7 +545,9 @@ class TestCliSubcommands(unittest.TestCase):
                     bad_proc = run_cli("verify", str(in_path), str(tampered_path))
                     self.assertEqual(bad_proc.returncode, 1)
 
-    def test_diff_policy_reports_added_removed_changed_and_missing_evidence(self) -> None:
+    def test_diff_policy_reports_added_removed_changed_and_missing_evidence(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
             from_doc = make_input(
@@ -530,7 +555,9 @@ class TestCliSubcommands(unittest.TestCase):
                 observations=[make_observation()],
             )
             to_doc = make_input(
-                policy=make_policy(id="standard", required=["ci", "review"], exception_allowed=[]),
+                policy=make_policy(
+                    id="standard", required=["ci", "review"], exception_allowed=[]
+                ),
                 observations=[make_observation()],
             )
             from_path = tmp_dir / "from.json"
@@ -539,7 +566,9 @@ class TestCliSubcommands(unittest.TestCase):
             to_path.write_text(json.dumps(to_doc), encoding="utf-8")
 
             proc = run_cli("diff-policy", str(from_path), str(to_path))
-            self.assertEqual(proc.returncode, 0, msg=proc.stderr.decode("utf-8", "replace"))
+            self.assertEqual(
+                proc.returncode, 0, msg=proc.stderr.decode("utf-8", "replace")
+            )
             diff = json.loads(proc.stdout.decode("utf-8"))
             self.assertIs(diff["from_effective_eligibility"], True)
             self.assertIs(diff["to_effective_eligibility"], False)
@@ -553,7 +582,9 @@ class TestCliSubcommands(unittest.TestCase):
             input_path = Path(tmp) / "input.json"
             input_path.write_text(json.dumps(make_input()), encoding="utf-8")
             proc = run_cli("bench", str(input_path), "5")
-            self.assertEqual(proc.returncode, 0, msg=proc.stderr.decode("utf-8", "replace"))
+            self.assertEqual(
+                proc.returncode, 0, msg=proc.stderr.decode("utf-8", "replace")
+            )
             metrics = json.loads(proc.stdout.decode("utf-8"))
             for key in (
                 "policy_load_micros",
