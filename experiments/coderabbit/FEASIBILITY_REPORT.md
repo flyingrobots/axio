@@ -27,8 +27,8 @@ Table 2.1 summarizes the initial sample across both repositories (`observed_fact
 | --- | ---: | ---: | ---: | --- |
 | Sampled merged PRs | 6 | 6 | 12 | `observed_fact` |
 | Eligible non-draft candidates | 13 | 10 | 23 | `observed_fact` |
-| Retained `axio.merge.input/1` bundles | 132 | 108 | 240 | `observed_fact` |
-| Verified canonical JCS receipts | 132 | 108 | 240 | `observed_fact` |
+| Retained `axio.merge.input/1` bundles | 126 | 114 | 240 | `observed_fact` |
+| Verified canonical JCS receipts | 126 | 114 | 240 | `observed_fact` |
 | PRs with CodeRabbit required in GitHub ruleset | 0 | 0 | 0 | `observed_fact` |
 | Rate-limited candidates | 6 | 3 | 9 | `observed_fact` |
 | Skipped candidates | 0 | 1 | 1 | `observed_fact` |
@@ -111,7 +111,7 @@ Table 3.3 summarizes all `34` adjudicated CodeRabbit findings in [adjudication.j
 
 _Table 3.3. Finding adjudication breakdown across all 8 preregistered categories (Metric 8). Severity distribution: `critical`: 0, `high`: 3, `medium`: 10, `low`: 20, `none`: 1._
 
-- **M9 — Post-deduplication exclusive material-finding rate (`derived_measurement`):** Of `13` material findings (`13` unique `underlying_defect_id`s), **2** (`cr-axio-34-4918439247` trailing LF in SHA-256 regex; `cr-axio-34-4918439257` omitted `obligation_specs` fallback) were **independently caught earlier by Codex** (`18:46:14Z` vs CodeRabbit `18:52:20Z`). The remaining **11 exclusive material defects** (`8` `genuine_defect`, `3` `correctness_or_reliability_risk`) were not caught by CI, Baker Street, or Codex:
+- **M9 — Post-deduplication exclusive material-finding rate (`derived_measurement`):** Of `13` material findings (`13` unique `underlying_defect_id`s), **2** (`cr-axio-34-4918439247` trailing LF in SHA-256 regex; `cr-axio-34-4918439257` omitted `obligation_specs` fallback) were **independently caught earlier by Codex** (`18:46:14Z` vs CodeRabbit `18:52:20Z`). The remaining **11 exclusive material defects** (`7` `genuine_defect`, `4` `correctness_or_reliability_risk`) were not caught by CI, Baker Street, or Codex:
   - `axio#34` (`2` exclusive): mismatched `evidence_manifest_digest` in exception golden vector; `exception.original_state` enum accepting `met`/`na`.
   - `taskalisk#431` (`5` exclusive): `$HOME` path leak in Git store diagnostics; truncated prefix digest reported for oversized manifests; corrupt ref masked as `mission.not_found`; `MAX_PINS` off-by-one self-bricking on pin 10,001; `OWNED_TEMP` write-scope security boundary omission in mission store docs.
   - `taskalisk#525` (`4` exclusive): unvalidated `parameters.trust.policy` in preflight; omitted `metadata_scope` check in preflight; unbounded planned closure expansion against baseline; shell-quoting fragility in test stub when `TMPDIR` contains an apostrophe.
