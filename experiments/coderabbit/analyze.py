@@ -158,12 +158,11 @@ def compute_metrics() -> dict[str, Any]:
         k: {} for k in POLICY_KEYS
     }
     pr_wait_censored_lb: dict[str, int] = {}
+    pr_has_observed_completed: set[str] = set()
+    pr_has_censored: set[str] = set()
 
     for pr in prs:
         pr_key = f"{pr['repository']}#{pr['pull_request']}"
-        for k in POLICY_KEYS:
-            pr_wait_uncensored[k][pr_key] = 0
-        pr_wait_censored_lb[pr_key] = 0
 
         for c in pr["candidates"]:
             ts = c["timestamps"]
@@ -180,27 +179,39 @@ def compute_metrics() -> dict[str, Any]:
                 continue
 
             if cr_comp_t is not None:
+                pr_has_observed_completed.add(pr_key)
                 w_p0 = max(0, cr_comp_t - other_ready_t)
                 wait_uncensored["p0"].append(w_p0)
-                pr_wait_uncensored["p0"][pr_key] += w_p0
+                pr_wait_uncensored["p0"][pr_key] = (
+                    pr_wait_uncensored["p0"].get(pr_key, 0) + w_p0
+                )
 
                 # P1 wait is 0 when no material finding exists at other_ready_t
                 w_p1 = 0
                 wait_uncensored["p1"].append(w_p1)
                 saved_uncensored["p1"].append(max(0, w_p0 - w_p1))
-                pr_wait_uncensored["p1"][pr_key] += w_p1
+                pr_wait_uncensored["p1"][pr_key] = (
+                    pr_wait_uncensored["p1"].get(pr_key, 0) + w_p1
+                )
 
                 for pk, win_s in P2_WINDOWS_SEC.items():
                     t_opp = min(cr_comp_t, elig_t + win_s)
                     w_p2 = max(0, t_opp - other_ready_t)
                     wait_uncensored[pk].append(w_p2)
                     saved_uncensored[pk].append(max(0, w_p0 - w_p2))
-                    pr_wait_uncensored[pk][pr_key] += w_p2
+                    pr_wait_uncensored[pk][pr_key] = (
+                        pr_wait_uncensored[pk].get(pr_key, 0) + w_p2
+                    )
             else:
                 # Right-censored under P0 (rate-limited or cancelled before completion)
+                pr_has_censored.add(pr_key)
                 lb = max(0, term_t - other_ready_t)
                 wait_p0_censored_lower_bounds.append(lb)
-                pr_wait_censored_lb[pr_key] += lb
+                pr_wait_censored_lb[pr_key] = pr_wait_censored_lb.get(pr_key, 0) + lb
+
+    all_pr_keys = {f"{pr['repository']}#{pr['pull_request']}" for pr in prs}
+    pr_unobserved_or_fully_censored = sorted(all_pr_keys - pr_has_observed_completed)
+    pr_partially_censored = sorted(pr_has_observed_completed & pr_has_censored)
 
     # ------------------------------------------------------------------
     # Metric 4: Active engineering time vs wall-clock waiting time
@@ -353,6 +364,9 @@ def compute_metrics() -> dict[str, Any]:
         escaped_prs_excl: set[str] = set()
         escaped_defects_excl: set[str] = set()
         escaped_cands_all_mat: list[str] = []
+        indeterminate_cands_excl: list[str] = []
+        indeterminate_prs_excl: set[str] = set()
+        indeterminate_defects_excl: set[str] = set()
 
         for c in all_candidates:
             cid = c["candidate_id"]
@@ -364,11 +378,10 @@ def compute_metrics() -> dict[str, Any]:
             if elig_t is None:
                 continue
 
-            # Determine counterfactual eligibility time under immediate-merge upper-bound assumption
-            # (If non-CR obligations are observed, use max(ci_t, rev_t, elig_t); otherwise bound by elig_t + window)
+            evidenced_ready = ci_t is not None and rev_t is not None
             base_ready_t = (
                 max(ci_t, rev_t, elig_t)
-                if (ci_t is not None and rev_t is not None)
+                if evidenced_ready
                 else max(t for t in (ci_t, elig_t) if t is not None)
             )
             if pk == "p1":
@@ -389,13 +402,19 @@ def compute_metrics() -> dict[str, Any]:
                 e for e in cand_mat if (parse_ts(e["observed_at"]) or 0) > t_pol_elig
             ]
             late_excl = [e for e in late_mat if len(e["independent_detectors"]) == 0]
-            if late_mat:
-                escaped_cands_all_mat.append(cid)
-            if late_excl:
-                escaped_cands_excl.append(cid)
-                escaped_prs_excl.add(f"{c['repository']}#{c['pull_request']}")
+            if evidenced_ready:
+                if late_mat:
+                    escaped_cands_all_mat.append(cid)
+                if late_excl:
+                    escaped_cands_excl.append(cid)
+                    escaped_prs_excl.add(f"{c['repository']}#{c['pull_request']}")
+                    for e in late_excl:
+                        escaped_defects_excl.add(e["underlying_defect_id"])
+            elif late_excl:
+                indeterminate_cands_excl.append(cid)
+                indeterminate_prs_excl.add(f"{c['repository']}#{c['pull_request']}")
                 for e in late_excl:
-                    escaped_defects_excl.add(e["underlying_defect_id"])
+                    indeterminate_defects_excl.add(e["underlying_defect_id"])
 
         escape_by_policy[pk] = {
             "exclusive_material_escape_candidates": len(escaped_cands_excl),
@@ -407,6 +426,21 @@ def compute_metrics() -> dict[str, Any]:
             "exclusive_material_escaped_defects_count": len(escaped_defects_excl),
             "exclusive_material_escaped_candidate_ids": sorted(escaped_cands_excl),
             "all_material_escape_candidates": len(escaped_cands_all_mat),
+            "indeterminate_non_cr_readiness_candidates": len(indeterminate_cands_excl),
+            "indeterminate_non_cr_readiness_prs": len(indeterminate_prs_excl),
+            "indeterminate_non_cr_readiness_defects_count": len(
+                indeterminate_defects_excl
+            ),
+            "indeterminate_non_cr_readiness_candidate_ids": sorted(
+                indeterminate_cands_excl
+            ),
+            "optimistic_upper_bound_including_indeterminate_candidates": len(
+                escaped_cands_excl
+            )
+            + len(indeterminate_cands_excl),
+            "optimistic_upper_bound_including_indeterminate_defects_count": len(
+                escaped_defects_excl | indeterminate_defects_excl
+            ),
         }
 
     # ------------------------------------------------------------------
@@ -520,10 +554,13 @@ def compute_metrics() -> dict[str, Any]:
             },
             "m03_pr_cumulative_incremental_wall_clock_wait": {
                 "epistemic_label": "counterfactual_outcome",
+                "note": "Includes only PRs with >= 1 observed completed evaluable candidate; PRs with zero completed evaluable candidates are excluded and reported separately.",
                 "uncensored_pr_sums_by_policy": {
                     pk: summarize_dist(list(pr_wait_uncensored[pk].values()))
                     for pk in POLICY_KEYS
                 },
+                "unobserved_or_fully_censored_prs": pr_unobserved_or_fully_censored,
+                "partially_censored_prs": pr_partially_censored,
                 "p0_right_censored_pr_lower_bounds": summarize_dist(
                     [v for v in pr_wait_censored_lb.values() if v > 0]
                 ),

@@ -147,6 +147,7 @@
     },
     "m03_pr_cumulative_incremental_wall_clock_wait": {
       "epistemic_label": "counterfactual_outcome",
+      "note": "Includes only PRs with >= 1 observed completed evaluable candidate; PRs with zero completed evaluable candidates are excluded and reported separately.",
       "p0_right_censored_pr_lower_bounds": {
         "count": 5,
         "max_s": 474,
@@ -156,18 +157,23 @@
         "p95_s": 448.4,
         "sum_s": 1186
       },
+      "partially_censored_prs": [
+        "flyingrobots/axio#6",
+        "flyingrobots/taskalisk#522",
+        "flyingrobots/taskalisk#538"
+      ],
       "uncensored_pr_sums_by_policy": {
         "p0": {
-          "count": 12,
+          "count": 7,
           "max_s": 666,
-          "median_s": 300.0,
-          "p75_s": 492.75,
-          "p90_s": 629.4,
-          "p95_s": 649.5,
+          "median_s": 467.0,
+          "p75_s": 603.0,
+          "p90_s": 648.0,
+          "p95_s": 657.0,
           "sum_s": 3329
         },
         "p1": {
-          "count": 12,
+          "count": 7,
           "max_s": 0,
           "median_s": 0.0,
           "p75_s": 0.0,
@@ -176,42 +182,49 @@
           "sum_s": 0
         },
         "p2_10m": {
-          "count": 12,
+          "count": 7,
           "max_s": 600,
-          "median_s": 300.0,
-          "p75_s": 439.5,
-          "p90_s": 597.0,
+          "median_s": 396.0,
+          "p75_s": 585.0,
+          "p90_s": 600.0,
           "p95_s": 600.0,
           "sum_s": 3156
         },
         "p2_15m": {
-          "count": 12,
+          "count": 7,
           "max_s": 666,
-          "median_s": 300.0,
-          "p75_s": 492.75,
-          "p90_s": 629.4,
-          "p95_s": 649.5,
+          "median_s": 467.0,
+          "p75_s": 603.0,
+          "p90_s": 648.0,
+          "p95_s": 657.0,
           "sum_s": 3329
         },
         "p2_30m": {
-          "count": 12,
+          "count": 7,
           "max_s": 666,
-          "median_s": 300.0,
-          "p75_s": 492.75,
-          "p90_s": 629.4,
-          "p95_s": 649.5,
+          "median_s": 467.0,
+          "p75_s": 603.0,
+          "p90_s": 648.0,
+          "p95_s": 657.0,
           "sum_s": 3329
         },
         "p2_5m": {
-          "count": 12,
+          "count": 7,
           "max_s": 300,
-          "median_s": 134.5,
+          "median_s": 300.0,
           "p75_s": 300.0,
           "p90_s": 300.0,
           "p95_s": 300.0,
           "sum_s": 1768
         }
-      }
+      },
+      "unobserved_or_fully_censored_prs": [
+        "flyingrobots/axio#22",
+        "flyingrobots/axio#34",
+        "flyingrobots/axio#39",
+        "flyingrobots/axio#50",
+        "flyingrobots/taskalisk#426"
+      ]
     },
     "m04_active_engineering_vs_wall_clock": {
       "epistemic_label": "observed_fact",
@@ -411,30 +424,44 @@
     "m11_counterfactual_missed_material_finding_risk": {
       "by_policy": {
         "p1": {
-          "all_material_escape_candidates": 3,
-          "exclusive_material_escape_candidate_rate": 0.1304,
-          "exclusive_material_escape_candidates": 3,
-          "exclusive_material_escape_pr_rate": 0.25,
-          "exclusive_material_escape_prs": 3,
+          "all_material_escape_candidates": 2,
+          "exclusive_material_escape_candidate_rate": 0.087,
+          "exclusive_material_escape_candidates": 2,
+          "exclusive_material_escape_pr_rate": 0.1667,
+          "exclusive_material_escape_prs": 2,
           "exclusive_material_escaped_candidate_ids": [
-            "axio-34-84d81ade",
             "taskalisk-431-e232e2f0",
             "taskalisk-525-58a8a821"
           ],
-          "exclusive_material_escaped_defects_count": 11
+          "exclusive_material_escaped_defects_count": 9,
+          "indeterminate_non_cr_readiness_candidate_ids": [
+            "axio-34-84d81ade"
+          ],
+          "indeterminate_non_cr_readiness_candidates": 1,
+          "indeterminate_non_cr_readiness_defects_count": 2,
+          "indeterminate_non_cr_readiness_prs": 1,
+          "optimistic_upper_bound_including_indeterminate_candidates": 3,
+          "optimistic_upper_bound_including_indeterminate_defects_count": 11
         },
         "p2_10m": {
-          "all_material_escape_candidates": 3,
-          "exclusive_material_escape_candidate_rate": 0.1304,
-          "exclusive_material_escape_candidates": 3,
-          "exclusive_material_escape_pr_rate": 0.25,
-          "exclusive_material_escape_prs": 3,
+          "all_material_escape_candidates": 2,
+          "exclusive_material_escape_candidate_rate": 0.087,
+          "exclusive_material_escape_candidates": 2,
+          "exclusive_material_escape_pr_rate": 0.1667,
+          "exclusive_material_escape_prs": 2,
           "exclusive_material_escaped_candidate_ids": [
-            "axio-34-84d81ade",
             "taskalisk-431-e232e2f0",
             "taskalisk-525-58a8a821"
           ],
-          "exclusive_material_escaped_defects_count": 11
+          "exclusive_material_escaped_defects_count": 9,
+          "indeterminate_non_cr_readiness_candidate_ids": [
+            "axio-34-84d81ade"
+          ],
+          "indeterminate_non_cr_readiness_candidates": 1,
+          "indeterminate_non_cr_readiness_defects_count": 2,
+          "indeterminate_non_cr_readiness_prs": 1,
+          "optimistic_upper_bound_including_indeterminate_candidates": 3,
+          "optimistic_upper_bound_including_indeterminate_defects_count": 11
         },
         "p2_15m": {
           "all_material_escape_candidates": 0,
@@ -443,7 +470,13 @@
           "exclusive_material_escape_pr_rate": 0.0,
           "exclusive_material_escape_prs": 0,
           "exclusive_material_escaped_candidate_ids": [],
-          "exclusive_material_escaped_defects_count": 0
+          "exclusive_material_escaped_defects_count": 0,
+          "indeterminate_non_cr_readiness_candidate_ids": [],
+          "indeterminate_non_cr_readiness_candidates": 0,
+          "indeterminate_non_cr_readiness_defects_count": 0,
+          "indeterminate_non_cr_readiness_prs": 0,
+          "optimistic_upper_bound_including_indeterminate_candidates": 0,
+          "optimistic_upper_bound_including_indeterminate_defects_count": 0
         },
         "p2_30m": {
           "all_material_escape_candidates": 0,
@@ -452,20 +485,33 @@
           "exclusive_material_escape_pr_rate": 0.0,
           "exclusive_material_escape_prs": 0,
           "exclusive_material_escaped_candidate_ids": [],
-          "exclusive_material_escaped_defects_count": 0
+          "exclusive_material_escaped_defects_count": 0,
+          "indeterminate_non_cr_readiness_candidate_ids": [],
+          "indeterminate_non_cr_readiness_candidates": 0,
+          "indeterminate_non_cr_readiness_defects_count": 0,
+          "indeterminate_non_cr_readiness_prs": 0,
+          "optimistic_upper_bound_including_indeterminate_candidates": 0,
+          "optimistic_upper_bound_including_indeterminate_defects_count": 0
         },
         "p2_5m": {
-          "all_material_escape_candidates": 3,
-          "exclusive_material_escape_candidate_rate": 0.1304,
-          "exclusive_material_escape_candidates": 3,
-          "exclusive_material_escape_pr_rate": 0.25,
-          "exclusive_material_escape_prs": 3,
+          "all_material_escape_candidates": 2,
+          "exclusive_material_escape_candidate_rate": 0.087,
+          "exclusive_material_escape_candidates": 2,
+          "exclusive_material_escape_pr_rate": 0.1667,
+          "exclusive_material_escape_prs": 2,
           "exclusive_material_escaped_candidate_ids": [
-            "axio-34-84d81ade",
             "taskalisk-431-e232e2f0",
             "taskalisk-525-58a8a821"
           ],
-          "exclusive_material_escaped_defects_count": 11
+          "exclusive_material_escaped_defects_count": 9,
+          "indeterminate_non_cr_readiness_candidate_ids": [
+            "axio-34-84d81ade"
+          ],
+          "indeterminate_non_cr_readiness_candidates": 1,
+          "indeterminate_non_cr_readiness_defects_count": 2,
+          "indeterminate_non_cr_readiness_prs": 1,
+          "optimistic_upper_bound_including_indeterminate_candidates": 3,
+          "optimistic_upper_bound_including_indeterminate_defects_count": 11
         }
       },
       "epistemic_label": "counterfactual_outcome",
