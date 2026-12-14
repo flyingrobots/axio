@@ -1,0 +1,113 @@
+{
+  "architectures": {
+    "arm64": {
+      "endianness": "little",
+      "inputs": {
+        "merge_ci_for_ci": {
+          "axio_verify_ok": true,
+          "in_toto_bytes": 1379,
+          "in_toto_sha256": "e504f5f7d3f3db230129914701503ed98051ba14a7c1f5e06992a460e7bbae24",
+          "input_sha256": "ae3532d5c2a81db92ccd7b7208ddb64a02874834b7de32888d020e53f41dfa6e",
+          "receipt_bytes": 526,
+          "receipt_sha256": "25596e49b1fb6f31f6ed79a6f02cd815e027f42e20adbe5afb34175af925feeb",
+          "source": "examples/ci-for-ci-policy/bundle.json"
+        },
+        "merge_golden_valid": {
+          "axio_verify_ok": true,
+          "in_toto_bytes": 1405,
+          "in_toto_sha256": "3c7a511cf2d860c5acf223dd41e0d2e054ee4dd6e61d71aa0373b6edeb5ca0d8",
+          "input_sha256": "fdba5fa7c3f054e6fc092a09af787d70cce82c4acd3d133a4a6ec228bc5fcdf5",
+          "receipt_bytes": 584,
+          "receipt_sha256": "1f927ec9c2edcb7b1008ebd2daaa0c2d8c03378f4b5e1a88925cda1eef5aa809",
+          "source": "contracts/v1/golden-vectors.json#merge-input-valid"
+        },
+        "release_acceptance": {
+          "axio_verify_ok": true,
+          "in_toto_bytes": 2071,
+          "in_toto_sha256": "c19981330b25d17cc35cbd4c32088181c8dc08b69ff6f940352f4365978b1962",
+          "independent_python_verify_ok": true,
+          "input_sha256": "ab3b6910840069a41850fb92d5d7ab5b4baccbda10ef60402943b5be1c49fd20",
+          "receipt_bytes": 1470,
+          "receipt_sha256": "9c462d507bc29177e2abc1613c0b38cafb2c483240c8fd3edd9afb514bf448db",
+          "source": "examples/release-acceptance/release-input.json"
+        }
+      },
+      "lc_all": "C",
+      "network_mode": "none",
+      "platform": "linux/arm64",
+      "pointer_bits": 64,
+      "python_version": "3.11.2",
+      "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "tz": "UTC",
+      "uname_m": "aarch64",
+      "uname_s": "Linux"
+    },
+    "x86_64": {
+      "endianness": "little",
+      "inputs": {
+        "merge_ci_for_ci": {
+          "axio_verify_ok": true,
+          "in_toto_bytes": 1379,
+          "in_toto_sha256": "e504f5f7d3f3db230129914701503ed98051ba14a7c1f5e06992a460e7bbae24",
+          "input_sha256": "ae3532d5c2a81db92ccd7b7208ddb64a02874834b7de32888d020e53f41dfa6e",
+          "receipt_bytes": 526,
+          "receipt_sha256": "25596e49b1fb6f31f6ed79a6f02cd815e027f42e20adbe5afb34175af925feeb",
+          "source": "examples/ci-for-ci-policy/bundle.json"
+        },
+        "merge_golden_valid": {
+          "axio_verify_ok": true,
+          "in_toto_bytes": 1405,
+          "in_toto_sha256": "3c7a511cf2d860c5acf223dd41e0d2e054ee4dd6e61d71aa0373b6edeb5ca0d8",
+          "input_sha256": "fdba5fa7c3f054e6fc092a09af787d70cce82c4acd3d133a4a6ec228bc5fcdf5",
+          "receipt_bytes": 584,
+          "receipt_sha256": "1f927ec9c2edcb7b1008ebd2daaa0c2d8c03378f4b5e1a88925cda1eef5aa809",
+          "source": "contracts/v1/golden-vectors.json#merge-input-valid"
+        },
+        "release_acceptance": {
+          "axio_verify_ok": true,
+          "in_toto_bytes": 2071,
+          "in_toto_sha256": "c19981330b25d17cc35cbd4c32088181c8dc08b69ff6f940352f4365978b1962",
+          "independent_python_verify_ok": true,
+          "input_sha256": "ab3b6910840069a41850fb92d5d7ab5b4baccbda10ef60402943b5be1c49fd20",
+          "receipt_bytes": 1470,
+          "receipt_sha256": "9c462d507bc29177e2abc1613c0b38cafb2c483240c8fd3edd9afb514bf448db",
+          "source": "examples/release-acceptance/release-input.json"
+        }
+      },
+      "lc_all": "C",
+      "network_mode": "none",
+      "platform": "linux/amd64",
+      "pointer_bits": 64,
+      "python_version": "3.11.2",
+      "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "tz": "UTC",
+      "uname_m": "x86_64",
+      "uname_s": "Linux"
+    }
+  },
+  "base_image": "rust:1.100.1-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc",
+  "canonicalization": "rfc8785-jcs",
+  "comparisons": {
+    "merge_ci_for_ci": {
+      "in_toto_sha256": "e504f5f7d3f3db230129914701503ed98051ba14a7c1f5e06992a460e7bbae24",
+      "in_toto_sha256_match": true,
+      "receipt_sha256": "25596e49b1fb6f31f6ed79a6f02cd815e027f42e20adbe5afb34175af925feeb",
+      "receipt_sha256_match": true
+    },
+    "merge_golden_valid": {
+      "in_toto_sha256": "3c7a511cf2d860c5acf223dd41e0d2e054ee4dd6e61d71aa0373b6edeb5ca0d8",
+      "in_toto_sha256_match": true,
+      "receipt_sha256": "1f927ec9c2edcb7b1008ebd2daaa0c2d8c03378f4b5e1a88925cda1eef5aa809",
+      "receipt_sha256_match": true
+    },
+    "release_acceptance": {
+      "in_toto_sha256": "c19981330b25d17cc35cbd4c32088181c8dc08b69ff6f940352f4365978b1962",
+      "in_toto_sha256_match": true,
+      "receipt_sha256": "9c462d507bc29177e2abc1613c0b38cafb2c483240c8fd3edd9afb514bf448db",
+      "receipt_sha256_match": true
+    }
+  },
+  "digest_algorithm": "sha256",
+  "parity_verified": true,
+  "schema": "axio.cross_arch_conformance/1"
+}
