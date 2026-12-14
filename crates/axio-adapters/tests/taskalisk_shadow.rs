@@ -579,3 +579,43 @@ fn shadow_consumer_classifies_mismatched_subject_as_incomparable() {
             .is_some_and(|d| d.contains("does not match"))
     );
 }
+
+#[test]
+fn independent_checks_at_different_attempts_do_not_supersede_each_other() {
+    let mut snapshot = positive_snapshot();
+    snapshot.checks = vec![
+        TaskaliskHeadCheck {
+            id: "check-lint".to_owned(),
+            name: "lint".to_owned(),
+            kind: TaskaliskCheckKind::CheckRun,
+            state: TaskaliskCheckState::Failed,
+            producer: "github-actions".to_owned(),
+            head_sha: HEAD_SHA.to_owned(),
+            integration_sha: INTEGRATION_SHA.to_owned(),
+            attempt: 1,
+            observed_tick: 180,
+            required: true,
+            complete: true,
+        },
+        TaskaliskHeadCheck {
+            id: "check-test".to_owned(),
+            name: "test".to_owned(),
+            kind: TaskaliskCheckKind::CheckRun,
+            state: TaskaliskCheckState::Passed,
+            producer: "github-actions".to_owned(),
+            head_sha: HEAD_SHA.to_owned(),
+            integration_sha: INTEGRATION_SHA.to_owned(),
+            attempt: 2,
+            observed_tick: 185,
+            required: true,
+            complete: true,
+        },
+    ];
+
+    let input = normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
+        .expect("normalize multi-check snapshot");
+    let receipt = expect_receipt(evaluate(&input));
+    assert!(!receipt.ordinary_eligibility);
+    assert!(!receipt.effective_eligibility);
+    assert_ne!(obligation_state(&receipt, "ci"), ObligationState::Met);
+}

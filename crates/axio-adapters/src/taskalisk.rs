@@ -455,6 +455,8 @@ fn normalize_checks(
     base_complete: bool,
     out: &mut Vec<Observation>,
 ) -> Result<(), AdapterError> {
+    let mut max_attempt_by_name: std::collections::BTreeMap<&str, i64> =
+        std::collections::BTreeMap::new();
     for check in &snapshot.checks {
         require_non_empty(&check.id, "checks.id")?;
         require_non_empty(&check.name, "checks.name")?;
@@ -467,7 +469,29 @@ fn normalize_checks(
                 run_attempt: check.attempt,
             });
         }
+        max_attempt_by_name
+            .entry(check.name.as_str())
+            .and_modify(|max_att| {
+                if check.attempt > *max_att {
+                    *max_att = check.attempt;
+                }
+            })
+            .or_insert(check.attempt);
+    }
 
+    let multi_check = max_attempt_by_name.len() > 1;
+    let latest_checks: Vec<&_> = snapshot
+        .checks
+        .iter()
+        .filter(|check| {
+            max_attempt_by_name
+                .get(check.name.as_str())
+                .is_some_and(|&max_att| check.attempt == max_att)
+        })
+        .collect();
+    let all_latest_complete = latest_checks.iter().all(|check| check.complete);
+
+    for check in latest_checks {
         let producer = if snapshot.cross_repository {
             format!("untrusted-cross-repo:{}", check.producer)
         } else {
@@ -488,10 +512,10 @@ fn normalize_checks(
             base: snapshot.base_sha.clone(),
             head: check.head_sha.clone(),
             integration: check.integration_sha.clone(),
-            attempt: check.attempt,
+            attempt: if multi_check { 1 } else { check.attempt },
             tick: check.observed_tick,
             occurrence_tick: None,
-            collection: effective_collection(base_complete, check.complete),
+            collection: effective_collection(base_complete && all_latest_complete, check.complete),
             outcome: outcome.to_owned(),
         });
     }
