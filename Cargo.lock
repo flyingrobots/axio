@@ -1040,7 +1040,7 @@ dependencies = [
 [[package]]
 name = "wesley-cli-lowering"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/flyingrobots/wesley-cli.git?rev=07eb2223e92d3cc53af7225ede5025098b9caf04#07eb2223e92d3cc53af7225ede5025098b9caf04"
+source = "git+https://github.com/flyingrobots/wesley-cli.git?rev=3898e32ec5e22706d6f576cc50a29fcc5be82fdb#3898e32ec5e22706d6f576cc50a29fcc5be82fdb"
 dependencies = [
  "serde_json",
  "thiserror 1.0.69",
@@ -1051,7 +1051,7 @@ dependencies = [
 [[package]]
 name = "wesley-cli-rust"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/flyingrobots/wesley-cli.git?rev=07eb2223e92d3cc53af7225ede5025098b9caf04#07eb2223e92d3cc53af7225ede5025098b9caf04"
+source = "git+https://github.com/flyingrobots/wesley-cli.git?rev=3898e32ec5e22706d6f576cc50a29fcc5be82fdb#3898e32ec5e22706d6f576cc50a29fcc5be82fdb"
 dependencies = [
  "serde_json",
  "tempfile",

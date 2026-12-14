@@ -15,7 +15,7 @@ serde_json = "1"
 sha2 = "0.11"
 
 [dev-dependencies]
-wesley-cli-rust = { git = "https://github.com/flyingrobots/wesley-cli.git", rev = "07eb2223e92d3cc53af7225ede5025098b9caf04" }
+wesley-cli-rust = { git = "https://github.com/flyingrobots/wesley-cli.git", rev = "3898e32ec5e22706d6f576cc50a29fcc5be82fdb" }
 tempfile = "3"
 jsonschema = { version = "0.64", default-features = false }
 

@@ -50,8 +50,9 @@ Edit the [Wesley declaration](schemas/axio.graphql), then run Listing 3 from the
 
 ```sh
 manifest=$(cargo metadata --locked --format-version 1 | jq -er '.packages[] | select(.name == "wesley-cli-rust").manifest_path') &&
-  cargo build --locked --manifest-path "${manifest:?}" --bin wesley-cli-rust --target-dir target &&
-  target/debug/wesley-cli-rust --parley-vous schemas/axio.graphql -o src/generated.rs &&
+  generator=target/wesley-$(cargo metadata --locked --format-version 1 | jq -er '.packages[] | select(.name == "wesley-cli-rust").source | split("#") | last') &&
+  cargo build --locked --manifest-path "${manifest:?}" --bin wesley-cli-rust --target-dir "$generator" &&
+  "$generator/debug/wesley-cli-rust" --parley-vous schemas/axio.graphql -o src/generated.rs &&
   cargo test --locked --test generated
 ```
 
