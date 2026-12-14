@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axio.flyingrobots.dev/schemas/v1/receipt.schema.json",
+  "title": "Axio v1 MergeReceipt",
+  "description": "Normative v1 canonical merge eligibility decision receipt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "profile",
+    "evaluator_semantics",
+    "result_kind",
+    "subject_id",
+    "policy_id",
+    "policy_digest",
+    "evidence_manifest_digest",
+    "ordinary_eligibility",
+    "effective_eligibility",
+    "obligations",
+    "exception"
+  ],
+  "properties": {
+    "schema": {
+      "const": "axio.merge.receipt/1"
+    },
+    "profile": {
+      "const": "merge/1"
+    },
+    "evaluator_semantics": {
+      "const": "axio.merge.eval/1"
+    },
+    "result_kind": {
+      "const": "receipt"
+    },
+    "subject_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policy_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policy_digest": {
+      "$ref": "#/$defs/sha256_hex"
+    },
+    "evidence_manifest_digest": {
+      "$ref": "#/$defs/sha256_hex"
+    },
+    "ordinary_eligibility": {
+      "type": "boolean"
+    },
+    "effective_eligibility": {
+      "type": "boolean"
+    },
+    "obligations": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/obligation_outcome"
+      }
+    },
+    "exception": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/applied_exception"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "safe_int": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "obligation_state": {
+      "enum": [
+        "met",
+        "failed",
+        "unknown",
+        "na"
+      ]
+    },
+    "obligation_outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "state",
+        "reason",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "$ref": "#/$defs/obligation_state"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "validity_interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "first_tick",
+        "last_tick"
+      ],
+      "properties": {
+        "first_tick": {
+          "$ref": "#/$defs/safe_int"
+        },
+        "last_tick": {
+          "$ref": "#/$defs/safe_int"
+        }
+      }
+    },
+    "applied_exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grant_issuer",
+        "obligation",
+        "original_state",
+        "reason",
+        "remediation",
+        "validity_interval"
+      ],
+      "properties": {
+        "grant_issuer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "obligation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "original_state": {
+          "$ref": "#/$defs/obligation_state"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "remediation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "validity_interval": {
+          "$ref": "#/$defs/validity_interval"
+        }
+      }
+    }
+  }
+}

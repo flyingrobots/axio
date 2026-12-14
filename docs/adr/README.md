@@ -12,6 +12,7 @@ Architecture decision records capture accepted choices that bind later work. The
 
 | ADR | Path | Status | Scope |
 | --- | --- | --- | --- |
+| 0001 — M0.3 minimum contract decisions | [0001-m0-3-minimum-contract.md](0001-m0-3-minimum-contract.md) | Proposed — awaiting owner sign-off | Eleven M0.3 minimum-contract decisions grounded in M0.2 evidence |
 | Consume Axio eligibility through replaceable adapters | [axio-x-taskalisk/Axio-x-Taskalisk-ADR.md](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) | Accepted — architecture and staged adoption only | Taskalisk as consumer; shadow-first; number assigned at publication |
 
 _Table 1. Consumer decisions live here; contract semantics stay in Axio RFCs._

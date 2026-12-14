@@ -1,0 +1,160 @@
+# Axio v1 Normative Structural Contract (GraphQL SDL)
+#
+# Companion JSON Schema 2020-12 documents in contracts/v1/*.schema.json are
+# normative for wire validation, additionalProperties: false, and IEEE-754
+# safe integer bounds (-9007199254740991..=9007199254740991).
+
+"""
+Safe 53-bit signed integer within IEEE-754 exact bounds
+(-9007199254740991..=9007199254740991).
+"""
+scalar SafeInt
+
+"""
+Lowercase 64-character hexadecimal SHA-256 digest.
+"""
+scalar Sha256Hex
+
+"""
+JSON object map from string keys to lists of strings (for example,
+obligation dependency adjacency lists).
+"""
+scalar StringListMap
+
+"""
+JSON object map from obligation IDs to lists of trusted producer IDs.
+"""
+scalar TrustedProducerMap
+
+"""
+JSON object map from obligation IDs to ObligationSpec definitions.
+"""
+scalar ObligationSpecMap
+
+enum ObligationState {
+  met
+  failed
+  unknown
+  na
+}
+
+enum CollectionState {
+  complete
+  incomplete
+}
+
+input Subject {
+  id: String!
+  repository: String!
+  pull_request: SafeInt!
+  target: String!
+  base: String!
+  head: String!
+  integration: String!
+}
+
+input EvaluationContext {
+  evaluation_tick: SafeInt!
+  window_start_tick: SafeInt!
+  window_end_tick: SafeInt!
+  trusted_producers: TrustedProducerMap!
+  trusted_grant_issuers: [String!]!
+}
+
+input ObligationSpec {
+  positive_outcomes: [String!]!
+  adverse_outcomes: [String!]!
+}
+
+input Policy {
+  id: String!
+  semantics: String!
+  required: [String!]!
+  dependencies: StringListMap!
+  exception_allowed: Boolean!
+  nonwaivable: [String!]!
+  obligation_specs: ObligationSpecMap
+}
+
+input Observation {
+  identity: String!
+  obligation: String!
+  producer: String!
+  repository: String!
+  pull_request: SafeInt!
+  target: String!
+  base: String!
+  head: String!
+  integration: String!
+  attempt: SafeInt!
+  tick: SafeInt!
+  occurrence_tick: SafeInt
+  collection: CollectionState!
+  outcome: String!
+}
+
+input ExceptionGrant {
+  issuer: String!
+  policy: String!
+  subject: String!
+  obligation: String!
+  first_tick: SafeInt!
+  last_tick: SafeInt!
+  reason: String!
+  remediation: String!
+}
+
+input MergeInput {
+  schema: String!
+  subject: Subject!
+  context: EvaluationContext!
+  policy: Policy!
+  observations: [Observation!]!
+  grant: ExceptionGrant
+}
+
+type ObligationOutcome {
+  id: String!
+  state: ObligationState!
+  reason: String!
+  evidence: [String!]!
+}
+
+type ValidityInterval {
+  first_tick: SafeInt!
+  last_tick: SafeInt!
+}
+
+type AppliedException {
+  grant_issuer: String!
+  obligation: String!
+  original_state: ObligationState!
+  reason: String!
+  remediation: String!
+  validity_interval: ValidityInterval!
+}
+
+type MergeReceipt {
+  schema: String!
+  profile: String!
+  evaluator_semantics: String!
+  result_kind: String!
+  subject_id: String!
+  policy_id: String!
+  policy_digest: Sha256Hex!
+  evidence_manifest_digest: Sha256Hex!
+  ordinary_eligibility: Boolean!
+  effective_eligibility: Boolean!
+  obligations: [ObligationOutcome!]!
+  exception: AppliedException
+}
+
+type EvaluationError {
+  schema: String!
+  evaluator_semantics: String!
+  result_kind: String!
+  subject_id: String
+  policy_id: String
+  error_category: String!
+  reason: String!
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axio.flyingrobots.dev/schemas/v1/evaluation-error.schema.json",
+  "title": "Axio v1 EvaluationError",
+  "description": "Normative v1 structured evaluation error, strictly distinct from a valid negative merge receipt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "evaluator_semantics",
+    "result_kind",
+    "subject_id",
+    "policy_id",
+    "error_category",
+    "reason"
+  ],
+  "properties": {
+    "schema": {
+      "const": "axio.merge.error/1"
+    },
+    "evaluator_semantics": {
+      "const": "axio.merge.eval/1"
+    },
+    "result_kind": {
+      "const": "evaluation_error"
+    },
+    "subject_id": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "policy_id": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "error_category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
