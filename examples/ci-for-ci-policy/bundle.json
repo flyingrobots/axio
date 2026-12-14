@@ -1,0 +1,58 @@
+{
+  "schema": "axio.merge.input/1",
+  "subject": {
+    "id": "S-pr-104",
+    "repository": "acme/checkout-service",
+    "pull_request": 104,
+    "target": "main",
+    "base": "9f8e7d6c5b4a3210fedcba9876543210abcdef01",
+    "head": "1234567890abcdef1234567890abcdef12345678",
+    "integration": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+  },
+  "context": {
+    "evaluation_tick": 1734192000,
+    "window_start_tick": 1734188400,
+    "window_end_tick": 1734192000,
+    "trusted_producers": {
+      "ci": [
+        "github-actions/required-checks"
+      ],
+      "review": [
+        "independent-reviewer"
+      ]
+    },
+    "trusted_grant_issuers": [
+      "release-manager"
+    ]
+  },
+  "policy": {
+    "id": "ci-only",
+    "semantics": "axio.merge.eval/1",
+    "required": [
+      "ci"
+    ],
+    "dependencies": {},
+    "exception_allowed": false,
+    "nonwaivable": [
+      "ci"
+    ]
+  },
+  "observations": [
+    {
+      "identity": "ci-run-90812-attempt-1",
+      "obligation": "ci",
+      "producer": "github-actions/required-checks",
+      "repository": "acme/checkout-service",
+      "pull_request": 104,
+      "target": "main",
+      "base": "9f8e7d6c5b4a3210fedcba9876543210abcdef01",
+      "head": "1234567890abcdef1234567890abcdef12345678",
+      "integration": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "attempt": 1,
+      "tick": 1734191400,
+      "collection": "complete",
+      "outcome": "success"
+    }
+  ],
+  "grant": null
+}

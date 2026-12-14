@@ -7,6 +7,7 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
+axio-core = { path = "crates/axio-core" }
 csv = "1.4"
 hex = "0.4"
 parley-vous = { git = "https://github.com/flyingrobots/parley-vous.git", rev = "e540b3217ae5bfba3bd0b7ad5826879e1b471ee4" }
