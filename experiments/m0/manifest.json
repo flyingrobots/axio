@@ -1,0 +1,81 @@
+{
+  "schema": "axio.m0.2.manifest/1",
+  "baseline_commit": "847f25409d033ab0fee064a49ea94ba678bb0637",
+  "budget_hours": 18,
+  "encoding": "rfc8785-jcs",
+  "portability_second_env": "linux-docker",
+  "fixtures": {
+    "docs/m0/cases.csv": "81bf20d20a4b3186d57144720ebea90258e70f80f2f5d94d2cbef0632764290c",
+    "docs/m0/evidence.csv": "4188eea728138f98a215648ce207076e85b4264fd2d4790859cbf81006c89859",
+    "docs/m0/grants.csv": "a679d96075a1879423423ee76afec1039c9523a3101dccf3b907a058a998434f",
+    "docs/m0/policies.csv": "9dea5896ac5934224a716f71175e051238164dca6a0308f0792223a902445930",
+    "docs/m0/provider.json": "fe1a2ca88da5bba9061fc59d71362c137ca2ac3206b61701f8381436bc510b46"
+  },
+  "candidates": [
+    {
+      "id": "python-baseline",
+      "label": "Native protections plus Python 3 standard-library baseline",
+      "path": "experiments/m0/candidates/python-baseline",
+      "budget_hours": 2
+    },
+    {
+      "id": "regorus-rego",
+      "label": "Regorus executing Rego",
+      "path": "experiments/m0/candidates/regorus-rego",
+      "budget_hours": 3
+    },
+    {
+      "id": "rust-dedicated",
+      "label": "Constrained dedicated Rust evaluator",
+      "path": "experiments/m0/candidates/rust-dedicated",
+      "budget_hours": 3
+    }
+  ],
+  "unscored_diagnostics": [
+    {
+      "id": "rename-fixture-identifiers",
+      "transformation": "Rename fixture-only identifiers while preserving semantic identities",
+      "expected_property": "Same decision"
+    },
+    {
+      "id": "reorder-observations",
+      "transformation": "Reorder semantically unordered observations",
+      "expected_property": "Same decision"
+    },
+    {
+      "id": "freshness-lower-boundary",
+      "transformation": "Change observation tick from 80 to 79",
+      "expected_property": "Freshness lower boundary respected; observation becomes inapplicable"
+    },
+    {
+      "id": "freshness-upper-boundary",
+      "transformation": "Change observation tick from 100 to 101",
+      "expected_property": "Future observation rejected as applicable evidence"
+    },
+    {
+      "id": "same-attempt-contradiction",
+      "transformation": "Introduce conflicting outcomes at the same attempt with distinct observation identities",
+      "expected_property": "Obligation and eligibility remain unestablished"
+    },
+    {
+      "id": "grant-subject-mismatch",
+      "transformation": "Change an authorized grant's subject away from S",
+      "expected_property": "Exception no longer applies"
+    },
+    {
+      "id": "grant-issuer-unauthorized",
+      "transformation": "Change the grant's issuer to an unauthorized identity",
+      "expected_property": "Exception no longer applies"
+    },
+    {
+      "id": "integration-candidate-change",
+      "transformation": "Change the integration candidate while retaining the head",
+      "expected_property": "Prior evidence cannot establish the new integration candidate"
+    },
+    {
+      "id": "repeated-canonical-bytes",
+      "transformation": "Repeat identical evaluation in isolated runs",
+      "expected_property": "Identical canonical bytes"
+    }
+  ]
+}
