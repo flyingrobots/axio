@@ -525,3 +525,57 @@ fn validation_rejects_empty_fields_and_invalid_bounds() {
         })
     );
 }
+
+#[test]
+fn unrecognized_review_decision_never_passes_through_as_approved() {
+    let mut snapshot = positive_snapshot();
+    snapshot.review_receipts[0].decision = "approved".to_owned();
+    snapshot.review_receipts[0].scope = TaskaliskReviewScope::Delta;
+    snapshot.review_receipts[0].open_findings = Some(1);
+
+    let input = normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
+        .expect("normalize unrecognized decision");
+    let review_obs = input
+        .observations
+        .iter()
+        .find(|obs| obs.obligation == "review")
+        .expect("review observation");
+    assert_eq!(review_obs.outcome, "unrecognized:approved");
+
+    let receipt = expect_receipt(evaluate(&input));
+    assert!(!receipt.ordinary_eligibility);
+    assert!(!receipt.effective_eligibility);
+    assert_eq!(
+        obligation_state(&receipt, "review"),
+        ObligationState::Unknown
+    );
+}
+
+#[test]
+fn shadow_consumer_classifies_mismatched_subject_as_incomparable() {
+    let snapshot = positive_snapshot();
+    let input = normalize_taskalisk_snapshot(&snapshot, default_policy(), default_context(), None)
+        .expect("normalize snapshot");
+    let receipt = expect_receipt(evaluate(&input));
+    let receipt_bytes = encode_canonical_jcs(&receipt).expect("encode receipt");
+
+    let legacy_other_head = LegacyAdmissionOutcome {
+        pull_request: "flyingrobots/axio#29".to_owned(),
+        expected_head: "ffffffffffffffffffffffffffffffffffffffff".to_owned(),
+        eligible: true,
+        refusals: Vec::new(),
+    };
+    let record = ShadowConsumer::compare(
+        &legacy_other_head,
+        ShadowAxioResult::ReceiptBytes(receipt_bytes),
+    );
+    assert_eq!(record.classification, ShadowComparisonClass::Incomparable);
+    assert!(record.authoritative_eligible);
+    assert!(!record.authorizes_merge);
+    assert!(
+        record
+            .detail
+            .as_deref()
+            .is_some_and(|d| d.contains("does not match"))
+    );
+}

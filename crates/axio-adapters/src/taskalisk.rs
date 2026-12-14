@@ -221,6 +221,8 @@ pub enum ShadowComparisonClass {
         /// Axio effective eligibility.
         axio_eligible: bool,
     },
+    /// Legacy admission and Axio receipt refer to different PRs or candidate heads.
+    Incomparable,
     /// Axio was unavailable during shadow evaluation.
     AxioUnavailable,
     /// Axio returned a structured [`EvaluationError`].
@@ -322,22 +324,42 @@ impl ShadowConsumer {
             ),
             ShadowAxioResult::ReceiptBytes(bytes) => match decode_normative_receipt(&bytes) {
                 Ok(receipt) => {
-                    let class = if receipt.effective_eligibility == legacy.eligible {
-                        ShadowComparisonClass::Agreement
+                    let expected_prefix = format!(
+                        "taskalisk:{}@{}:",
+                        legacy.pull_request, legacy.expected_head
+                    );
+                    let is_incomparable = receipt.subject_id.starts_with("taskalisk:")
+                        && !receipt.subject_id.starts_with(&expected_prefix);
+                    if is_incomparable {
+                        (
+                            ShadowComparisonClass::Incomparable,
+                            Some(receipt.effective_eligibility),
+                            Some(receipt.ordinary_eligibility),
+                            Some(receipt.subject_id.clone()),
+                            Some(receipt.policy_id),
+                            Some(format!(
+                                "receipt subject '{}' does not match legacy subject '{}@{}'",
+                                receipt.subject_id, legacy.pull_request, legacy.expected_head
+                            )),
+                        )
                     } else {
-                        ShadowComparisonClass::Disagreement {
-                            legacy_eligible: legacy.eligible,
-                            axio_eligible: receipt.effective_eligibility,
-                        }
-                    };
-                    (
-                        class,
-                        Some(receipt.effective_eligibility),
-                        Some(receipt.ordinary_eligibility),
-                        Some(receipt.subject_id),
-                        Some(receipt.policy_id),
-                        None,
-                    )
+                        let class = if receipt.effective_eligibility == legacy.eligible {
+                            ShadowComparisonClass::Agreement
+                        } else {
+                            ShadowComparisonClass::Disagreement {
+                                legacy_eligible: legacy.eligible,
+                                axio_eligible: receipt.effective_eligibility,
+                            }
+                        };
+                        (
+                            class,
+                            Some(receipt.effective_eligibility),
+                            Some(receipt.ordinary_eligibility),
+                            Some(receipt.subject_id),
+                            Some(receipt.policy_id),
+                            None,
+                        )
+                    }
                 }
                 Err(err_msg) => (
                     ShadowComparisonClass::AxioMalformedReceipt,
@@ -487,7 +509,7 @@ fn map_review_receipt_outcome(receipt: &TaskaliskReviewReceipt) -> String {
         "CHANGES_REQUIRED" | "BLOCKED" => "changes_requested".to_owned(),
         "INVESTIGATION_REQUIRED" => "investigation_required".to_owned(),
         "REFERRAL" => "referral".to_owned(),
-        other => other.to_owned(),
+        other => format!("unrecognized:{other}"),
     }
 }
 
