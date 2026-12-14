@@ -113,6 +113,11 @@ enum StrictParseFault {
     DuplicateKey(String),
     UnsafeInteger(String),
     NonIntegerFloat,
+    ResourceLimitExceeded {
+        resource: &'static str,
+        actual: usize,
+        limit: usize,
+    },
 }
 
 struct StrictJsonSeed<'a> {
@@ -201,6 +206,15 @@ impl<'de> Visitor<'de> for StrictJsonVisitor<'_> {
     {
         let mut items = Vec::new();
         while let Some(item) = seq.next_element_seed(StrictJsonSeed { fault: self.fault })? {
+            if items.len() >= MAX_OBSERVATIONS {
+                let actual = items.len().saturating_add(1);
+                *self.fault = Some(StrictParseFault::ResourceLimitExceeded {
+                    resource: "observations",
+                    actual,
+                    limit: MAX_OBSERVATIONS,
+                });
+                return Err(de::Error::custom("array length exceeds MAX_OBSERVATIONS"));
+            }
             items.push(item);
         }
         Ok(Value::Array(items))
@@ -239,6 +253,15 @@ pub(crate) fn parse_strict_json_value(bytes: &[u8]) -> Result<Value, InputError>
             StrictParseFault::DuplicateKey(key) => InputError::DuplicateKey { key },
             StrictParseFault::UnsafeInteger(value) => InputError::UnsafeInteger { value },
             StrictParseFault::NonIntegerFloat => InputError::NonIntegerFloat,
+            StrictParseFault::ResourceLimitExceeded {
+                resource,
+                actual,
+                limit,
+            } => InputError::ResourceLimitExceeded {
+                resource,
+                actual,
+                limit,
+            },
         });
     }
     let value = parsed.map_err(|err| InputError::JsonSyntax {
@@ -415,8 +438,22 @@ fn validate_input_structure(input: &MergeInput) -> Result<(), InputError> {
     require_non_empty(&input.subject.head, "subject.head")?;
     require_non_empty(&input.subject.integration, "subject.integration")?;
 
+    if input.context.trusted_producers.len() > MAX_OBLIGATIONS {
+        return Err(InputError::ResourceLimitExceeded {
+            resource: "trusted_producers",
+            actual: input.context.trusted_producers.len(),
+            limit: MAX_OBLIGATIONS,
+        });
+    }
     for (ob, producers) in &input.context.trusted_producers {
         require_non_empty(ob, "context.trusted_producers key")?;
+        if producers.len() > MAX_OBLIGATIONS {
+            return Err(InputError::ResourceLimitExceeded {
+                resource: "trusted_producers",
+                actual: producers.len(),
+                limit: MAX_OBLIGATIONS,
+            });
+        }
         require_unique_non_empty(producers, "context.trusted_producers")?;
     }
     require_unique_non_empty(
@@ -489,6 +526,11 @@ pub fn parse_and_validate_input(bytes: &[u8]) -> Result<MergeInput, InputError> 
         return Err(InputError::UnsupportedSchema {
             found: schema.to_owned(),
             expected: INPUT_SCHEMA,
+        });
+    }
+    if !obj.contains_key("grant") {
+        return Err(InputError::Validation {
+            message: "missing required field \"grant\"".to_owned(),
         });
     }
     let input: MergeInput =

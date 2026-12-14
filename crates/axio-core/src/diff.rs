@@ -66,6 +66,9 @@ pub fn diff_policy_inputs(
     from: &MergeInput,
     to: &MergeInput,
 ) -> Result<PolicyDiffReport, DiffPolicyError> {
+    if from.schema != to.schema {
+        return Err(DiffPolicyError::NonPolicyInputMismatch { field: "schema" });
+    }
     if from.subject != to.subject {
         return Err(DiffPolicyError::NonPolicyInputMismatch { field: "subject" });
     }
