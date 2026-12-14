@@ -1,6 +1,7 @@
 //! Native Axio command binding, discovery and evidence.
 #![forbid(unsafe_code)]
 
+mod cli;
 mod corpus;
 pub mod generated;
 mod inputs;
@@ -14,6 +15,15 @@ use serde_json::{Value, json};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
+    let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    if let Some(subcommand) = args.get(1).and_then(|arg| arg.to_str())
+        && matches!(
+            subcommand,
+            "evaluate" | "verify" | "explain" | "diff-policy"
+        )
+    {
+        return cli::run(&args);
+    }
     ExitCode::from(run().unwrap_or(4))
 }
 
