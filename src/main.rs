@@ -2,43 +2,42 @@
 #![forbid(unsafe_code)]
 
 mod corpus;
+pub mod generated;
 mod inputs;
 
+use generated::ResultRef;
 use parley_vous::{
     Adapter, AdapterError,
-    bridge::{
-        DeclaredCommand, DeclaredEffects, DeclaredType, HookAction, HookReply, HookRequest,
-        ToolDeclaration,
-    },
+    bridge::{HookAction, HookReply, HookRequest},
 };
 use serde_json::{Value, json};
 use std::process::ExitCode;
-use wesley_cli_canon::{CanonV1, CommandSpec, ResultRef, fingerprint_v1};
 
 fn main() -> ExitCode {
     ExitCode::from(run().unwrap_or(4))
 }
 
 fn run() -> Result<u8, Box<dyn std::error::Error>> {
-    let ir = wesley_core::lower_schema_sdl(include_str!("../schemas/axio.graphql"))?;
-    let canon = wesley_cli_lowering::lower_ir(&ir)?;
-    let [check] = canon.commands.as_slice() else {
+    let [check] = generated::COMMANDS else {
         return Err("expected one command".into());
     };
-    let [result] = check.emits.as_slice() else {
+    let [result] = check.emits else {
         return Err("expected one result".into());
     };
     if check.args_type != "CheckArgs"
         || check.network
-        || !check.flags.is_empty()
-        || !check.positionals.is_empty()
-        || canon.tool.version != env!("CARGO_PKG_VERSION")
+        || check.human
+        || generated::VERSION != env!("CARGO_PKG_VERSION")
     {
         return Err("unsupported command contract".into());
     }
-    let tool = declaration(&canon, check, result)?;
-    let fingerprint = fingerprint_v1(&canon)?;
-    let (argv, rejected) = arguments(check);
+    let schema: Value = serde_json::from_str(include_str!("../schemas/check.json"))?;
+    let tool = check
+        .declaration(&["<cwd>/docs/m0/**"], &[], generated::lifecycle(), |_| {
+            Some(schema.clone())
+        })
+        .ok_or("invalid declaration")?;
+    let (argv, rejected) = arguments();
     let inputs = if rejected {
         vec![]
     } else {
@@ -55,7 +54,7 @@ fn run() -> Result<u8, Box<dyn std::error::Error>> {
         } else {
             Outcome::RecordingFailed
         };
-        emit(api, run, result, &fingerprint, &outcome)
+        emit(api, run, result, &outcome)
     })?;
     let status = match (handled.end, handled.close) {
         (Some(end), Some(close)) if close.outcome.code == "run.closed" => end.status,
@@ -65,77 +64,42 @@ fn run() -> Result<u8, Box<dyn std::error::Error>> {
     Ok(status.and_then(|code| u8::try_from(code).ok()).unwrap_or(4))
 }
 
-fn declaration(
-    canon: &CanonV1,
-    check: &CommandSpec,
-    result: &ResultRef,
-) -> serde_json::Result<ToolDeclaration> {
-    let mut emits: Vec<_> = ["run.bootstrap", "warning", "end"]
-        .iter()
-        .map(|name| DeclaredType {
-            id: format!("parley-vous.{name}"),
-            version: "1.0.0".to_owned(),
-            schema: None,
-        })
-        .collect();
-    emits.push(DeclaredType {
-        id: result.id.clone(),
-        version: result.version.clone(),
-        schema: Some(serde_json::from_str(include_str!("../schemas/check.json"))?),
-    });
-    Ok(ToolDeclaration {
-        tool: canon.tool.name.clone(),
-        version: canon.tool.version.clone(),
-        retention: None,
-        commands: vec![DeclaredCommand {
-            name: check.id.clone(),
-            intent: check.intent.clone(),
-            effects: DeclaredEffects {
-                reads: vec!["<cwd>/docs/m0/**".to_owned()],
-                writes: vec![],
-                network: check.network,
-                idempotent: check.idempotent,
-            },
-            secrets: vec![],
-            emits,
-            errors: None,
-        }],
-    })
-}
-
 // Only recognized tokens cross the writer boundary. A rejected argument still
 // belongs to the declared command, but its value must never reach the receipt.
-fn arguments(check: &CommandSpec) -> (Vec<String>, bool) {
+fn arguments() -> (Vec<String>, bool) {
     let mut argv = Vec::new();
-    let mut rejected = false;
+    let mut domain = Vec::new();
     let mut human = false;
     let mut discovery = false;
-    let mut found = false;
     for arg in std::env::args_os().skip(1) {
-        match arg.to_str() {
-            Some(flag @ ("--human" | "--humanize")) if !human => {
-                human = true;
-                argv.push(flag.to_owned());
-            }
-            Some(flag @ ("--help" | "-h" | "--schema")) if !discovery => {
-                discovery = true;
-                argv.push(flag.to_owned());
-            }
-            Some(name) if !found && name == check.id => {
-                found = true;
-                argv.push(check.id.clone());
-            }
-            _ => rejected = true,
+        // The empty token cannot name a Wesley command.
+        let token = arg.into_string().unwrap_or_default();
+        match token.as_str() {
+            word if !human && generated::human_flag(word) => human = true,
+            "--help" | "-h" | "--schema" if !discovery => discovery = true,
+            _ => domain.push(token.clone()),
         }
+        argv.push(token);
     }
-    if !found && !rejected && !discovery {
-        argv.push("--help".to_owned());
+    if domain.is_empty() {
+        if !discovery {
+            argv.push("--help".to_owned());
+        }
+        return (argv, false);
     }
-    if rejected {
-        argv.retain(|arg| matches!(arg.as_str(), "--human" | "--humanize") || *arg == check.id);
-        argv.push("invalid".to_owned());
+    if generated::parse(&domain).is_some() {
+        return (argv, false);
     }
-    (argv, rejected)
+
+    // Keep at most one known command and renderer switch for failed runs.
+    let mut keep_command = true;
+    argv.retain(|arg| match arg.as_str() {
+        word if generated::human_flag(word) => std::mem::take(&mut human),
+        name if generated::lookup(name).is_some() => std::mem::take(&mut keep_command),
+        _ => false,
+    });
+    argv.push("invalid".to_owned());
+    (argv, true)
 }
 
 enum Outcome {
@@ -148,7 +112,6 @@ fn emit(
     api: &mut Adapter,
     run: u32,
     result: &ResultRef,
-    fingerprint: &str,
     outcome: &Outcome,
 ) -> Result<u8, AdapterError> {
     let (status, cases, reason) = match outcome {
@@ -158,7 +121,8 @@ fn emit(
         Outcome::Checked(Err(reason)) => (1, 0, json!(reason)),
     };
     let event = serde_json::from_value(json!({
-        "record":{"event":"result","_schema":result,"canon":fingerprint,
+        "record":{"event":"result","_schema":{"id":result.id,"version":result.version},
+        "canon":generated::FINGERPRINT,
         "ok":status==0,"cases":cases,"reason":reason},
         "route":"stdout"
     }))?;

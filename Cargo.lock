@@ -66,9 +66,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "tempfile",
- "wesley-cli-canon",
- "wesley-cli-lowering",
- "wesley-core",
+ "wesley-cli-rust",
 ]
 
 [[package]]
@@ -1042,12 +1040,25 @@ dependencies = [
 [[package]]
 name = "wesley-cli-lowering"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/flyingrobots/wesley-cli.git?rev=4968814752bf6859404def2029c28c9cdb888c0c#4968814752bf6859404def2029c28c9cdb888c0c"
+source = "git+https://github.com/flyingrobots/wesley-cli.git?rev=07eb2223e92d3cc53af7225ede5025098b9caf04#07eb2223e92d3cc53af7225ede5025098b9caf04"
 dependencies = [
  "serde_json",
  "thiserror 1.0.69",
  "wesley-cli-canon",
  "wesley-ir",
+]
+
+[[package]]
+name = "wesley-cli-rust"
+version = "0.1.0-alpha.1"
+source = "git+https://github.com/flyingrobots/wesley-cli.git?rev=07eb2223e92d3cc53af7225ede5025098b9caf04#07eb2223e92d3cc53af7225ede5025098b9caf04"
+dependencies = [
+ "serde_json",
+ "tempfile",
+ "thiserror 1.0.69",
+ "wesley-cli-canon",
+ "wesley-cli-lowering",
+ "wesley-core",
 ]
 
 [[package]]

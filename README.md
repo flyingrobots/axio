@@ -15,7 +15,7 @@ _Listing 1. A successful check prints `Verified 18 M0 cases` and exits with stat
 
 Run `target/debug/axio --help` or `target/debug/axio check --help` for the command declaration. A bare invocation also displays help. Use `target/debug/axio --schema` to obtain the JSON Schemas. Machine output uses JSON Lines on both streams. The `--human` and `--humanize` flags select prose.
 
-The [Wesley declaration](schemas/axio.graphql) defines the command and its result. The binary compiles the embedded declaration through Wesley IR to the CLI canon. The [result](schemas/check.json) carries its fingerprint in `canon`, the boolean `ok`, the number of verified `cases` and a `reason`. A failed check reports zero verified cases. Each regular input file is limited to 64 KiB.
+The [Wesley declaration](schemas/axio.graphql) defines the command and its result. Axio compiles the [generated Rust module](src/generated.rs) into the binary. Wesley computes the CLI canon fingerprint during generation. The [result](schemas/check.json) carries that fingerprint in `canon`, the boolean `ok`, the number of verified `cases` and a `reason`. A failed check reports zero verified cases. Each regular input file is limited to 64 KiB.
 
 | Exit | Meaning | Next step |
 | --- | --- | --- |
@@ -44,6 +44,21 @@ _Listing 2. Match by `run` to find `verified` with status 0 and `arguments` with
 
 The adapter also uses an existing `$XDG_STATE_HOME/parley-vous/history` directory when `PARLEY_VOUS_HISTORY` is unset. Set `PARLEY_VOUS_HISTORY=off` to disable shared history. A history warning can leave a gap without changing the exit status. The adapter retains 14 daily segments by default. A missing `end` leaves the outcome unconfirmed. Local files offer no independent proof of authenticity.
 
+## Regenerate the Rust CLI
+
+Edit the [Wesley declaration](schemas/axio.graphql), then run Listing 3 from the repository root with Cargo and `jq`. This replaces `src/generated.rs` using the generator revision pinned in [Cargo.toml](Cargo.toml).
+
+```sh
+manifest=$(cargo metadata --locked --format-version 1 | jq -er '.packages[] | select(.name == "wesley-cli-rust").manifest_path') &&
+  cargo build --locked --manifest-path "${manifest:?}" --bin wesley-cli-rust --target-dir target &&
+  target/debug/wesley-cli-rust --parley-vous schemas/axio.graphql -o src/generated.rs &&
+  cargo test --locked --test generated
+```
+
+_Listing 3. The regeneration test compares the checked-in Rust module with the generator output byte for byte._
+
+Review the generated changes alongside the declaration. The module supplies command parsing and the Parley-vous declaration. [Axio](src/main.rs) handles discovery and rendering switches, redacts rejected arguments and runs the corpus checks.
+
 ## Design records
 
 The following records define Axio's proposed role in merge decisions.
@@ -57,4 +72,4 @@ The following records define Axio's proposed role in merge decisions.
 
 _Table 2. Start with the ratified founding design; the RFC and ADR apply it without replacing it._
 
-The [documentation index](docs/README.md) links the design records and comparison charter. The CLI links Wesley and Parley-vous Rust crates directly. It runs independently of Taskalisk.
+The [documentation index](docs/README.md) links the design records and comparison charter. The binary links the native Parley-vous adapter and runs independently of Taskalisk. Only generation and tests need Wesley.
