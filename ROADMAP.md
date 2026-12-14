@@ -1,8 +1,23 @@
 # Axio — Roadmap
 
-**Date:** 2026-12-11\
-**State:** Founding architecture accepted; implementation not yet demonstrated\
+**Date:** 2026-12-14\
+**State:** Founding architecture accepted; M0–M3 offline capabilities implemented; **no production enforcement authorized**; **no live publication authorized**\
 **Authority:** [Founding design](<docs/rfc/founding/Ratified Ridition™.md>), [RFC II](docs/rfc/axio-x-taskalisk/Axio-x-Taskalisk-RFC-II.md), [Taskalisk ADR](docs/adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md)
+
+## Status separation (M0–M3)
+
+This roadmap separates code that exists and passes offline tests from guarantees demonstrated with retained evidence, evidence still outstanding, and deployment actually authorized. Table 1 records all four states across M0 through M3 so no reader mistakes implemented offline tests for ratified enforcement or live release authorization.
+
+| Milestone | Implemented capabilities | Demonstrated guarantees | Outstanding evidence | Authorized deployment |
+| --- | --- | --- | --- | --- |
+| **M0** | Frozen 18-case corpus, three-candidate comparison harness (`python-baseline`, `regorus-rego`, `rust-dedicated`), normative v1 GraphQL SDL + JSON Schema 2020-12 contracts, proposed [ADR 0001](docs/adr/0001-m0-3-minimum-contract.md) | 18/18 three-way byte-identical RFC 8785 receipts, 0 false positives, 4/4 exact and 4/4 mutated replay refusal, macOS `arm64` + offline Linux Docker digest parity | ADR 0001 final owner ratification; cross-arch `x86_64`/`arm64` native verification | Offline evaluation only; **no production enforcement**; **no live publication** |
+| **M1** | Pure Rust `axio-core` evaluator, standalone CLI (`evaluate`, `verify`, `explain`, `diff-policy`), single and batch counterfactual policy diff, in-toto Statement v1 envelope, [standalone quickstart](docs/quickstart.md) | Deterministic offline evaluation, byte-for-byte replay verification, redacted/incomplete bundle refusal, clean-environment quickstart tests | D2 Stage A–C real-world Taskalisk shadow pilot; CodeRabbit counterfactual policy experiment | Offline evaluation and read-only shadow pilot only; **no production enforcement**; **no live publication** |
+| **M2a / M2b** | Read-only [Taskalisk shadow adapter and consumer](docs/integration/taskalisk-shadow.md), [`github-merge-v1` provider profile](docs/profiles/github-merge-v1.md), adversarial conformance tests, fail-closed `EnforcedGateGuard`, authorized rollback audit, [Wesley CLI upstream handoff](docs/integration/wesley-cli-handoff.md) | Offline shadow isolation (`authorizes_merge: false`), pagination/supersession/TOCTOU refusal, privilege-isolation and authorized rollback tests | D2 Stage A–C real-world Taskalisk shadow pilot; 30-day live shadow evidence; separate owner promotion ADR | Read-only shadow pilot only; **no production enforcement**; **no live publication** |
+| **M3** | Release acceptance evaluator (`evaluate-release`), exact-byte artifact verifier (`verify-release`), publication reconciliation (`reconcile-release`), in-toto release statements | Offline exact-byte artifact digest verification, path-escape refusal, strict separation of eligibility, authorization, and observed publication | Real release rehearsal on an identified artifact set; cross-arch `x86_64`/`arm64` verification; separate owner release authorization | Offline evaluation only; **no production enforcement**; **no live publication** |
+
+_Table 1. Four-state status separation across M0–M3. Only offline evaluation and read-only shadow pilot are currently authorized; no production enforcement and no live publication are authorized._
+
+Nothing moves from **Outstanding evidence** to **Authorized deployment** without retained real-world artifacts and an explicit owner decision.
 
 ## Operating rule
 
