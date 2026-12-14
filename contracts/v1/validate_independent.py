@@ -22,6 +22,9 @@ SCHEMA_FILENAMES = (
     "receipt.schema.json",
     "evaluation-error.schema.json",
     "in-toto-decision.schema.json",
+    "release-input.schema.json",
+    "release-receipt.schema.json",
+    "release-publication.schema.json",
 )
 VECTORS_FILENAME = "golden-vectors.json"
 

@@ -1,0 +1,10 @@
+{
+  "schema": "axio.release.authorization/1",
+  "subject_id": "rel:flyingrobots/axio:v1.0.0",
+  "receipt_digest": "9c462d507bc29177e2abc1613c0b38cafb2c483240c8fd3edd9afb514bf448db",
+  "target_registry": "github-releases",
+  "authorized": true,
+  "authorizer": "release-captain",
+  "tick": 1010,
+  "reason": "Authorized publication of v1.0.0 exact accepted artifacts to github-releases."
+}

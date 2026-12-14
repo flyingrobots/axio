@@ -23,8 +23,12 @@ Every v1 wire document carries explicit domain-separation fields binding its sch
 | Merge receipt schema | [receipt.schema.json](receipt.schema.json) | `schema: "axio.merge.receipt/1"`, `profile: "merge/1"`, `evaluator_semantics: "axio.merge.eval/1"`, `result_kind: "receipt"` |
 | Evaluation error schema | [evaluation-error.schema.json](evaluation-error.schema.json) | `schema: "axio.merge.error/1"`, `evaluator_semantics: "axio.merge.eval/1"`, `result_kind: "evaluation_error"` |
 | in-toto decision envelope schema | [in-toto-decision.schema.json](in-toto-decision.schema.json) | `_type: "https://in-toto.io/Statement/v1"`, `predicateType: "https://axio.flyingrobots.dev/predicates/merge-decision/v1"` |
+| Release input schema (M3) | [release-input.schema.json](release-input.schema.json) | `schema: "axio.release.input/1"` |
+| Release receipt schema (M3) | [release-receipt.schema.json](release-receipt.schema.json) | `schema: "axio.release.receipt/1"`, `profile: "release/1"`, `evaluator_semantics: "axio.release.eval/1"`, `result_kind: "receipt"` |
+| Observed publication schema (M3) | [release-publication.schema.json](release-publication.schema.json) | `schema: "axio.release.publication/1"` |
 | RFC 8785 golden vectors | [golden-vectors.json](golden-vectors.json) | Cross-implementation canonical byte and SHA-256 digest vectors |
 | Independent validator | [validate_independent.py](validate_independent.py) | Standalone Python 3 stdlib JSON and RFC 8785 verifier |
+| Independent release verifier (M3) | [verify_release_independent.py](verify_release_independent.py) | Standalone Python 3 stdlib exact-byte release receipt / in-toto Statement v1 verifier |
 
 _Table 1.1. Normative v1 contract files and their domain-separation identifiers._
 
@@ -59,6 +63,7 @@ Conforming evaluators and validators MUST enforce the following pre-allocation l
 | `MAX_OBLIGATIONS` | `64` | Maximum required obligations or `obligation_specs` entries in a policy |
 | `MAX_OBSERVATIONS` | `4096` | Maximum observation entries in a merge input bundle |
 | `MAX_DEPENDENCY_DEPTH` | `32` | Maximum acyclic dependency depth across obligations (cycles forbidden) |
+| `MAX_ARTIFACTS` | `256` | Maximum artifact entries in a release subject or observed publication record |
 
 _Table 3.1. Normative v1 resource bounds._
 
@@ -75,3 +80,13 @@ python3 contracts/v1/validate_independent.py
 _Listing 4.1. Command to verify all v1 JSON Schemas and RFC 8785 golden vectors using only Python 3 stdlib._
 
 The validator exits `0` only when all schemas parse cleanly without duplicate keys and every golden vector in [golden-vectors.json](golden-vectors.json) matches its canonical JSON bytes and SHA-256 digest byte-for-byte.
+
+To verify exact release artifact bytes downstream against a canonical `axio.release.receipt/1` or in-toto Statement v1 envelope (`predicateType: https://axio.dev/release-receipt/v1`) without Axio or Rust installed, run:
+
+```bash
+python3 contracts/v1/verify_release_independent.py \
+  --receipt release-receipt.json \
+  --artifacts-dir examples/release-acceptance/artifacts
+```
+
+_Listing 4.2. Standalone Python 3 stdlib verification of exact artifact bytes against a release receipt or in-toto Statement v1 envelope._

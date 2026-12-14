@@ -1,0 +1,119 @@
+{
+  "schema": "axio.release.input/1",
+  "subject": {
+    "id": "rel:flyingrobots/axio:v1.0.0",
+    "repository": "flyingrobots/axio",
+    "version": "1.0.0",
+    "source_commit": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+    "target_registry": "github-releases",
+    "artifacts": [
+      {
+        "name": "axio-1.0.0-darwin-aarch64.tar.gz",
+        "sha256": "264be9ef6700fac06375253422d43686ef9c14ad1e314011cbdc6957a2434169",
+        "size_bytes": 191
+      },
+      {
+        "name": "axio-1.0.0-linux-x86_64.tar.gz",
+        "sha256": "eac8f7e0038f426e1f253cfb8f9267561615e7d5f303ad3da910d7f48949797f",
+        "size_bytes": 187
+      },
+      {
+        "name": "sbom.cdx.json",
+        "sha256": "14ce8bfdbb816cac88fd6ff4d0bb615e85f340db5ad0c669d6e9d23fdc0b4597",
+        "size_bytes": 164
+      }
+    ]
+  },
+  "context": {
+    "evaluation_tick": 1000,
+    "window_start_tick": 900,
+    "window_end_tick": 1000,
+    "trusted_producers": {
+      "slsa_provenance": ["slsa-github-generator"],
+      "build_reproducible": ["repro-verifier"],
+      "security_scan": ["trivy-release-scanner"],
+      "release_approval": ["release-manager"]
+    },
+    "trusted_grant_issuers": ["release-owner"]
+  },
+  "policy": {
+    "id": "axio-release-standard",
+    "semantics": "axio.release.eval/1",
+    "required": [
+      "slsa_provenance",
+      "build_reproducible",
+      "security_scan",
+      "release_approval"
+    ],
+    "dependencies": {
+      "release_approval": ["slsa_provenance", "security_scan"]
+    },
+    "exception_allowed": false,
+    "nonwaivable": ["slsa_provenance", "security_scan"]
+  },
+  "observations": [
+    {
+      "identity": "obs-slsa-1",
+      "obligation": "slsa_provenance",
+      "producer": "slsa-github-generator",
+      "subject_id": "rel:flyingrobots/axio:v1.0.0",
+      "repository": "flyingrobots/axio",
+      "version": "1.0.0",
+      "source_commit": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+      "target_registry": "github-releases",
+      "artifact_manifest_digest": "c99bebafc85525f322fbe7a8a11ca2264f72c7a4110812a26a5ad7985955d7d2",
+      "attempt": 1,
+      "tick": 960,
+      "collection": "complete",
+      "outcome": "verified",
+      "attestation_uri": "https://github.com/flyingrobots/axio/attestations/1001",
+      "predicate_type": "https://slsa.dev/provenance/v1"
+    },
+    {
+      "identity": "obs-repro-1",
+      "obligation": "build_reproducible",
+      "producer": "repro-verifier",
+      "subject_id": "rel:flyingrobots/axio:v1.0.0",
+      "repository": "flyingrobots/axio",
+      "version": "1.0.0",
+      "source_commit": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+      "target_registry": "github-releases",
+      "artifact_manifest_digest": "c99bebafc85525f322fbe7a8a11ca2264f72c7a4110812a26a5ad7985955d7d2",
+      "attempt": 1,
+      "tick": 970,
+      "collection": "complete",
+      "outcome": "reproducible"
+    },
+    {
+      "identity": "obs-scan-1",
+      "obligation": "security_scan",
+      "producer": "trivy-release-scanner",
+      "subject_id": "rel:flyingrobots/axio:v1.0.0",
+      "repository": "flyingrobots/axio",
+      "version": "1.0.0",
+      "source_commit": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+      "target_registry": "github-releases",
+      "artifact_manifest_digest": "c99bebafc85525f322fbe7a8a11ca2264f72c7a4110812a26a5ad7985955d7d2",
+      "attempt": 1,
+      "tick": 975,
+      "collection": "complete",
+      "outcome": "clean"
+    },
+    {
+      "identity": "obs-approval-1",
+      "obligation": "release_approval",
+      "producer": "release-manager",
+      "subject_id": "rel:flyingrobots/axio:v1.0.0",
+      "repository": "flyingrobots/axio",
+      "version": "1.0.0",
+      "source_commit": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+      "target_registry": "github-releases",
+      "artifact_manifest_digest": "c99bebafc85525f322fbe7a8a11ca2264f72c7a4110812a26a5ad7985955d7d2",
+      "attempt": 1,
+      "tick": 990,
+      "collection": "complete",
+      "outcome": "approved"
+    }
+  ],
+  "grant": null
+}

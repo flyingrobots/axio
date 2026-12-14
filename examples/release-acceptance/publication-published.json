@@ -1,0 +1,27 @@
+{
+  "schema": "axio.release.publication/1",
+  "subject_id": "rel:flyingrobots/axio:v1.0.0",
+  "target_registry": "github-releases",
+  "version": "1.0.0",
+  "status": "published",
+  "observed_artifacts": [
+    {
+      "name": "axio-1.0.0-darwin-aarch64.tar.gz",
+      "sha256": "264be9ef6700fac06375253422d43686ef9c14ad1e314011cbdc6957a2434169",
+      "size_bytes": 191
+    },
+    {
+      "name": "axio-1.0.0-linux-x86_64.tar.gz",
+      "sha256": "eac8f7e0038f426e1f253cfb8f9267561615e7d5f303ad3da910d7f48949797f",
+      "size_bytes": 187
+    },
+    {
+      "name": "sbom.cdx.json",
+      "sha256": "14ce8bfdbb816cac88fd6ff4d0bb615e85f340db5ad0c669d6e9d23fdc0b4597",
+      "size_bytes": 164
+    }
+  ],
+  "observer": "github-releases-auditor",
+  "observed_tick": 1020,
+  "detail": "All 3 accepted artifacts observed live on github-releases with matching SHA-256 digests."
+}

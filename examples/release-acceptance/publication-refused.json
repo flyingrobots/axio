@@ -1,0 +1,11 @@
+{
+  "schema": "axio.release.publication/1",
+  "subject_id": "rel:flyingrobots/axio:v1.0.0",
+  "target_registry": "github-releases",
+  "version": "1.0.0",
+  "status": "refused",
+  "observed_artifacts": [],
+  "observer": "github-releases-auditor",
+  "observed_tick": 1020,
+  "detail": "Target registry refused upload due to tag protection policy."
+}

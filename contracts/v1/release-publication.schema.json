@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axio.flyingrobots.dev/schemas/v1/release-publication.schema.json",
+  "title": "Axio v1 ObservedPublication",
+  "description": "Normative v1 observed target publication outcome record, strictly distinct from release eligibility and publication authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "subject_id",
+    "target_registry",
+    "version",
+    "status",
+    "observed_artifacts",
+    "observer",
+    "observed_tick"
+  ],
+  "properties": {
+    "schema": {
+      "const": "axio.release.publication/1"
+    },
+    "subject_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_registry": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "published",
+        "refused",
+        "partial",
+        "withdrawn",
+        "pending"
+      ]
+    },
+    "observed_artifacts": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/release_artifact"
+      }
+    },
+    "observer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_tick": {
+      "$ref": "#/$defs/safe_int"
+    },
+    "detail": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "safe_int": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "non_negative_safe_int": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "release_artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256",
+        "size_bytes"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "size_bytes": {
+          "$ref": "#/$defs/non_negative_safe_int"
+        }
+      }
+    }
+  }
+}

@@ -106,3 +106,36 @@ Every standalone subcommand uses the same deterministic exit-code contract, summ
 _Table 2. Deterministic exit codes for standalone Axio subcommands._
 
 Distinguishing negative receipts (`1`) from evaluation errors (`2`), usage errors (`3`), and I/O failures (`4`) lets automation handle every outcome without scraping stderr prose.
+
+## Verifiable release acceptance (M3)
+
+Axio also supports cycle-free release acceptance bound to exact artifact bytes on disk and three-fact publication reconciliation using the checked-in bundle under [examples/release-acceptance/](../examples/release-acceptance/).
+
+```bash
+# 1. Evaluate a release bundle and emit both canonical receipt and in-toto Statement v1 envelope
+target/debug/axio evaluate-release \
+  --bundle examples/release-acceptance/release-input.json \
+  --out release-receipt.json \
+  --in-toto release-receipt.intoto.json
+
+# 2. Verify exact artifact bytes on disk and canonical receipt replay
+target/debug/axio verify-release \
+  --bundle examples/release-acceptance/release-input.json \
+  --receipt release-receipt.json \
+  --artifacts-dir examples/release-acceptance/artifacts
+
+# 3. Independently verify exact artifact bytes with Python 3 stdlib only
+python3 contracts/v1/verify_release_independent.py \
+  --receipt release-receipt.intoto.json \
+  --artifacts-dir examples/release-acceptance/artifacts
+
+# 4. Reconcile eligibility, publication authorization, and observed target publication
+target/debug/axio reconcile-release \
+  --receipt release-receipt.json \
+  --authorization examples/release-acceptance/authorization.json \
+  --publication examples/release-acceptance/publication-published.json
+```
+
+_Listing 6. Evaluate, verify exact artifact bytes, independently verify offline, and reconcile release publication outcomes._
+
+Release eligibility (`eligible`), publication authorization (`authorized`), and observed target availability (`published`) remain three strictly distinct facts in `reconcile-release`: an eligible release that is unauthorized or refused by the target registry always reports `"published":false`.
