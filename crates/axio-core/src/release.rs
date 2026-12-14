@@ -734,6 +734,44 @@ pub fn parse_and_validate_release_input(bytes: &[u8]) -> Result<ReleaseInput, In
     Ok(input)
 }
 
+fn validate_release_receipt_exception(receipt: &ReleaseReceipt) -> Result<(), InputError> {
+    let Some(ref exc) = receipt.exception else {
+        return Ok(());
+    };
+    if !matches!(
+        exc.original_state,
+        ObligationState::Failed | ObligationState::Unknown
+    ) {
+        return Err(InputError::Validation {
+            message: format!(
+                "release receipt exception.original_state must be failed or unknown, got {}",
+                exc.original_state.as_str()
+            ),
+        });
+    }
+    match receipt
+        .obligations
+        .iter()
+        .find(|ob| ob.id == exc.obligation)
+    {
+        Some(ob) if ob.state == exc.original_state => Ok(()),
+        Some(ob) => Err(InputError::Validation {
+            message: format!(
+                "release receipt exception.original_state ({}) does not match preserved obligation {:?} state ({})",
+                exc.original_state.as_str(),
+                exc.obligation,
+                ob.state.as_str()
+            ),
+        }),
+        None => Err(InputError::Validation {
+            message: format!(
+                "release receipt exception targets obligation {:?} not present in receipt.obligations",
+                exc.obligation
+            ),
+        }),
+    }
+}
+
 /// Parse and strictly validate a raw UTF-8 JSON v1 release receipt.
 ///
 /// # Errors
@@ -810,6 +848,7 @@ pub fn parse_release_receipt(bytes: &[u8]) -> Result<ReleaseReceipt, InputError>
                 .to_owned(),
         });
     }
+    validate_release_receipt_exception(&receipt)?;
     Ok(receipt)
 }
 
@@ -892,6 +931,11 @@ pub fn parse_observed_publication(bytes: &[u8]) -> Result<ObservedPublication, I
         require_non_empty(detail, "publication.detail")?;
     }
     Ok(pub_rec)
+}
+
+/// Return the built-in v1 release obligation specifications bound to `axio.release.eval/1`.
+pub fn builtin_release_obligation_specs() -> BTreeMap<String, ObligationSpec> {
+    builtin_release_specs()
 }
 
 struct ReleaseObligationRegistry {

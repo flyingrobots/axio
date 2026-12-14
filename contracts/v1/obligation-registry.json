@@ -1,0 +1,111 @@
+{
+  "schema": "axio.obligation_registry/1",
+  "description": "Normative language-independent v1 default obligation registry bound to evaluator_semantics.",
+  "limits": {
+    "max_obligations": 64,
+    "max_outcomes_per_polarity": 64
+  },
+  "rules": {
+    "omitted_obligation_specs": "When policy.obligation_specs is omitted, the evaluator uses the exact built-in obligation map bound to evaluator_semantics.",
+    "override_and_extension_precedence": "When policy.obligation_specs is supplied, each entry extends the built-in registry for new obligation IDs and completely replaces the built-in positive_outcomes and adverse_outcomes sets for any matching built-in obligation ID. Every declared spec MUST have a non-empty obligation ID, at least one positive_outcome, at most 64 outcomes per polarity, and strictly disjoint positive_outcomes and adverse_outcomes sets.",
+    "unrecognized_outcomes": "Applicable observations with an outcome string not listed in either positive_outcomes or adverse_outcomes MUST be retained when computing max_attempt for supersession so a newer unrecognized attempt supersedes an older positive attempt. If any observation at max_attempt has an unrecognized outcome (without a positive+adverse contradiction), the obligation evaluates to state=\"unknown\", reason=\"evidence.missing\", evidence=[].",
+    "unsupported_obligation": "If policy.required references an obligation ID not present in the merged registry, the evaluator MUST fail closed with an EvaluationError (error_category=\"unsupported-semantics\", reason=\"policy.unsupported_obligation\"). Unknown obligation IDs in policy.dependencies or policy.nonwaivable MUST fail closed with error_category=\"invalid-policy\".",
+    "versioning_and_compatibility": "Built-in obligation IDs and outcome vocabularies are normatively bound to evaluator_semantics (axio.merge.eval/1 or axio.release.eval/1). Adding, removing, or changing any built-in obligation or outcome string is a breaking semantic change and MUST increment the major evaluator_semantics version."
+  },
+  "evaluator_semantics": {
+    "axio.merge.eval/1": {
+      "profile": "merge/1",
+      "builtin_obligations": {
+        "attestation_present": {
+          "positive_outcomes": [
+            "verified"
+          ],
+          "adverse_outcomes": [
+            "missing",
+            "invalid"
+          ]
+        },
+        "ci": {
+          "positive_outcomes": [
+            "success",
+            "pass"
+          ],
+          "adverse_outcomes": [
+            "failure",
+            "fail"
+          ]
+        },
+        "conversations_resolved": {
+          "positive_outcomes": [
+            "resolved"
+          ],
+          "adverse_outcomes": [
+            "unresolved"
+          ]
+        },
+        "review": {
+          "positive_outcomes": [
+            "approved"
+          ],
+          "adverse_outcomes": [
+            "changes_requested"
+          ]
+        }
+      }
+    },
+    "axio.release.eval/1": {
+      "profile": "release/1",
+      "builtin_obligations": {
+        "build_reproducible": {
+          "positive_outcomes": [
+            "reproducible",
+            "verified",
+            "matched"
+          ],
+          "adverse_outcomes": [
+            "mismatch",
+            "non_reproducible",
+            "failed"
+          ]
+        },
+        "release_approval": {
+          "positive_outcomes": [
+            "approved"
+          ],
+          "adverse_outcomes": [
+            "rejected",
+            "changes_requested",
+            "revoked"
+          ]
+        },
+        "security_scan": {
+          "positive_outcomes": [
+            "clean",
+            "passed",
+            "pass",
+            "no_critical_findings"
+          ],
+          "adverse_outcomes": [
+            "vulnerable",
+            "failed",
+            "fail",
+            "critical_findings"
+          ]
+        },
+        "slsa_provenance": {
+          "positive_outcomes": [
+            "verified",
+            "passed",
+            "valid"
+          ],
+          "adverse_outcomes": [
+            "failed",
+            "invalid",
+            "missing",
+            "tampered"
+          ]
+        }
+      }
+    }
+  }
+}

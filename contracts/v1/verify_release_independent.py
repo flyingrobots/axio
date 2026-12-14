@@ -29,10 +29,19 @@ RESULT_KIND_RECEIPT = "receipt"
 IN_TOTO_STATEMENT_TYPE = "https://in-toto.io/Statement/v1"
 IN_TOTO_RELEASE_PREDICATE_TYPE = "https://axio.dev/release-receipt/v1"
 
-SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+SHA256_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 RECEIPT_CYCLE_NAMES = frozenset(
     {"acceptance.axio.json", "release-receipt.json", "receipt.json"}
 )
+
+
+def _is_valid_sha256(val: object) -> bool:
+    return (
+        isinstance(val, str)
+        and len(val) == 64
+        and "\n" not in val
+        and SHA256_RE.fullmatch(val) is not None
+    )
 
 
 class ReleaseVerificationError(ValueError):
@@ -182,7 +191,7 @@ def _extract_receipt(doc: object) -> tuple[dict[str, object], str]:
                 "in-toto predicate must contain receipt and receipt_digest"
             )
         declared_digest = receipt_digest_obj.get("sha256")
-        if not isinstance(declared_digest, str) or not SHA256_RE.match(declared_digest):
+        if not _is_valid_sha256(declared_digest):
             raise ReleaseVerificationError(
                 "in-toto predicate.receipt_digest.sha256 is invalid"
             )
@@ -235,6 +244,7 @@ RECEIPT_REQUIRED_KEYS = frozenset(
 )
 OBLIGATION_REQUIRED_KEYS = frozenset({"id", "state", "reason", "evidence"})
 OBLIGATION_STATES = frozenset({"met", "failed", "unknown", "na"})
+ADVERSE_OBLIGATION_STATES = frozenset({"failed", "unknown"})
 EXCEPTION_REQUIRED_KEYS = frozenset(
     {
         "grant_issuer",
@@ -256,10 +266,11 @@ def _require_non_empty_str(obj: dict[str, object], key: str) -> str:
 
 def _require_sha256_str(obj: dict[str, object], key: str) -> str:
     val = obj.get(key)
-    if not isinstance(val, str) or not SHA256_RE.match(val):
+    if not _is_valid_sha256(val):
         raise ReleaseVerificationError(
             f"receipt.{key} must be 64 lowercase hex characters"
         )
+    assert isinstance(val, str)
     return val
 
 
@@ -321,8 +332,25 @@ def _validate_receipt_structure(receipt: dict[str, object]) -> list[dict[str, ob
             raise ReleaseVerificationError("invalid receipt.exception object")
         for ek in ("grant_issuer", "obligation", "reason", "remediation"):
             _require_non_empty_str(exc, ek)
-        if exc.get("original_state") not in OBLIGATION_STATES:
-            raise ReleaseVerificationError("invalid receipt.exception.original_state")
+        orig_state = exc.get("original_state")
+        if orig_state not in ADVERSE_OBLIGATION_STATES:
+            raise ReleaseVerificationError(
+                f"invalid receipt.exception.original_state: {orig_state!r} (must be failed or unknown)"
+            )
+        target_ob = exc.get("obligation")
+        matching_ob = next(
+            (ob for ob in raw_obligations if isinstance(ob, dict) and ob.get("id") == target_ob),
+            None,
+        )
+        if matching_ob is None:
+            raise ReleaseVerificationError(
+                f"receipt.exception targets obligation {target_ob!r} not present in receipt.obligations"
+            )
+        if matching_ob.get("state") != orig_state:
+            raise ReleaseVerificationError(
+                f"receipt.exception.original_state ({orig_state!r}) does not match preserved "
+                f"obligation {target_ob!r} state ({matching_ob.get('state')!r})"
+            )
         interval = exc.get("validity_interval")
         if (
             not isinstance(interval, dict)
@@ -352,7 +380,7 @@ def _validate_receipt_structure(receipt: dict[str, object]) -> list[dict[str, ob
             raise ReleaseVerificationError(f"duplicate artifact filename: {name!r}")
         seen_names.add(name)
         sha = entry.get("sha256")
-        if not isinstance(sha, str) or not SHA256_RE.match(sha):
+        if not _is_valid_sha256(sha):
             raise ReleaseVerificationError(f"invalid sha256 digest for {name!r}")
         size_bytes = entry.get("size_bytes")
         if (

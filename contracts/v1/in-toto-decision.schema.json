@@ -86,6 +86,8 @@
     },
     "sha256_hex": {
       "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
       "pattern": "^[0-9a-f]{64}$"
     },
     "digest_set": {
@@ -150,6 +152,12 @@
         "failed",
         "unknown",
         "na"
+      ]
+    },
+    "adverse_obligation_state": {
+      "enum": [
+        "failed",
+        "unknown"
       ]
     },
     "obligation_outcome": {
@@ -221,7 +229,7 @@
           "minLength": 1
         },
         "original_state": {
-          "$ref": "#/$defs/obligation_state"
+          "$ref": "#/$defs/adverse_obligation_state"
         },
         "reason": {
           "type": "string",

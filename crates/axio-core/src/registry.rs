@@ -117,6 +117,11 @@ fn validate_spec(name: &str, spec: &ObligationSpec) -> Result<(), RegistryError>
 }
 
 impl ObligationRegistry {
+    /// Return the built-in v1 merge obligation specifications bound to `axio.merge.eval/1`.
+    pub fn builtin_specs() -> BTreeMap<String, ObligationSpec> {
+        builtin_specs()
+    }
+
     /// Build a registry with built-in v1 defaults merged with optional policy-declared specs.
     ///
     /// # Errors

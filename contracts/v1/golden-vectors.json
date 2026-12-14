@@ -200,8 +200,231 @@
       "sha256": "ab6282afba45d855b6d9ea50f319eaf8a8908b9b6757bc97621645919cd87b32"
     },
     {
+      "id": "merge-input-negative",
+      "description": "Valid MergeInput with c2-only observation corresponding to negative-merge-receipt.",
+      "schema_file": "merge-input.schema.json",
+      "document": {
+        "schema": "axio.merge.input/1",
+        "subject": {
+          "id": "S-neg-1",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 7,
+          "target": "main",
+          "base": "B2",
+          "head": "H2",
+          "integration": "I2"
+        },
+        "context": {
+          "evaluation_tick": 100,
+          "window_start_tick": 80,
+          "window_end_tick": 100,
+          "trusted_producers": {
+            "ci": [
+              "runner"
+            ],
+            "review": [
+              "reviewer"
+            ]
+          },
+          "trusted_grant_issuers": [
+            "owner"
+          ]
+        },
+        "policy": {
+          "id": "standard",
+          "semantics": "axio.merge.eval/1",
+          "required": [
+            "ci",
+            "review"
+          ],
+          "dependencies": {},
+          "exception_allowed": false,
+          "nonwaivable": [
+            "ci"
+          ]
+        },
+        "observations": [
+          {
+            "identity": "c2",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 2,
+            "tick": 95,
+            "collection": "complete",
+            "outcome": "pass"
+          }
+        ],
+        "grant": null
+      },
+      "canonical_json": "{\"context\":{\"evaluation_tick\":100,\"trusted_grant_issuers\":[\"owner\"],\"trusted_producers\":{\"ci\":[\"runner\"],\"review\":[\"reviewer\"]},\"window_end_tick\":100,\"window_start_tick\":80},\"grant\":null,\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95}],\"policy\":{\"dependencies\":{},\"exception_allowed\":false,\"id\":\"standard\",\"nonwaivable\":[\"ci\"],\"required\":[\"ci\",\"review\"],\"semantics\":\"axio.merge.eval/1\"},\"schema\":\"axio.merge.input/1\",\"subject\":{\"base\":\"B2\",\"head\":\"H2\",\"id\":\"S-neg-1\",\"integration\":\"I2\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\"}}",
+      "sha256": "dee9b8f4beb4b703505c612e8aa185dfaa5e7c93c1bfe88e77cfac58f4878d8a"
+    },
+    {
+      "id": "evidence-manifest-negative",
+      "description": "Exact evidence_manifest_digest preimage {\"observations\": [c2]} matching negative-merge-receipt.",
+      "schema_file": null,
+      "document": {
+        "observations": [
+          {
+            "identity": "c2",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 2,
+            "tick": 95,
+            "collection": "complete",
+            "outcome": "pass"
+          }
+        ]
+      },
+      "canonical_json": "{\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95}]}",
+      "sha256": "310b1464fa9520d3f430ece50757a57415a684f7a08f33e7ad220a922d9b31ec"
+    },
+    {
+      "id": "merge-input-exception",
+      "description": "Valid MergeInput with c2 (pass) and r3 (changes_requested) plus authorized ExceptionGrant corresponding to exception-adjusted-receipt.",
+      "schema_file": "merge-input.schema.json",
+      "document": {
+        "schema": "axio.merge.input/1",
+        "subject": {
+          "id": "S-exc-1",
+          "repository": "flyingrobots/taskalisk",
+          "pull_request": 7,
+          "target": "main",
+          "base": "B2",
+          "head": "H2",
+          "integration": "I2"
+        },
+        "context": {
+          "evaluation_tick": 100,
+          "window_start_tick": 80,
+          "window_end_tick": 100,
+          "trusted_producers": {
+            "ci": [
+              "runner"
+            ],
+            "review": [
+              "reviewer"
+            ]
+          },
+          "trusted_grant_issuers": [
+            "owner"
+          ]
+        },
+        "policy": {
+          "id": "waivable-review",
+          "semantics": "axio.merge.eval/1",
+          "required": [
+            "ci",
+            "review"
+          ],
+          "dependencies": {},
+          "exception_allowed": true,
+          "nonwaivable": [
+            "ci"
+          ]
+        },
+        "observations": [
+          {
+            "identity": "c2",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 2,
+            "tick": 95,
+            "collection": "complete",
+            "outcome": "pass"
+          },
+          {
+            "identity": "r3",
+            "obligation": "review",
+            "producer": "reviewer",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 1,
+            "tick": 98,
+            "collection": "complete",
+            "outcome": "changes_requested"
+          }
+        ],
+        "grant": {
+          "issuer": "owner",
+          "policy": "waivable-review",
+          "subject": "S-exc-1",
+          "obligation": "review",
+          "first_tick": 90,
+          "last_tick": 110,
+          "reason": "emergency-hotfix-approved",
+          "remediation": "follow-up-review-issue-99"
+        }
+      },
+      "canonical_json": "{\"context\":{\"evaluation_tick\":100,\"trusted_grant_issuers\":[\"owner\"],\"trusted_producers\":{\"ci\":[\"runner\"],\"review\":[\"reviewer\"]},\"window_end_tick\":100,\"window_start_tick\":80},\"grant\":{\"first_tick\":90,\"issuer\":\"owner\",\"last_tick\":110,\"obligation\":\"review\",\"policy\":\"waivable-review\",\"reason\":\"emergency-hotfix-approved\",\"remediation\":\"follow-up-review-issue-99\",\"subject\":\"S-exc-1\"},\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95},{\"attempt\":1,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"r3\",\"integration\":\"I2\",\"obligation\":\"review\",\"outcome\":\"changes_requested\",\"producer\":\"reviewer\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":98}],\"policy\":{\"dependencies\":{},\"exception_allowed\":true,\"id\":\"waivable-review\",\"nonwaivable\":[\"ci\"],\"required\":[\"ci\",\"review\"],\"semantics\":\"axio.merge.eval/1\"},\"schema\":\"axio.merge.input/1\",\"subject\":{\"base\":\"B2\",\"head\":\"H2\",\"id\":\"S-exc-1\",\"integration\":\"I2\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\"}}",
+      "sha256": "243b1f0d6c17d4e1b77bcab9d1d5afa22efa25a7f35abb26846f15a5f8480801"
+    },
+    {
+      "id": "evidence-manifest-exception",
+      "description": "Exact evidence_manifest_digest preimage {\"observations\": [c2, r3]} matching exception-adjusted-receipt.",
+      "schema_file": null,
+      "document": {
+        "observations": [
+          {
+            "identity": "c2",
+            "obligation": "ci",
+            "producer": "runner",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 2,
+            "tick": 95,
+            "collection": "complete",
+            "outcome": "pass"
+          },
+          {
+            "identity": "r3",
+            "obligation": "review",
+            "producer": "reviewer",
+            "repository": "flyingrobots/taskalisk",
+            "pull_request": 7,
+            "target": "main",
+            "base": "B2",
+            "head": "H2",
+            "integration": "I2",
+            "attempt": 1,
+            "tick": 98,
+            "collection": "complete",
+            "outcome": "changes_requested"
+          }
+        ]
+      },
+      "canonical_json": "{\"observations\":[{\"attempt\":2,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"c2\",\"integration\":\"I2\",\"obligation\":\"ci\",\"outcome\":\"pass\",\"producer\":\"runner\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":95},{\"attempt\":1,\"base\":\"B2\",\"collection\":\"complete\",\"head\":\"H2\",\"identity\":\"r3\",\"integration\":\"I2\",\"obligation\":\"review\",\"outcome\":\"changes_requested\",\"producer\":\"reviewer\",\"pull_request\":7,\"repository\":\"flyingrobots/taskalisk\",\"target\":\"main\",\"tick\":98}]}",
+      "sha256": "09f5daa39e8f26bead0db436b78236380b54f796b50c37e31e1c8610e0478c99"
+    },
+    {
       "id": "exception-adjusted-receipt",
-      "description": "Exception-adjusted receipt preserving ordinary_eligibility=false, failed obligation state, and remediation.",
+      "description": "Exception-adjusted receipt preserving ordinary_eligibility=false, failed obligation state, and remediation, with evidence_manifest_digest matching evidence-manifest-exception (c2 + r3).",
       "schema_file": "receipt.schema.json",
       "document": {
         "schema": "axio.merge.receipt/1",
@@ -211,7 +434,7 @@
         "subject_id": "S-exc-1",
         "policy_id": "waivable-review",
         "policy_digest": "1c9e31182efd693c4930e1bd9e56cd8541a1c14d404de3e12a19bb4405548127",
-        "evidence_manifest_digest": "310b1464fa9520d3f430ece50757a57415a684f7a08f33e7ad220a922d9b31ec",
+        "evidence_manifest_digest": "09f5daa39e8f26bead0db436b78236380b54f796b50c37e31e1c8610e0478c99",
         "ordinary_eligibility": false,
         "effective_eligibility": true,
         "obligations": [
@@ -244,8 +467,8 @@
           }
         }
       },
-      "canonical_json": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.merge.eval/1\",\"evidence_manifest_digest\":\"310b1464fa9520d3f430ece50757a57415a684f7a08f33e7ad220a922d9b31ec\",\"exception\":{\"grant_issuer\":\"owner\",\"obligation\":\"review\",\"original_state\":\"failed\",\"reason\":\"emergency-hotfix-approved\",\"remediation\":\"follow-up-review-issue-99\",\"validity_interval\":{\"first_tick\":90,\"last_tick\":110}},\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r3\"],\"id\":\"review\",\"reason\":\"evidence.adverse\",\"state\":\"failed\"}],\"ordinary_eligibility\":false,\"policy_digest\":\"1c9e31182efd693c4930e1bd9e56cd8541a1c14d404de3e12a19bb4405548127\",\"policy_id\":\"waivable-review\",\"profile\":\"merge/1\",\"result_kind\":\"receipt\",\"schema\":\"axio.merge.receipt/1\",\"subject_id\":\"S-exc-1\"}",
-      "sha256": "e0c5e7c713941ff1159a9ad5118246c317ed8848e5b4b881069a1ed2dfa8f40d"
+      "canonical_json": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.merge.eval/1\",\"evidence_manifest_digest\":\"09f5daa39e8f26bead0db436b78236380b54f796b50c37e31e1c8610e0478c99\",\"exception\":{\"grant_issuer\":\"owner\",\"obligation\":\"review\",\"original_state\":\"failed\",\"reason\":\"emergency-hotfix-approved\",\"remediation\":\"follow-up-review-issue-99\",\"validity_interval\":{\"first_tick\":90,\"last_tick\":110}},\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r3\"],\"id\":\"review\",\"reason\":\"evidence.adverse\",\"state\":\"failed\"}],\"ordinary_eligibility\":false,\"policy_digest\":\"1c9e31182efd693c4930e1bd9e56cd8541a1c14d404de3e12a19bb4405548127\",\"policy_id\":\"waivable-review\",\"profile\":\"merge/1\",\"result_kind\":\"receipt\",\"schema\":\"axio.merge.receipt/1\",\"subject_id\":\"S-exc-1\"}",
+      "sha256": "cce3b536c7ad2de0ed946683c2c403248324e8c1533a1ab2d8ee9349fb55c86c"
     },
     {
       "id": "evaluation-error",
