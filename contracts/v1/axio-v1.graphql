@@ -22,6 +22,11 @@ obligation dependency adjacency lists).
 scalar StringListMap
 
 """
+JSON object map from obligation IDs to lists of trusted producer IDs.
+"""
+scalar TrustedProducerMap
+
+"""
 JSON object map from obligation IDs to ObligationSpec definitions.
 """
 scalar ObligationSpecMap
@@ -52,7 +57,7 @@ input EvaluationContext {
   evaluation_tick: SafeInt!
   window_start_tick: SafeInt!
   window_end_tick: SafeInt!
-  trusted_producers: [String!]!
+  trusted_producers: TrustedProducerMap!
   trusted_grant_issuers: [String!]!
 }
 
@@ -148,8 +153,8 @@ type EvaluationError {
   schema: String!
   evaluator_semantics: String!
   result_kind: String!
-  subject_id: String!
-  policy_id: String!
+  subject_id: String
+  policy_id: String
   error_category: String!
   reason: String!
 }

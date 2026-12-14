@@ -25,12 +25,26 @@
       "const": "evaluation_error"
     },
     "subject_id": {
-      "type": "string",
-      "minLength": 1
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
     },
     "policy_id": {
-      "type": "string",
-      "minLength": 1
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
     },
     "error_category": {
       "type": "string",
