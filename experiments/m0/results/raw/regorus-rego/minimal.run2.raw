@@ -1,0 +1,1 @@
+{"effective_eligibility":true,"evaluator_semantics":"axio.m0.2.eval/1","exception":null,"obligations":[{"evidence":["c2"],"id":"ci","reason":"evidence.satisfied","state":"met"}],"ordinary_eligibility":true,"policy_id":"ci-only","result_kind":"receipt","schema":"axio.m0.2.receipt/1","subject_id":"S"}

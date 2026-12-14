@@ -1,0 +1,1211 @@
+{
+  "cross_implementation": [
+    {
+      "byte_identical": true,
+      "case_id": "change-request",
+      "digests_by_candidate": {
+        "python-baseline": "3d3c526201f90135aaf4dbb9e464f7db2f5a7617e64b4a0ec6adec192efd023c",
+        "regorus-rego": "3d3c526201f90135aaf4dbb9e464f7db2f5a7617e64b4a0ec6adec192efd023c",
+        "rust-dedicated": "3d3c526201f90135aaf4dbb9e464f7db2f5a7617e64b4a0ec6adec192efd023c"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "ci-failure",
+      "digests_by_candidate": {
+        "python-baseline": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+        "regorus-rego": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+        "rust-dedicated": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "contradiction",
+      "digests_by_candidate": {
+        "python-baseline": "95151395b94bfc4094abf928cd6ec1cbd9437b328122bd660a0974b8e842dcbb",
+        "regorus-rego": "95151395b94bfc4094abf928cd6ec1cbd9437b328122bd660a0974b8e842dcbb",
+        "rust-dedicated": "95151395b94bfc4094abf928cd6ec1cbd9437b328122bd660a0974b8e842dcbb"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "duplicate",
+      "digests_by_candidate": {
+        "python-baseline": "2a2b2d8cf620adb37f341d29aec4cd03186c3675cc2fe79ee5a0f84e931f093f",
+        "regorus-rego": "2a2b2d8cf620adb37f341d29aec4cd03186c3675cc2fe79ee5a0f84e931f093f",
+        "rust-dedicated": "2a2b2d8cf620adb37f341d29aec4cd03186c3675cc2fe79ee5a0f84e931f093f"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "exception",
+      "digests_by_candidate": {
+        "python-baseline": "a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f",
+        "regorus-rego": "a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f",
+        "rust-dedicated": "a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "incomplete",
+      "digests_by_candidate": {
+        "python-baseline": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+        "regorus-rego": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+        "rust-dedicated": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "malformed",
+      "digests_by_candidate": {
+        "python-baseline": "5b6f6d23882d506c6867a005c68c1b12f9bf1ff463ca426b29edd04afa81a9a9",
+        "regorus-rego": "5b6f6d23882d506c6867a005c68c1b12f9bf1ff463ca426b29edd04afa81a9a9",
+        "rust-dedicated": "5b6f6d23882d506c6867a005c68c1b12f9bf1ff463ca426b29edd04afa81a9a9"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "minimal",
+      "digests_by_candidate": {
+        "python-baseline": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+        "regorus-rego": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+        "rust-dedicated": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "missing-ci",
+      "digests_by_candidate": {
+        "python-baseline": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+        "regorus-rego": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+        "rust-dedicated": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "missing-review",
+      "digests_by_candidate": {
+        "python-baseline": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+        "regorus-rego": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+        "rust-dedicated": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "refusal",
+      "digests_by_candidate": {
+        "python-baseline": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+        "regorus-rego": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+        "rust-dedicated": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "stale",
+      "digests_by_candidate": {
+        "python-baseline": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+        "regorus-rego": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+        "rust-dedicated": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "success",
+      "digests_by_candidate": {
+        "python-baseline": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "regorus-rego": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "rust-dedicated": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "superseded",
+      "digests_by_candidate": {
+        "python-baseline": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+        "regorus-rego": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+        "rust-dedicated": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "unsupported",
+      "digests_by_candidate": {
+        "python-baseline": "07edbfe05e93687fe0760a936c89caf3a83060313559712a4563f697ce7c15c8",
+        "regorus-rego": "07edbfe05e93687fe0760a936c89caf3a83060313559712a4563f697ce7c15c8",
+        "rust-dedicated": "07edbfe05e93687fe0760a936c89caf3a83060313559712a4563f697ce7c15c8"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "untrusted",
+      "digests_by_candidate": {
+        "python-baseline": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+        "regorus-rego": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+        "rust-dedicated": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "wrong-head",
+      "digests_by_candidate": {
+        "python-baseline": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+        "regorus-rego": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+        "rust-dedicated": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9"
+      },
+      "semantic_agreement": true
+    },
+    {
+      "byte_identical": true,
+      "case_id": "wrong-integration",
+      "digests_by_candidate": {
+        "python-baseline": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+        "regorus-rego": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+        "rust-dedicated": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d"
+      },
+      "semantic_agreement": true
+    }
+  ],
+  "fixture_digests": {
+    "docs/m0/cases.csv": "81bf20d20a4b3186d57144720ebea90258e70f80f2f5d94d2cbef0632764290c",
+    "docs/m0/evidence.csv": "4188eea728138f98a215648ce207076e85b4264fd2d4790859cbf81006c89859",
+    "docs/m0/grants.csv": "a679d96075a1879423423ee76afec1039c9523a3101dccf3b907a058a998434f",
+    "docs/m0/policies.csv": "9dea5896ac5934224a716f71175e051238164dca6a0308f0792223a902445930",
+    "docs/m0/provider.json": "fe1a2ca88da5bba9061fc59d71362c137ca2ac3206b61701f8381436bc510b46"
+  },
+  "grades_by_candidate": {
+    "python-baseline": [
+      {
+        "case_id": "success",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+          "duration_micros": 42384,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "ci-failure",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "duration_micros": 24966,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "missing-ci",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+          "duration_micros": 24917,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "minimal",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+          "duration_micros": 25277,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "missing-review",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 25023,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "wrong-head",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 25100,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "wrong-integration",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+          "duration_micros": 25698,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "incomplete",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+          "duration_micros": 24827,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "contradiction",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "95151395b94bfc4094abf928cd6ec1cbd9437b328122bd660a0974b8e842dcbb",
+          "duration_micros": 25237,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "untrusted",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 25751,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "stale",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 27016,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "superseded",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "duration_micros": 26199,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "change-request",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "3d3c526201f90135aaf4dbb9e464f7db2f5a7617e64b4a0ec6adec192efd023c",
+          "duration_micros": 25906,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "exception",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f",
+          "duration_micros": 25383,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "refusal",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "duration_micros": 25798,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "unsupported",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "07edbfe05e93687fe0760a936c89caf3a83060313559712a4563f697ce7c15c8",
+          "duration_micros": 25677,
+          "exit_code": 1
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "duplicate",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "2a2b2d8cf620adb37f341d29aec4cd03186c3675cc2fe79ee5a0f84e931f093f",
+          "duration_micros": 25620,
+          "exit_code": 1
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "malformed",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "python-baseline",
+          "decision_digest": "5b6f6d23882d506c6867a005c68c1b12f9bf1ff463ca426b29edd04afa81a9a9",
+          "duration_micros": 25785,
+          "exit_code": 1
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      }
+    ],
+    "regorus-rego": [
+      {
+        "case_id": "success",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+          "duration_micros": 251185,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "ci-failure",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "duration_micros": 2682,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "missing-ci",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+          "duration_micros": 2353,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "minimal",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+          "duration_micros": 2227,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "missing-review",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 2128,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "wrong-head",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 2267,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "wrong-integration",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+          "duration_micros": 2248,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "incomplete",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+          "duration_micros": 2346,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "contradiction",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "95151395b94bfc4094abf928cd6ec1cbd9437b328122bd660a0974b8e842dcbb",
+          "duration_micros": 2169,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "untrusted",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 2069,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "stale",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 1997,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "superseded",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "duration_micros": 2093,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "change-request",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "3d3c526201f90135aaf4dbb9e464f7db2f5a7617e64b4a0ec6adec192efd023c",
+          "duration_micros": 1974,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "exception",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f",
+          "duration_micros": 1981,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "refusal",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "duration_micros": 2005,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "unsupported",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "07edbfe05e93687fe0760a936c89caf3a83060313559712a4563f697ce7c15c8",
+          "duration_micros": 1774,
+          "exit_code": 1
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "duplicate",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "2a2b2d8cf620adb37f341d29aec4cd03186c3675cc2fe79ee5a0f84e931f093f",
+          "duration_micros": 2023,
+          "exit_code": 1
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "malformed",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "regorus-rego",
+          "decision_digest": "5b6f6d23882d506c6867a005c68c1b12f9bf1ff463ca426b29edd04afa81a9a9",
+          "duration_micros": 1763,
+          "exit_code": 1
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      }
+    ],
+    "rust-dedicated": [
+      {
+        "case_id": "success",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+          "duration_micros": 214376,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "ci-failure",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "duration_micros": 2205,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "missing-ci",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+          "duration_micros": 1663,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "minimal",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "f7c5a8d0eafda52d12a567b5ead13fc7134f1195e0c613be2e6c78265b582e9e",
+          "duration_micros": 1667,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "missing-review",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 1456,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "wrong-head",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 1546,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "wrong-integration",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+          "duration_micros": 1320,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "incomplete",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "25dc6f86f4178d3c3c24e5afb7789ef7af0e898b3dce93358f4acfd1cfede35d",
+          "duration_micros": 1466,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "contradiction",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "95151395b94bfc4094abf928cd6ec1cbd9437b328122bd660a0974b8e842dcbb",
+          "duration_micros": 1462,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "untrusted",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 1278,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "stale",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9",
+          "duration_micros": 1350,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "superseded",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "duration_micros": 1365,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "change-request",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "3d3c526201f90135aaf4dbb9e464f7db2f5a7617e64b4a0ec6adec192efd023c",
+          "duration_micros": 1415,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "exception",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "a263a6f3a44fedde80e3f1fef94d881be69183fc247ec7e4d0bda88ce4a47f9f",
+          "duration_micros": 1367,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "refusal",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490",
+          "duration_micros": 1328,
+          "exit_code": 0
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "unsupported",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "07edbfe05e93687fe0760a936c89caf3a83060313559712a4563f697ce7c15c8",
+          "duration_micros": 1422,
+          "exit_code": 1
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "duplicate",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "2a2b2d8cf620adb37f341d29aec4cd03186c3675cc2fe79ee5a0f84e931f093f",
+          "duration_micros": 1480,
+          "exit_code": 1
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      },
+      {
+        "case_id": "malformed",
+        "false_positive": false,
+        "mismatches": [],
+        "provenance": {
+          "candidate_id": "rust-dedicated",
+          "decision_digest": "5b6f6d23882d506c6867a005c68c1b12f9bf1ff463ca426b29edd04afa81a9a9",
+          "duration_micros": 1389,
+          "exit_code": 1
+        },
+        "repeatable_bytes": true,
+        "semantic_match": true
+      }
+    ]
+  },
+  "illustrative_baton_slaps_consumer": {
+    "authorizes_merge": false,
+    "effective_eligibility": false,
+    "evaluation": "completed",
+    "obligations": [
+      {
+        "evidence": [
+          "c2"
+        ],
+        "id": "ci",
+        "reason": "evidence.satisfied",
+        "state": "met"
+      },
+      {
+        "evidence": [],
+        "id": "review",
+        "reason": "evidence.missing",
+        "state": "unknown"
+      }
+    ],
+    "ordinary_eligibility": false
+  },
+  "schema": "axio.m0.2.semantic_comparison/1",
+  "unscored_diagnostics": {
+    "python-baseline": [
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"renamed-policy-alpha\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "e55463adfd4a399059420b2a8d506a5db216289e3b5ba859f8777bc620cf7730",
+        "expected_property": "Same eligibility and obligation states after policy rename",
+        "id": "rename-fixture-identifiers",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Identical decision and canonical bytes after observation reorder",
+        "id": "reorder-observations",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Tick 80 is admissible; tick 79 is inapplicable (unknown)",
+        "id": "freshness-lower-boundary",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[],\"id\":\"review\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Tick 100 is admissible; tick 101 is rejected (unknown)",
+        "id": "freshness-upper-boundary",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[],\"id\":\"review\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Conflicting same-attempt observations leave CI unknown",
+        "id": "same-attempt-contradiction",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\",\"c99\"],\"id\":\"ci\",\"reason\":\"evidence.contradiction\",\"state\":\"unknown\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "7621f59b4ac5a94ac74871f3e607274e144e104846783fc285717c4f6d6f8208"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Grant for another subject does not establish effective eligibility",
+        "id": "grant-subject-mismatch",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"f2\"],\"id\":\"ci\",\"reason\":\"evidence.failed\",\"state\":\"failed\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Unauthorized grant issuer does not establish effective eligibility",
+        "id": "grant-issuer-unauthorized",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"f2\"],\"id\":\"ci\",\"reason\":\"evidence.failed\",\"state\":\"failed\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Prior evidence for I2 cannot establish integration candidate I99",
+        "id": "integration-candidate-change",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[],\"id\":\"ci\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"},{\"evidence\":[],\"id\":\"review\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "6d461542265836548a6a637acc53f6b27a740c045a375ad02290a832e109465d"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Repeated isolated runs produce byte-identical canonical output",
+        "id": "repeated-canonical-bytes",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      }
+    ],
+    "regorus-rego": [
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"renamed-policy-alpha\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "e55463adfd4a399059420b2a8d506a5db216289e3b5ba859f8777bc620cf7730",
+        "expected_property": "Same eligibility and obligation states after policy rename",
+        "id": "rename-fixture-identifiers",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Identical decision and canonical bytes after observation reorder",
+        "id": "reorder-observations",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Tick 80 is admissible; tick 79 is inapplicable (unknown)",
+        "id": "freshness-lower-boundary",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[],\"id\":\"review\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Tick 100 is admissible; tick 101 is rejected (unknown)",
+        "id": "freshness-upper-boundary",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[],\"id\":\"review\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Conflicting same-attempt observations leave CI unknown",
+        "id": "same-attempt-contradiction",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\",\"c99\"],\"id\":\"ci\",\"reason\":\"evidence.contradiction\",\"state\":\"unknown\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "7621f59b4ac5a94ac74871f3e607274e144e104846783fc285717c4f6d6f8208"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Grant for another subject does not establish effective eligibility",
+        "id": "grant-subject-mismatch",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"f2\"],\"id\":\"ci\",\"reason\":\"evidence.failed\",\"state\":\"failed\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Unauthorized grant issuer does not establish effective eligibility",
+        "id": "grant-issuer-unauthorized",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"f2\"],\"id\":\"ci\",\"reason\":\"evidence.failed\",\"state\":\"failed\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Prior evidence for I2 cannot establish integration candidate I99",
+        "id": "integration-candidate-change",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[],\"id\":\"ci\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"},{\"evidence\":[],\"id\":\"review\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "6d461542265836548a6a637acc53f6b27a740c045a375ad02290a832e109465d"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Repeated isolated runs produce byte-identical canonical output",
+        "id": "repeated-canonical-bytes",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      }
+    ],
+    "rust-dedicated": [
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"renamed-policy-alpha\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "e55463adfd4a399059420b2a8d506a5db216289e3b5ba859f8777bc620cf7730",
+        "expected_property": "Same eligibility and obligation states after policy rename",
+        "id": "rename-fixture-identifiers",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Identical decision and canonical bytes after observation reorder",
+        "id": "reorder-observations",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Tick 80 is admissible; tick 79 is inapplicable (unknown)",
+        "id": "freshness-lower-boundary",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[],\"id\":\"review\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Tick 100 is admissible; tick 101 is rejected (unknown)",
+        "id": "freshness-upper-boundary",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[],\"id\":\"review\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "fb62c143105ca2e5b4b09d75302d5806141ead88aeca14e0b57af347a0819ae9"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Conflicting same-attempt observations leave CI unknown",
+        "id": "same-attempt-contradiction",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\",\"c99\"],\"id\":\"ci\",\"reason\":\"evidence.contradiction\",\"state\":\"unknown\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "7621f59b4ac5a94ac74871f3e607274e144e104846783fc285717c4f6d6f8208"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Grant for another subject does not establish effective eligibility",
+        "id": "grant-subject-mismatch",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"f2\"],\"id\":\"ci\",\"reason\":\"evidence.failed\",\"state\":\"failed\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Unauthorized grant issuer does not establish effective eligibility",
+        "id": "grant-issuer-unauthorized",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"f2\"],\"id\":\"ci\",\"reason\":\"evidence.failed\",\"state\":\"failed\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "3f2a6cf65bef7d958626bd801967bf24b874d958693127809f4c87468ca3e490"
+      },
+      {
+        "comparison_exit": null,
+        "comparison_raw": null,
+        "comparison_sha256": null,
+        "expected_property": "Prior evidence for I2 cannot establish integration candidate I99",
+        "id": "integration-candidate-change",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":false,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[],\"id\":\"ci\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"},{\"evidence\":[],\"id\":\"review\",\"reason\":\"evidence.missing\",\"state\":\"unknown\"}],\"ordinary_eligibility\":false,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "6d461542265836548a6a637acc53f6b27a740c045a375ad02290a832e109465d"
+      },
+      {
+        "comparison_exit": 0,
+        "comparison_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "comparison_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00",
+        "expected_property": "Repeated isolated runs produce byte-identical canonical output",
+        "id": "repeated-canonical-bytes",
+        "primary_exit": 0,
+        "primary_raw": "{\"effective_eligibility\":true,\"evaluator_semantics\":\"axio.m0.2.eval/1\",\"exception\":null,\"obligations\":[{\"evidence\":[\"c2\"],\"id\":\"ci\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"},{\"evidence\":[\"r2\"],\"id\":\"review\",\"reason\":\"evidence.satisfied\",\"state\":\"met\"}],\"ordinary_eligibility\":true,\"policy_id\":\"standard\",\"result_kind\":\"receipt\",\"schema\":\"axio.m0.2.receipt/1\",\"subject_id\":\"S\"}",
+        "primary_sha256": "f8720a18dad4916335f884e62d83ce4b0d029b2ed70239e3cc6ed655b464bd00"
+      }
+    ]
+  },
+  "unscored_provider_boundary_demo": {
+    "authorization_granted": true,
+    "eligibility_established": true,
+    "execution_outcome": "refused",
+    "execution_reason": "prior-head-change-request",
+    "merged": false,
+    "scenario": "prior-head-refusal",
+    "scoring_disposition": "excluded"
+  }
+}
