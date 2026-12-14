@@ -1,0 +1,1 @@
+{"$message_type":"unused_extern","lint_level":"force-warn","unused_extern_names":["axio_m0_rust_dedicated","hex","serde","serde_json","sha2","thiserror"]}
