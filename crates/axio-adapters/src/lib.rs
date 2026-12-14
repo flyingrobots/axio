@@ -1,0 +1,17 @@
+//! Provider observation adapters for Axio.
+//!
+//! This crate lives strictly outside the pure `axio-core` evaluation kernel
+//! (HEXAGON Law IV: dependencies point inward to `axio-core` only). Adapters
+//! normalize provider-specific snapshots into conforming `axio_core::MergeInput`
+//! bundles without performing live network I/O or mutating external state.
+
+#![forbid(unsafe_code)]
+#![deny(missing_docs, clippy::print_stdout, clippy::print_stderr, clippy::exit)]
+
+pub mod github;
+
+pub use github::{
+    AdapterError, GitHubCheckRun, GitHubCheckRunPage, GitHubPullRequestSnapshot, GitHubReview,
+    GitHubReviewPage, GitHubSnapshot, GitHubThreadPage, github_subject_id,
+    normalize_github_snapshot, parse_github_snapshot,
+};
