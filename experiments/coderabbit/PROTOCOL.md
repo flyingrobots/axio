@@ -189,7 +189,7 @@ Every ledger entry validated against [the finding adjudication JSON Schema](adju
 
 _Table 4.2. Required fields for every entry in the finding adjudication ledger. Recording `underlying_defect_id` and `independent_detectors` enables deduplicated exclusive-catch accounting._
 
-Schema validation rejects any adjudication record missing evidence, underlying-defect linkage, or epistemic provenance.
+Schema validation rejects any adjudication record omitting required `evidence`, `underlying_defect_id`, or `epistemic_label` fields (enforcing non-empty strings, pattern slugs, and closed enum memberships), while human adjudicators verify the substantive fidelity of each cited artifact.
 
 ### 4.3. Underlying-defect deduplication and blind attribution
 
@@ -305,7 +305,7 @@ Table 8.1 lists the pinned policy manifests, JSON schemas, and automated offline
 
 _Table 8.1. Complete index of preregistered experiment artifacts validated by the offline test suite._
 
-Every policy file in Table 8.1 is digest-verified on every `cargo test` run.
+Every policy file in Table 8.1 is digest-verified whenever `cargo test --test coderabbit_protocol --locked` (or a workspace `cargo test --workspace --locked` run) executes.
 
 ### 8.2. Colophon
 

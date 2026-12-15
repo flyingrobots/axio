@@ -79,15 +79,14 @@ Requiring `corrective_task_or_pr: null` on `awaiting_cross_repo_authorization` p
 
 ## 4. Operational triage procedure
 
-Follow these five ordered steps whenever an asynchronous review comment arrives after a pull request has merged:
+Follow these four ordered steps whenever an asynchronous review comment arrives after a pull request has merged:
 
 1. **Adjudicate and deduplicate:** Classify the late finding in `adjudication.json` and record all independent detectors (`codex`, `baker_street`, `ci`, `human_reviewer`, etc.) with exact observation timestamps.
-2. **Track in-repository findings (`flyingrobots/axio`):** Link the finding to an existing or newly opened Taskalisk-tracked issue or PR, set `disposition` to `tracked_in_repo`, and record the planned verification scope in `verification_evidence`.
-3. **Hold cross-repository findings (for example `flyingrobots/taskalisk`):** Record the finding with `disposition: "awaiting_cross_repo_authorization"` and `corrective_task_or_pr: null`, and do **not** push branches, open issues, or modify files in the external repository until the owner grants explicit authorization.
-4. **Close with verification evidence:** Once a corrective PR merges and its regression tests pass, update `disposition` to `remediated_in_pr`, set `verification_evidence.status` to `verified`, and record the commit SHA, PR number, and test target in `verification_evidence.references`.
-5. **Verify offline:** Run `cargo test --test post_merge_feedback --locked` to verify Draft 2020-12 schema conformance, 1-to-1 coverage of every material finding in `adjudication.json`, valid local documentation links, and zero machine-local paths.
+2. **Route by repository ownership (choose Step 2a for in-repository findings or Step 2b for cross-repository findings):** For `flyingrobots/axio` findings (Step 2a), link an existing or newly opened Taskalisk-tracked issue or PR, set `disposition: "tracked_in_repo"`, and record the planned verification scope in `verification_evidence`; for external repositories such as `flyingrobots/taskalisk` (Step 2b), record `disposition: "awaiting_cross_repo_authorization"`, `corrective_task_or_pr: null`, and `verification_evidence.status: "pending"`, and do **not** push branches, open issues, or modify files in the external repository until the owner grants explicit authorization.
+3. **Close remediated findings with verification evidence:** Once an authorized corrective PR merges and its regression tests pass, update `disposition` to `remediated_in_pr`, set `verification_evidence.status` to `verified`, and record the commit SHA, PR number, and test target in `verification_evidence.references`.
+4. **Verify offline:** Run `cargo test --test post_merge_feedback --locked` to verify Draft 2020-12 schema conformance, 1-to-1 coverage of every material finding in `adjudication.json`, valid local documentation links, and zero machine-local paths.
 
-Completing Step 5 confirms that no adjudicated material defect lacks an explicit owner disposition and verification trail.
+Completing Step 4 confirms that no adjudicated material defect lacks an explicit owner disposition and verification trail.
 
 ## 5. Feasibility experiment reconciliation summary
 
@@ -97,7 +96,8 @@ Completing Step 5 confirms that no adjudicated material defect lacks an explicit
 | --- | --- | --- |
 | `flyingrobots/axio#34` | `4` (`2` exclusive to CodeRabbit, `2` caught earlier by Codex) | All `4` reconciled with `disposition: "remediated_in_pr"` and verified against `flyingrobots/axio#62` (`22dfbe6`). |
 | `flyingrobots/taskalisk#431` and `flyingrobots/taskalisk#525` | `9` (`5` on `#431`, `4` on `#525`, all exclusive to CodeRabbit) | All `9` reconciled with `disposition: "awaiting_cross_repo_authorization"` and `corrective_task_or_pr: null` pending separate owner authorization. |
-| `flyingrobots/axio#64` (`prospective_entries`) | `3` post-merge test comments (`5m17s` after merge) | Recorded in `prospective_entries` (`cr-axio-64-4921077111`, `cr-axio-64-4921077123`, `cr-axio-64-4921077133`) and remediated in `flyingrobots/axio#66` (`flyingrobots/axio#65`). |
+| `flyingrobots/axio#64` (`prospective_entries`) | `3` post-merge test comments (`5m17s` after merge) | All `3` (`cr-axio-64-4921077111`, `cr-axio-64-4921077123`, `cr-axio-64-4921077133`) transitioned to `disposition: "remediated_in_pr"` and verified against merged `flyingrobots/axio#66` (`4545313`). |
+| `flyingrobots/axio#68` (`prospective_entries`) | `6` post-merge `tests/doc_hygiene.rs` functional comments | Tracked in `prospective_entries` (`disposition: "tracked_in_repo"`, `flyingrobots/axio#70`) with regression coverage in `tests/doc_hygiene.rs`. |
 
 _Table 5.1. Reconciliation summary across retrospective feasibility findings and prospective post-merge comments._
 
