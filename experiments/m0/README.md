@@ -3,7 +3,9 @@ title: M0.2 implementation comparison charter
 summary: Frozen scope, semantic boundary, oracle-leakage rules, canonicalization protocol, and 18-hour budget for comparing three Axio evaluator candidates.
 type: reference
 visibility: public
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T09:30:00-08:00
+updated: 2026-12-15T01:20:00-08:00
 related: [flyingrobots/axio#8, flyingrobots/axio#16, ../../docs/m0/README.md, ../../ROADMAP.md]
 ---
 
@@ -13,7 +15,7 @@ This charter governs the bounded M0.2 implementation trials under `experiments/m
 
 ## 1. Budget and frozen inputs
 
-The approved M0.2 engineering budget is **18 human-hours** with a hard stop and explicit reporting of any incomplete measurements; the earlier six-hour budget applied only to M0.1. Every candidate and comparison task operates against the exact five-file baseline pinned in [manifest.json](manifest.json) at commit `847f25409d033ab0fee064a49ea94ba678bb0637`.
+The approved M0.2 engineering budget is **18 human-hours** with a hard stop and explicit reporting of any incomplete measurements; the earlier six-hour budget applied only to M0.1. Every candidate and comparison task operates against the exact five-file baseline pinned in [the M0.2 experiment manifest](manifest.json) at commit `847f25409d033ab0fee064a49ea94ba678bb0637`.
 
 | File | SHA-256 digest | Role in M0.2 |
 | --- | --- | --- |
@@ -76,16 +78,18 @@ Canonical decision receipts follow a deterministic projection with explicit orde
 
 ## 6. Unscored diagnostic suite, provider boundary, and consumer example
 
-Because the 18-case frozen corpus is small enough to overfit, M0.2 runs a separate **unscored diagnostic suite** defined in [manifest.json](manifest.json) covering nine metamorphic and boundary checks: renaming fixture-only identifiers, reordering semantically unordered observations, freshness lower boundary (tick `80` to `79`), freshness upper boundary (tick `100` to `101`), same-attempt contradiction, grant subject mismatch, unauthorized grant issuer, integration candidate change with retained head, and repeated canonical bytes.
+Because the 18-case frozen corpus is small enough to overfit, M0.2 runs a separate **unscored diagnostic suite** defined in [the M0.2 experiment manifest](manifest.json) covering nine metamorphic and boundary checks: renaming fixture-only identifiers, reordering semantically unordered observations, freshness lower boundary (tick `80` to `79`), freshness upper boundary (tick `100` to `101`), same-attempt contradiction, grant subject mismatch, unauthorized grant issuer, integration candidate change with retained head, and repeated canonical bytes.
 
 The separate `docs/m0/provider.json` scenario stays excluded from the 18-case candidate score and demonstrates that positive eligibility, independent merge authorization, and provider refusal (`merged: false`) are independent facts. The harness (`experiments/m0/harness/`) also produces an illustrative, non-authoritative external-consumer projection for Baton and SLAPS with `authorizes_merge: false`.
 
 ```sh
 cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- provider-demo .
-cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- grade --repo . --out experiments/m0/results --candidate <id>=<cmd>
+cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- grade --repo . --out /tmp/m0-grade --candidate "python-baseline=python3 $(pwd)/experiments/m0/candidates/python-baseline/evaluator.py"
 ```
 
 _Listing 6.1. Harness entrypoints for the separate provider-boundary demo and isolated candidate grading._
+
+Passing additional `--candidate` flags grades all three candidates side by side without exposing expected outcomes to any candidate process.
 
 ## 7. Portability and execution-phase measurements
 
@@ -109,4 +113,4 @@ All M0.2 comparison results and final reports are indexed in Table 8.1 and verif
 
 _Table 8.1. Complete index of retained M0.2 comparison artifacts under `experiments/m0/`._
 
-Reproduce the offline Linux Docker portability verification with `docker build -f experiments/m0/Dockerfile -t axio-m0-operational:local . && docker run --rm --network=none axio-m0-operational:local`.
+Reproduce the offline Linux Docker portability verification with `docker build -f experiments/m0/Dockerfile -t axio-m0-operational:local . && docker run --rm --network=none axio-m0-operational:local` (this charter reference is agent-written and ready for human review).

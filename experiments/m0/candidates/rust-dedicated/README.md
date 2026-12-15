@@ -3,7 +3,9 @@ title: Candidate 3 — constrained dedicated Rust evaluator
 summary: Pure, effect-free Rust evaluator implementing the smallest typed predicate algebra and independent RFC 8785 JCS serializer for M0.2.
 type: reference
 visibility: public
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T10:00:00-08:00
+updated: 2026-12-15T01:20:00-08:00
 related: [flyingrobots/axio#12, ../../README.md, ../../../../docs/m0/README.md]
 ---
 
@@ -46,12 +48,12 @@ Build and invoke the isolated binary directly or through the M0.2 comparison har
 
 ```sh
 cargo build --manifest-path experiments/m0/candidates/rust-dedicated/Cargo.toml --locked --release
-axio-m0-rust-dedicated evaluate <input.json>
-axio-m0-rust-dedicated verify <input.json> <receipt.json>
-axio-m0-rust-dedicated diff-policy <from_input.json> <to_input.json>
-axio-m0-rust-dedicated bench <input.json> <iterations>
+experiments/m0/candidates/rust-dedicated/target/release/axio-m0-rust-dedicated evaluate input.json
+experiments/m0/candidates/rust-dedicated/target/release/axio-m0-rust-dedicated verify input.json receipt.json
+experiments/m0/candidates/rust-dedicated/target/release/axio-m0-rust-dedicated diff-policy from_input.json to_input.json
+experiments/m0/candidates/rust-dedicated/target/release/axio-m0-rust-dedicated bench input.json 100
 ```
 
 _Listing 1. Standalone CLI entrypoints for evaluation, offline replay verification, counterfactual policy comparison, and warm-loop phase timing._
 
-`evaluate` exits `0` on a decision receipt and `1` on an evaluation error; `verify` exits `0` on exact byte-for-byte reproduction and `1` on mismatch.
+`evaluate` exits `0` on a decision receipt and `1` on an evaluation error; `verify` exits `0` on exact byte-for-byte reproduction and `1` on mismatch (this reference page is agent-written and ready for human review).

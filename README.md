@@ -1,3 +1,14 @@
+---
+title: Axio
+summary: Offline deterministic RFC 8785 (JCS) merge and release acceptance evaluator and byte-for-byte receipt verifier.
+type: reference
+visibility: public
+authors: [James Ross, Gemini 3.1 Pro]
+created: 2026-12-11T23:00:00-08:00
+updated: 2026-12-15T01:15:00-08:00
+related: [flyingrobots/axio#4, ROADMAP.md, docs/README.md]
+---
+
 # Axio
 
 Axio evaluates merge and release acceptance evidence offline into deterministic RFC 8785 (JCS) decision receipts and verifies them byte-for-byte. **Authorized deployment is limited to offline evaluation and read-only shadow pilot only; no production enforcement is authorized and no live publication is authorized.**
@@ -42,6 +53,8 @@ The [Wesley declaration](schemas/axio.graphql) defines the command and its resul
 
 _Table 2. Use the process status and the matching terminal event to distinguish a completed check from incomplete evidence._
 
+Checking both the exit code and the terminal JSON event prevents partial runs from masquerading as verified corpus passes.
+
 ## Inspect a run
 
 Native Parley-vous writes local receipts under `.parley-vous/receipts` or a state directory when the local location is unsuitable. The machine-mode `run` event names the actual receipt. A check records the SHA-256 of the bytes observed for each of the five inputs in `receipt.inputs`, or `input.unreadable` when the file could not be used. Rejected operands become a fixed marker. Keep receipts private because the writer records local paths.
@@ -61,7 +74,7 @@ The adapter also uses an existing `$XDG_STATE_HOME/parley-vous/history` director
 
 ## Regenerate the Rust CLI
 
-Edit the [Wesley declaration](schemas/axio.graphql), then run Listing 3 from the repository root with Cargo and `jq`. This replaces `src/generated.rs` using the generator revision pinned in [Cargo.toml](Cargo.toml).
+Edit the [Wesley declaration](schemas/axio.graphql), then run Listing 3 from the repository root with Cargo and `jq`. This replaces `src/generated.rs` using the generator revision pinned in [the workspace Cargo manifest](Cargo.toml).
 
 ```sh
 manifest=$(cargo metadata --locked --format-version 1 | jq -er '.packages[] | select(.name == "wesley-cli-rust").manifest_path') &&

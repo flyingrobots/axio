@@ -5,7 +5,9 @@ summary: An unfamiliar-operator walkthrough demonstrating Axio standalone on two
 type: tutorial
 audience: engineers evaluating Axio standalone on real repository merge evidence
 visibility: public
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T20:00:00Z
+updated: 2026-12-15T01:20:00-08:00
 related: [flyingrobots/axio#46, ../../docs/quickstart.md, ../../docs/adr/0001-m0-3-minimum-contract.md, ../../contracts/v1/README.md]
 ---
 
@@ -53,7 +55,7 @@ Per ADR 0001 Decision 9 (D1.4 initial live pilot policy), both bundles keep `pol
 
 ### Step 2: Identify the authoritative policy and explicit evaluation context
 
-The baseline shadow policy ([policy-baseline.json](policy-baseline.json), `taskalisk-shadow-baseline/1`) requires `ci` (nonwaivable) and `conversations_resolved` under `axio.merge.eval/1`. The explicit `context` inside each bundle binds `evaluation_tick` to the pull request's merge timestamp, defines a one-hour freshness window (`[window_start_tick, window_end_tick]`), and enumerates `trusted_producers` explicitly with zero ambient clocks or keys.
+The baseline shadow policy ([the baseline Taskalisk policy](policy-baseline.json), `taskalisk-shadow-baseline/1`) requires `ci` (nonwaivable) and `conversations_resolved` under `axio.merge.eval/1`. The explicit `context` inside each bundle binds `evaluation_tick` to the pull request's merge timestamp, defines a one-hour freshness window (`[window_start_tick, window_end_tick]`), and enumerates `trusted_producers` explicitly with zero ambient clocks or keys.
 
 ### Step 3: Evaluate the retained merge bundle
 
@@ -81,6 +83,8 @@ target/debug/axio verify \
 
 _Listing 3. Offline byte-for-byte verification of the baseline receipt (exits `0`, `"verified":true`)._
 
+Passing offline verification confirms that the retained bundle reproduces every digest and obligation field in `receipt-baseline.json`.
+
 ### Step 5: Explain the decision from the receipt
 
 Render either structured JSON or a concise `--human` explanation directly from the canonical receipt without reading external state:
@@ -93,9 +97,11 @@ target/debug/axio explain \
 
 _Listing 4. Explain `pr-538/receipt-baseline.json` with exact obligation and evidence IDs (exits `0`)._
 
+The explanation cites each satisfying `github-actions` check identity directly from the verified receipt without network calls.
+
 ### Step 6: Define a counterfactual policy changing one obligation
 
-The counterfactual policy ([policy-counterfactual.json](policy-counterfactual.json), `taskalisk-shadow-with-review/1`) adds one required obligation—`review`—while keeping `ci`, `conversations_resolved`, `exception_allowed: false`, and `nonwaivable: ["ci"]` unchanged.
+The counterfactual policy ([the review-gated counterfactual policy](policy-counterfactual.json), `taskalisk-shadow-with-review/1`) adds one required obligation—`review`—while keeping `ci`, `conversations_resolved`, `exception_allowed: false`, and `nonwaivable: ["ci"]` unchanged.
 
 Evaluating [pr-538/bundle-counterfactual.json](pr-538/bundle-counterfactual.json) (which shares the exact same `subject`, `context`, `observations`, and `grant` as `bundle.json`) emits a valid negative receipt (exit code `1`) that reproduces [pr-538/receipt-counterfactual.json](pr-538/receipt-counterfactual.json) byte-for-byte:
 
@@ -106,6 +112,8 @@ target/debug/axio evaluate \
 ```
 
 _Listing 5. Evaluate the counterfactual bundle (exits `1`, valid negative receipt with `review: unknown`)._
+
+Exit code `1` distinguishes this valid negative decision (`effective_eligibility: false`) from a malformed-input error (`2`).
 
 ### Step 7: Compare policies counterfactually without rerunning CI or reviews
 
@@ -123,11 +131,15 @@ The output reproduces [pr-538/diff-report.json](pr-538/diff-report.json) byte-fo
 
 ### Step 8: Retain both receipts, the diff report, and supporting evidence
 
-Every artifact for both pull requests is retained under this directory and verified offline by [tests/d2_stage_a_standalone_demo.rs](../../tests/d2_stage_a_standalone_demo.rs):
+Every artifact for both pull requests is retained under this directory (indexed in Table 2) and verified offline by [tests/d2_stage_a_standalone_demo.rs](../../tests/d2_stage_a_standalone_demo.rs):
 
-- Policies: [policy-baseline.json](policy-baseline.json), [policy-counterfactual.json](policy-counterfactual.json)
-- PR `#538`: [bundle.json](pr-538/bundle.json), [bundle-counterfactual.json](pr-538/bundle-counterfactual.json), [receipt-baseline.json](pr-538/receipt-baseline.json), [receipt-counterfactual.json](pr-538/receipt-counterfactual.json), [diff-report.json](pr-538/diff-report.json), [evidence.json](pr-538/evidence.json)
-- PR `#539`: [bundle.json](pr-539/bundle.json), [bundle-counterfactual.json](pr-539/bundle-counterfactual.json), [receipt-baseline.json](pr-539/receipt-baseline.json), [receipt-counterfactual.json](pr-539/receipt-counterfactual.json), [diff-report.json](pr-539/diff-report.json), [evidence.json](pr-539/evidence.json)
+| Group | Retained files |
+| --- | --- |
+| Policies | [policy-baseline.json](policy-baseline.json), [policy-counterfactual.json](policy-counterfactual.json) |
+| PR `#538` | [pr-538/bundle.json](pr-538/bundle.json), [pr-538/bundle-counterfactual.json](pr-538/bundle-counterfactual.json), [pr-538/receipt-baseline.json](pr-538/receipt-baseline.json), [pr-538/receipt-counterfactual.json](pr-538/receipt-counterfactual.json), [pr-538/diff-report.json](pr-538/diff-report.json), [pr-538/evidence.json](pr-538/evidence.json) |
+| PR `#539` | [pr-539/bundle.json](pr-539/bundle.json), [pr-539/bundle-counterfactual.json](pr-539/bundle-counterfactual.json), [pr-539/receipt-baseline.json](pr-539/receipt-baseline.json), [pr-539/receipt-counterfactual.json](pr-539/receipt-counterfactual.json), [pr-539/diff-report.json](pr-539/diff-report.json), [pr-539/evidence.json](pr-539/evidence.json) |
+
+_Table 2. Complete inventory of retained policies, bundles, receipts, counterfactual diffs, and API provenance for `pr-538` and `pr-539`._
 
 Run the automated clean-environment verification suite offline with:
 
@@ -136,3 +148,5 @@ cargo test --test d2_stage_a_standalone_demo --locked
 ```
 
 _Listing 7. Verify schema conformance, clean-environment byte-for-byte replay, link integrity, and sanitization._
+
+Running Listing 7 executes all eight steps in an isolated temporary directory with a cleared environment (this walkthrough is agent-written and ready for human review).

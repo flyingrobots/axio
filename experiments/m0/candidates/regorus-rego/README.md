@@ -3,20 +3,22 @@ title: "Candidate 2: Regorus executing Rego"
 summary: Standalone M0.2 evaluator candidate executing standard Rego v1 acceptance semantics via pinned Regorus 0.15.0 with compile-time constrained built-ins, independent RFC 8785 JCS serialization, and an in-toto Statement v1 assessment.
 type: reference
 visibility: public
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T09:45:00-08:00
+updated: 2026-12-15T01:20:00-08:00
 related: [flyingrobots/axio#11, ../../README.md, in-toto-assessment.md, in-toto-witness.json]
 ---
 
 # Candidate 2: Regorus executing Rego
 
-This directory contains Candidate 2 for the Axio M0.2 implementation comparison, accurately labeled **Regorus executing Rego**. It executes standard Rego v1 acceptance semantics ([policy/axio.rego](policy/axio.rego)) inside an isolated Rust wrapper crate pinning `regorus = "=0.15.0"` with effectful built-ins disabled at compile time, paired with a four-question [in-toto Statement v1 assessment](in-toto-assessment.md) and a validated JSON witness ([in-toto-witness.json](in-toto-witness.json)).
+This directory contains Candidate 2 for the Axio M0.2 implementation comparison, accurately labeled **Regorus executing Rego**. It executes standard Rego v1 acceptance semantics ([policy/axio.rego](policy/axio.rego)) inside an isolated Rust wrapper crate pinning `regorus = "=0.15.0"` with effectful built-ins disabled at compile time, paired with a four-question [in-toto Statement v1 assessment](in-toto-assessment.md) and [its validated JSON witness](in-toto-witness.json).
 
 > [!NOTE]
 > Regorus is an independent Rust Rego interpreter, not canonical Go OPA. Results here establish behavior for **Regorus executing Rego** and make no claim of demonstrated compatibility with canonical Go OPA.
 
 ## 1. Pinned engine version and minimal features
 
-To prevent nondeterminism, ambient network access, and silent wall-clock reads, [Cargo.toml](Cargo.toml) pins an exact `regorus` version and disables default features (`full-opa`, `arc`, `rvm`), enabling only `std` and `graph`.
+To prevent nondeterminism, ambient network access, and silent wall-clock reads, [the Candidate 2 Cargo manifest](Cargo.toml) pins an exact `regorus` version and disables default features (`full-opa`, `arc`, `rvm`), enabling only `std` and `graph`.
 
 | Setting | Value | Rationale |
 | --- | --- | --- |
@@ -86,10 +88,10 @@ The standalone crate builds offline once dependencies are fetched and exposes fo
 ```sh
 cargo test --manifest-path experiments/m0/candidates/regorus-rego/Cargo.toml --locked
 cargo build --manifest-path experiments/m0/candidates/regorus-rego/Cargo.toml --release --locked
-experiments/m0/candidates/regorus-rego/target/release/axio-m0-regorus evaluate <input.json>
-experiments/m0/candidates/regorus-rego/target/release/axio-m0-regorus verify <input.json> <receipt.json>
-experiments/m0/candidates/regorus-rego/target/release/axio-m0-regorus diff-policy <from_input.json> <to_input.json>
-experiments/m0/candidates/regorus-rego/target/release/axio-m0-regorus bench <input.json> <iterations>
+experiments/m0/candidates/regorus-rego/target/release/axio-m0-regorus evaluate input.json
+experiments/m0/candidates/regorus-rego/target/release/axio-m0-regorus verify input.json receipt.json
+experiments/m0/candidates/regorus-rego/target/release/axio-m0-regorus diff-policy from_input.json to_input.json
+experiments/m0/candidates/regorus-rego/target/release/axio-m0-regorus bench input.json 100
 ```
 
 _Listing 5.1. Build, test, and CLI invocation commands for Candidate 2._
@@ -112,4 +114,4 @@ Measured results on macOS (Apple Silicon, `rustc 1.100.1`, release build) agains
 
 _Table 5.1. Observed correctness, phase-separated timing, and footprint measurements for Candidate 2._
 
-**Finite research outcome:** **(a) Working implementation with retained results.** Regorus executing Rego satisfies all 18 frozen M0 acceptance cases, all 9 diagnostic properties, byte-identical RFC 8785 canonical replay, and compile-time built-in restriction without out-of-Rego semantic leakage. The primary cost observed for M0.3 comparison is footprint: even with `default-features = false, features = ["std", "graph"]`, `regorus = "=0.15.0"` pulls 73 locked packages (including Verus runtime/macro crates) and produces a ~2.57 MiB binary with ~983 lines of Rust wrapper, JCS, CLI, and witness-validation code.
+**Finite research outcome:** **(a) Working implementation with retained results.** Regorus executing Rego satisfies all 18 frozen M0 acceptance cases, all 9 diagnostic properties, byte-identical RFC 8785 canonical replay, and compile-time built-in restriction without out-of-Rego semantic leakage. The primary cost observed for M0.3 comparison is footprint: even with `default-features = false, features = ["std", "graph"]`, `regorus = "=0.15.0"` pulls 73 locked packages (including Verus runtime/macro crates) and produces a ~2.57 MiB binary with ~983 lines of Rust wrapper, JCS, CLI, and witness-validation code (this reference page is agent-written and ready for human review).

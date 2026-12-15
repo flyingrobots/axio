@@ -4,7 +4,9 @@ summary: Normative v1 contract identity, versioning, domain separation, RFC 8785
 type: reference
 visibility: public
 version: "1"
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T18:35:00Z
+updated: 2026-12-15T01:15:00-08:00
 related: [flyingrobots/axio#25, ../../docs/adr/0001-m0-3-minimum-contract.md, ../../ROADMAP.md]
 ---
 
@@ -74,19 +76,27 @@ Every optional or nullable wire field across the merge and release contracts fol
 
 _Table 2.2. Complete optional-field and nullability audit across v1 merge and release contracts._
 
+Enforcing these three distinct categories prevents decoders from collapsing omitted keys and explicit `null` tokens into equivalent canonical preimages.
+
 ### 2.2 Normative v1 default obligation registry
 
-[obligation-registry.json](obligation-registry.json) publishes the language-independent built-in obligation registry normatively bound to `evaluator_semantics`:
+The [normative obligation registry](obligation-registry.json) publishes the language-independent built-in obligation vocabulary and evaluation rules bound to `evaluator_semantics`, summarized in Table 2.3.
 
-- **`axio.merge.eval/1` built-ins:** `ci` (`success`/`pass` vs `failure`/`fail`), `review` (`approved` vs `changes_requested`), `conversations_resolved` (`resolved` vs `unresolved`), and `attestation_present` (`verified` vs `missing`/`invalid`).
-- **`axio.release.eval/1` built-ins:** `slsa_provenance` (`verified`/`passed`/`valid` vs `failed`/`invalid`/`missing`/`tampered`), `build_reproducible` (`reproducible`/`verified`/`matched` vs `mismatch`/`non_reproducible`/`failed`), `security_scan` (`clean`/`passed`/`pass`/`no_critical_findings` vs `vulnerable`/`failed`/`fail`/`critical_findings`), and `release_approval` (`approved` vs `rejected`/`changes_requested`/`revoked`).
-- **Omitted `obligation_specs` and `"baseline"` compatibility alias:** Uses the exact built-in map bound to `evaluator_semantics`. Both `axio.merge.input/1` and `axio.release.input/1` also accept `policy.semantics: "baseline"` as an M0 compatibility alias resolving to the built-in vocabulary of `"axio.merge.eval/1"` (merge) or `"axio.release.eval/1"` (release), while emitted receipts always record canonical `evaluator_semantics` (`"axio.merge.eval/1"` or `"axio.release.eval/1"`).
-- **Override and extension precedence:** Supplied `policy.obligation_specs` entries extend the registry for new IDs and replace the built-in entry for any colliding ID (subject to `MAX_OBLIGATIONS = 64`, non-empty `positive_outcomes`, and disjoint `positive_outcomes` / `adverse_outcomes`).
-- **Supersession identity and required participants:** One obligation ID represents one logically comparable ordered sequence of attempts; `context.trusted_producers` lists *permitted* evidence authorities rather than mandatory participants. Policies requiring independent checks, mandatory reviewer rosters, or distinct release jobs declare distinct per-member obligation IDs (`ci:<producer>/<name>`, `review:<participant>`) or supply an explicit expected member set to the provider adapter, leaving missing or ambiguous mappings unestablished (`unknown`).
-- **Supersession before completeness:** Applicability checks exact obligation, exact subject binding, trusted producer, and freshness window `[window_start_tick, window_end_tick]` *before* collection completeness or outcome polarity. The evaluator computes `max_attempt` across all applicable observations (including `collection: "incomplete"` and unrecognized outcomes). If any applicable observation at `max_attempt` has `collection: "incomplete"`, the obligation MUST evaluate to `state: "unknown"`, `reason: "evidence.missing"`, `evidence: []` and MUST NEVER fall back to an older attempt or establish `met`.
-- **Unrecognized outcomes:** Applicable observations with unrecognized outcome strings are retained when computing `max_attempt` for supersession; any complete observation with an unrecognized outcome at `max_attempt` (without an incomplete observation or contradiction) evaluates to `state: "unknown"`, `reason: "evidence.missing"`, `evidence: []`.
-- **Unsupported obligations:** A `policy.required` obligation absent from the merged registry fails closed with an `EvaluationError` (`error_category: "unsupported-semantics"`, `reason: "policy.unsupported_obligation"`).
-- **Versioning:** Changing any built-in obligation or outcome vocabulary is a breaking semantic change requiring a major `evaluator_semantics` version increment.
+| Rule | Normative v1 requirement |
+| --- | --- |
+| `axio.merge.eval/1` built-ins | `ci` (`success`/`pass` vs `failure`/`fail`), `review` (`approved` vs `changes_requested`), `conversations_resolved` (`resolved` vs `unresolved`), and `attestation_present` (`verified` vs `missing`/`invalid`) |
+| `axio.release.eval/1` built-ins | `slsa_provenance` (`verified`/`passed`/`valid` vs `failed`/`invalid`/`missing`/`tampered`), `build_reproducible` (`reproducible`/`verified`/`matched` vs `mismatch`/`non_reproducible`/`failed`), `security_scan` (`clean`/`passed`/`pass`/`no_critical_findings` vs `vulnerable`/`failed`/`fail`/`critical_findings`), and `release_approval` (`approved` vs `rejected`/`changes_requested`/`revoked`) |
+| Omitted `obligation_specs` and `"baseline"` alias | Uses the exact built-in map bound to `evaluator_semantics`; both `axio.merge.input/1` and `axio.release.input/1` accept `policy.semantics: "baseline"` as an M0 compatibility alias resolving to the built-in vocabulary of `"axio.merge.eval/1"` or `"axio.release.eval/1"`, while emitted receipts always record canonical `evaluator_semantics` |
+| Override and extension precedence | Supplied `policy.obligation_specs` entries extend the registry for new IDs and replace the built-in entry for any colliding ID (subject to `MAX_OBLIGATIONS = 64`, non-empty `positive_outcomes`, and disjoint `positive_outcomes` / `adverse_outcomes`) |
+| Supersession identity and required participants | One obligation ID represents one logically comparable ordered sequence of attempts; `context.trusted_producers` lists *permitted* evidence authorities rather than mandatory participants. Policies requiring independent checks, mandatory reviewer rosters, or distinct release jobs declare per-member obligation IDs (`ci:<producer>/<name>`, `review:<participant>`) or supply an explicit expected member set to the provider adapter, leaving missing or ambiguous mappings unestablished (`unknown`) |
+| Supersession before completeness | Applicability checks exact obligation, exact subject binding, trusted producer, and freshness window `[window_start_tick, window_end_tick]` *before* collection completeness or outcome polarity. The evaluator computes `max_attempt` across all applicable observations (including `collection: "incomplete"` and unrecognized outcomes). If any applicable observation at `max_attempt` has `collection: "incomplete"`, the obligation MUST evaluate to `state: "unknown"`, `reason: "evidence.missing"`, `evidence: []` and MUST NEVER fall back to an older attempt or establish `met` |
+| Unrecognized outcomes | Applicable observations with unrecognized outcome strings are retained when computing `max_attempt` for supersession; any complete observation with an unrecognized outcome at `max_attempt` (without an incomplete observation or contradiction) evaluates to `state: "unknown"`, `reason: "evidence.missing"`, `evidence: []` |
+| Unsupported obligations | A `policy.required` obligation absent from the merged registry fails closed with an `EvaluationError` (`error_category: "unsupported-semantics"`, `reason: "policy.unsupported_obligation"`) |
+| Versioning | Changing any built-in obligation or outcome vocabulary is a breaking semantic change requiring a major `evaluator_semantics` version increment |
+
+_Table 2.3. Built-in obligation vocabularies, supersession ordering, and extension precedence bound to `axio.merge.eval/1` and `axio.release.eval/1`._
+
+Any independent implementer can reproduce Axio's obligation outcomes directly from `obligation-registry.json` and Table 2.3 without inspecting Rust source code.
 
 ## 3. Resource limits
 
@@ -116,7 +126,7 @@ python3 contracts/v1/validate_independent.py
 
 _Listing 4.1. Command to verify all v1 JSON Schemas and RFC 8785 golden vectors using only Python 3 stdlib._
 
-The validator exits `0` only when all schemas parse cleanly without duplicate keys and every golden vector in [golden-vectors.json](golden-vectors.json) matches its canonical JSON bytes and SHA-256 digest byte-for-byte.
+The validator exits `0` only when all schemas parse cleanly without duplicate keys and every golden vector in [the canonical golden vector suite](golden-vectors.json) matches its canonical JSON bytes and SHA-256 digest byte-for-byte.
 
 To verify exact release artifact bytes and replay `axio.release.eval/1` downstream against a canonical `axio.release.receipt/1` or in-toto Statement v1 envelope (`predicateType: https://axio.dev/release-receipt/v1`) without Axio or Rust installed, run:
 

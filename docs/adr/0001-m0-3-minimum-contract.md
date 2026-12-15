@@ -4,15 +4,19 @@ summary: Records all eleven M0.3 minimum-contract decisions grounded in M0.2 com
 type: decision
 visibility: public
 status: draft
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T18:35:00Z
+updated: 2026-12-15T01:15:00-08:00
 related: [flyingrobots/axio#25, ../../ROADMAP.md, ../../experiments/m0/REPORT.md, ../../experiments/m0/results/report.json, ../../contracts/v1/README.md]
 ---
 
 # ADR 0001 — M0.3 minimum contract decisions
 
-**Status:** `proposed — awaiting owner sign-off`\
-**Date:** 2026-12-14\
-**Authority:** Grounded in [experiments/m0/REPORT.md](../../experiments/m0/REPORT.md) and [experiments/m0/results/report.json](../../experiments/m0/results/report.json); governed by [Founding design](<../rfc/founding/Ratified Ridition™.md>) and [ROADMAP.md](../../ROADMAP.md).
+**Status:** `proposed — awaiting owner sign-off`
+
+**Date:** 2026-12-15
+
+**Authority:** Grounded in [experiments/m0/REPORT.md](../../experiments/m0/REPORT.md) and [experiments/m0/results/report.json](../../experiments/m0/results/report.json); governed by [Founding design](<../rfc/founding/Ratified Ridition™.md>) and [the delivery roadmap](../../ROADMAP.md).
 
 > [!IMPORTANT]
 > This ADR is `proposed — awaiting owner sign-off` for formal M0.3 ratification. It establishes the actionable normative baseline for M0.4–M3 artifacts without claiming production enforcement or owner ratification.
@@ -41,7 +45,7 @@ Each decision is recorded individually in Section 2 so the owner can ratify, ame
 
 ## 2. Contract decisions
 
-This section records the eleven M0.3 contract decisions required by [ROADMAP.md](../../ROADMAP.md) M0.3 and Founding Design §20, preserving counter-evidence and explicit limitations from [experiments/m0/REPORT.md](../../experiments/m0/REPORT.md) and [experiments/m0/results/report.json](../../experiments/m0/results/report.json).
+This section records the eleven M0.3 contract decisions required by [the delivery roadmap](../../ROADMAP.md) M0.3 and Founding Design §20, preserving counter-evidence and explicit limitations from [experiments/m0/REPORT.md](../../experiments/m0/REPORT.md) and [experiments/m0/results/report.json](../../experiments/m0/results/report.json).
 
 ### Decision 1: Evaluator backend — constrained pure Rust core (`axio-core`)
 
@@ -53,7 +57,7 @@ The pure Rust core remains replaceable behind the normative v1 contract so any i
 
 Axio authors its human-oriented structural contract in GraphQL SDL ([contracts/v1/axio-v1.graphql](../../contracts/v1/axio-v1.graphql)) and publishes normative, self-contained JSON Schema 2020-12 documents ([contracts/v1/merge-input.schema.json](../../contracts/v1/merge-input.schema.json), [contracts/v1/receipt.schema.json](../../contracts/v1/receipt.schema.json), [contracts/v1/evaluation-error.schema.json](../../contracts/v1/evaluation-error.schema.json), [contracts/v1/in-toto-decision.schema.json](../../contracts/v1/in-toto-decision.schema.json), [contracts/v1/release-input.schema.json](../../contracts/v1/release-input.schema.json), [contracts/v1/release-receipt.schema.json](../../contracts/v1/release-receipt.schema.json), and [contracts/v1/release-publication.schema.json](../../contracts/v1/release-publication.schema.json)) for machine wire validation.
 
-Per Founding Design §20, Table 2.0 compares the preferred GraphQL SDL candidate against schema-authoring alternatives on the same contract requirements:
+Per Founding Design §20, Table 2.1 compares the preferred GraphQL SDL candidate against schema-authoring alternatives on the same contract requirements:
 
 | Candidate | Human readability | Independent offline validation | Strict wire bounds (`additionalProperties`, `±(2^53-1)`) | Tooling independence | Assessment |
 | --- | --- | --- | --- | --- | --- |
@@ -63,7 +67,7 @@ Per Founding Design §20, Table 2.0 compares the preferred GraphQL SDL candidate
 | Protobuf / FlatBuffers / CDDL + CBOR | Moderate | Requires binary schema compiler or CBOR decoder | Requires custom canonicalization profile | Adds binary toolchain friction for operators | Rejected for v1 human-inspectable JSON wire contract |
 | Language-first structs (Rust / TypeScript) | High in one language | Ties contract to one compiler/runtime | Ad hoc per language | Violates HEXAGON replaceability | Rejected |
 
-_Table 2.0. Founding Design §20 schema-authoring comparison against v1 contract requirements._
+_Table 2.1. Founding Design §20 schema-authoring comparison against v1 contract requirements._
 
 **Contract ownership and drift prevention:** The Draft 2020-12 JSON Schemas own normative wire validation (`additionalProperties: false`, required keys, explicit nullability, exact 64-character SHA-256 bounds, and IEEE-754 safe integer bounds), while `contracts/v1/axio-v1.graphql` owns the human-oriented structural summary. Because GraphQL SDL cannot alone distinguish optional-absent, optional-nullable, and required-nullable wire fields, automated field-level drift detection in both Rust (`tests/d1_contract_conformance.rs`) and the standalone Python 3 validator (`contracts/v1/validate_independent.py`) pairs SDL parsing of every `input`, `type`, and `enum` with an explicit tested wire-presence and nullability contract map, failing immediately on any missing field, extra field, required-vs-optional presence drift, nullability drift, or enum discrepancy (`ObligationState`, `AdverseObligationState`, `CollectionState`) across all mapped normative schemas.
 
@@ -116,7 +120,7 @@ Axio's pure evaluator accepts all trust roots and time bounds exclusively throug
 
 **Explicit as-of temporal semantics:** v1 adopts explicit as-of evaluation semantics requiring `window_start_tick <= window_end_tick <= evaluation_tick` across both merge and release evaluation. Any evaluation context violating `window_start_tick <= window_end_tick <= evaluation_tick` (for example, an observation freshness window extending into the future past `evaluation_tick`, or `window_start_tick > window_end_tick`) MUST be rejected deterministically with a structured `EvaluationError` (`error_category: "invalid-context"`, `reason: "context.invalid_window"`, CLI exit `2` on `stderr`). Observation time (`Observation.tick` / `ReleaseObservation.tick`, checked against `[window_start_tick, window_end_tick]`), optional occurrence time (`Observation.occurrence_tick`, preserved as 3-state `OptionalField<i64>` without conflation with `tick`), evaluation time (`context.evaluation_tick`, used for as-of upper bounding and exception validity), and enforcement presentation time (`AuthoritativeEnforcementContext.current_tick` in `axio-adapters`) remain strictly distinct clocks.
 
-Grounded in [in-toto-assessment.md](../../experiments/m0/candidates/regorus-rego/in-toto-assessment.md) and its validated witness ([in-toto-witness.json](../../experiments/m0/candidates/regorus-rego/in-toto-witness.json)), v1 adopts `https://in-toto.io/Statement/v1` with `predicateType: "https://axio.flyingrobots.dev/predicates/merge-decision/v1"` as the portable outer envelope for decision receipts, keeping DSSE signatures, key discovery, revocation, and runtime provenance strictly outside the canonical receipt digest.
+Grounded in [the M0.2 in-toto Statement v1 assessment](../../experiments/m0/candidates/regorus-rego/in-toto-assessment.md) and [its validated witness](../../experiments/m0/candidates/regorus-rego/in-toto-witness.json), v1 adopts `https://in-toto.io/Statement/v1` with `predicateType: "https://axio.flyingrobots.dev/predicates/merge-decision/v1"` as the portable outer envelope for decision receipts, keeping DSSE signatures, key discovery, revocation, and runtime provenance strictly outside the canonical receipt digest.
 
 Deterministic offline verification stays inside the pure core while effectful key-management and live-provider checks stay in HEXAGON adapters.
 
@@ -134,7 +138,7 @@ To close the unexercised resource-limit caveat recorded for `rust-dedicated` and
 | `MAX_DEPENDENCY_DEPTH` | `32` | During decoding / pre-evaluation structural validation | Maximum acyclic dependency chain depth across policy obligations (cycles refused) |
 | `MAX_ARTIFACTS` | `256` | During decoding / pre-evaluation structural validation | Maximum artifact entries in a release subject or observed publication record |
 
-_Table 2.1. Normative v1 resource limits and enforcement timing._
+_Table 2.2. Normative v1 resource limits and enforcement timing._
 
 **Release artifact payload streaming:** Exact-byte release verification (`verify-release` and `verify_release_independent.py`) hashes release artifact files on disk using bounded `8 KiB` streaming SHA-256 reads independently of the `16 MiB` JSON document limit, so large release archives never require in-memory buffering while JSON metadata documents remain strictly capped at `16 MiB`.
 
@@ -152,7 +156,7 @@ The v1 CLI emits deterministic machine-readable JSON Lines on `stdout` by defaul
 | `3` | CLI usage or argument error | Structured CLI error JSON line (or `--human` diagnostic) emitted on `stderr`; `stdout` empty |
 | `4` | I/O or filesystem error (unreadable input, write failure) | Structured CLI error JSON line (or `--human` diagnostic) emitted on `stderr`; `stdout` empty |
 
-_Table 2.2. Normative v1 CLI exit codes and stream contracts across `evaluate`, `verify`, `explain`, `diff-policy`, `evaluate-release`, `verify-release`, and `reconcile-release`._
+_Table 2.3. Normative v1 CLI exit codes and stream contracts across `evaluate`, `verify`, `explain`, `diff-policy`, `evaluate-release`, `verify-release`, and `reconcile-release`._
 
 Machine consumers parse the structured JSON contract and exit code together without scraping `--human` output.
 
@@ -188,7 +192,7 @@ No production GitHub enforcement or required-check replacement is authorized by 
 
 ### Decision 11: Pilot repository — `flyingrobots/taskalisk` selected with existing protections preserved
 
-`flyingrobots/taskalisk` is **selected** as the shadow-pilot repository (settled decision). Consistent with [Axio-x-Taskalisk ADR](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) and [ROADMAP.md](../../ROADMAP.md), the pilot runs strictly in shadow mode with all existing branch protections and legacy admission gates preserved unchanged; Taskalisk consumes Axio outputs through replaceable adapters where `authorizes_merge` remains `false` under Axio receipts.
+`flyingrobots/taskalisk` is **selected** as the shadow-pilot repository (settled decision). Consistent with [Axio-x-Taskalisk ADR](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) and [the delivery roadmap](../../ROADMAP.md), the pilot runs strictly in shadow mode with all existing branch protections and legacy admission gates preserved unchanged; Taskalisk consumes Axio outputs through replaceable adapters where `authorizes_merge` remains `false` under Axio receipts.
 
 Real pilot evidence from `flyingrobots/taskalisk` will inform any future promotion ADR without risking live merge safety.
 
@@ -200,13 +204,23 @@ Three caveats remain explicitly tracked rather than hidden behind this ADR:
 2. **Exception grant issuance and signing authority:** Operational exception issuance, cryptographic grant signing, and revocation workflows remain open pre-enforcement prerequisites before exceptions may be enabled on any enforcement profile.
 3. **OS-level `rlimit` enforcement:** Process memory and CPU limits remain an operational deployment concern outside the pure Rust core.
 
-Recording these open items explicitly preserves the evidence discipline required by [ROADMAP.md](../../ROADMAP.md).
+Recording these open items explicitly preserves the evidence discipline required by [the delivery roadmap](../../ROADMAP.md).
 
-## Appendices
+## 4. Appendices
+
+Section 4 records provenance, authorship, formatting checks, and ratification status for this decision record.
 
 ### Colophon
 
-- **Date:** 2026-12-14
-- **Authors:** Antigravity (delegated worker for `flyingrobots/axio#25`) under James Ross's M0.3 charter.
-- **Checks applied:** `tests/m0_4_contracts.rs`, `python3 contracts/v1/validate_independent.py`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, and `git diff --check`.
-- **Review status:** `proposed — awaiting owner sign-off`; independent Baker Street review and human ratification pending.
+Table 4.1 records how this decision document was produced and verified prior to owner sign-off.
+
+| Field | Detail |
+| --- | --- |
+| Date | 2026-12-15 |
+| Authors | Gemini 3.1 Pro (delegated implementation agent under James Ross's M0.3 charter) |
+| Checks applied | `wide-md --check`, `tests/doc_hygiene.rs`, `tests/m0_4_contracts.rs`, `tests/d1_contract_conformance.rs`, `tests/pre_ratification_final.rs`, `tests/axio_v1_review.rs`, `python3 contracts/v1/validate_independent.py`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, and `git diff --check` |
+| Human review status | Agent-written and ready for human review (`proposed — awaiting owner sign-off`; formal owner ratification pending) |
+
+_Table 4.1. Provenance, automated verification checks, and pending human ratification status for ADR 0001._
+
+Formal ratification remains pending until the repository owner signs off on the exact reviewed commit.

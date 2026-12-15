@@ -5,7 +5,9 @@ summary: Specifies the six upstream wesley-cli-rust parity capabilities required
 type: reference
 audience: maintainers of wesley-cli-rust, parley-vous, and axio
 visibility: public
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T19:45:00Z
+updated: 2026-12-15T01:15:00-08:00
 related: [flyingrobots/axio#43, ../../schemas/axio.graphql, ../../src/generated.rs, ../../src/cli.rs, ../../src/main.rs]
 ---
 
@@ -15,7 +17,7 @@ Axio currently splits its command-line surface between a Wesley-generated `check
 
 ## Current split in Axio
 
-Axio pins `wesley-cli-rust` (`rev = 3898e32ec5e22706d6f576cc50a29fcc5be82fdb`) and `parley-vous` (`rev = e540b3217ae5bfba3bd0b7ad5826879e1b471ee4`) in [Cargo.toml](../../Cargo.toml), and verifies byte-for-byte regeneration of [src/generated.rs](../../src/generated.rs) from [schemas/axio.graphql](../../schemas/axio.graphql) in [tests/generated.rs](../../tests/generated.rs). Because the pinned generator only supports a single zero-argument command (`check`) with a boolean `--human` switch, [src/main.rs](../../src/main.rs) intercepts all M1 and M3 subcommands before entering the generated `parley_vous::Adapter` path.
+Axio pins `wesley-cli-rust` (`rev = 3898e32ec5e22706d6f576cc50a29fcc5be82fdb`) and `parley-vous` (`rev = e540b3217ae5bfba3bd0b7ad5826879e1b471ee4`) in [the workspace Cargo manifest](../../Cargo.toml), and verifies byte-for-byte regeneration of [src/generated.rs](../../src/generated.rs) from [schemas/axio.graphql](../../schemas/axio.graphql) in [tests/generated.rs](../../tests/generated.rs). Because the pinned generator only supports a single zero-argument command (`check`) with a boolean `--human` switch, [src/main.rs](../../src/main.rs) intercepts all M1 and M3 subcommands before entering the generated `parley_vous::Adapter` path.
 
 ```mermaid
 flowchart LR
