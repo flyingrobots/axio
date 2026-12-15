@@ -1105,11 +1105,10 @@ fn enforced_guard_refuses_stale_window_or_expired_exception_at_current_tick() {
     );
     assert!(!stale_decision.authorizes_merge);
 
-    // Expired exception grant at current_tick while still within observation window
+    // Expired exception grant at current_tick under valid as-of context (window_end_tick == evaluation_tick == 100)
     let mut snapshot = green_snapshot();
     snapshot.check_runs.runs[0].conclusion = "failure".to_owned();
-    let mut ctx = baseline_context();
-    ctx.window_end_tick = 120;
+    let ctx = baseline_context();
     let grant = ExceptionGrant {
         issuer: "security-lead".to_owned(),
         policy: "policy:github-merge-v1".to_owned(),
@@ -1127,7 +1126,7 @@ fn enforced_guard_refuses_stale_window_or_expired_exception_at_current_tick() {
     assert!(exc_receipt.exception.is_some());
 
     let mut expired_grant_auth = authoritative_for(&exc_input);
-    expired_grant_auth.current_tick = 106; // past grant valid_until_tick = 105, still <= window_end_tick = 120
+    expired_grant_auth.current_tick = 106; // past grant valid_until_tick = 105
     let expired_decision = EnforcedGateGuard::evaluate_enforced(
         &trusted_profile_config(),
         &exc_input.subject,

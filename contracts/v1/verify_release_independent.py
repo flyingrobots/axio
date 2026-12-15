@@ -236,6 +236,7 @@ RECEIPT_REQUIRED_KEYS = frozenset(
         "policy_id",
         "policy_digest",
         "evidence_manifest_digest",
+        "evaluation_input_digest",
         "ordinary_eligibility",
         "effective_eligibility",
         "obligations",
@@ -306,7 +307,12 @@ def _validate_receipt_structure(receipt: dict[str, object]) -> list[dict[str, ob
 
     for str_key in ("subject_id", "version", "target_registry", "source_commit", "policy_id"):
         _require_non_empty_str(receipt, str_key)
-    for digest_key in ("policy_digest", "evidence_manifest_digest", "artifact_manifest_digest"):
+    for digest_key in (
+        "policy_digest",
+        "evidence_manifest_digest",
+        "artifact_manifest_digest",
+        "evaluation_input_digest",
+    ):
         _require_sha256_str(receipt, digest_key)
     for bool_key in ("ordinary_eligibility", "effective_eligibility"):
         if not isinstance(receipt.get(bool_key), bool):
@@ -404,6 +410,147 @@ def _validate_receipt_structure(receipt: dict[str, object]) -> list[dict[str, ob
     return sorted_artifacts
 
 
+def _utf16_key(text: str) -> bytes:
+    return text.encode("utf-16-be")
+
+
+def _release_obs_sort_key(obs: dict[str, object]) -> tuple[object, ...]:
+    att_uri = obs.get("attestation_uri")
+    pred_type = obs.get("predicate_type")
+    att_rank = (0, b"") if att_uri is None else (1, _utf16_key(str(att_uri)))
+    pred_rank = (0, b"") if pred_type is None else (1, _utf16_key(str(pred_type)))
+    return (
+        _utf16_key(str(obs["identity"])),
+        _utf16_key(str(obs["obligation"])),
+        _utf16_key(str(obs["producer"])),
+        int(obs["attempt"]),  # type: ignore[arg-type]
+        int(obs["tick"]),  # type: ignore[arg-type]
+        _utf16_key(str(obs["subject_id"])),
+        _utf16_key(str(obs["repository"])),
+        _utf16_key(str(obs["version"])),
+        _utf16_key(str(obs["source_commit"])),
+        _utf16_key(str(obs["target_registry"])),
+        _utf16_key(str(obs["artifact_manifest_digest"])),
+        _utf16_key(str(obs["collection"])),
+        _utf16_key(str(obs["outcome"])),
+        att_rank,
+        pred_rank,
+    )
+
+
+def compute_release_evaluation_input_digest(bundle: dict[str, object]) -> str:
+    """Compute the normative domain-separated SHA-256 hex digest of a ReleaseInput bundle."""
+    if bundle.get("schema") != "axio.release.input/1":
+        raise ReleaseVerificationError(
+            f"unsupported release input schema: {bundle.get('schema')!r}"
+        )
+    subject = bundle.get("subject")
+    context = bundle.get("context")
+    policy = bundle.get("policy")
+    observations = bundle.get("observations")
+    if (
+        not isinstance(subject, dict)
+        or not isinstance(context, dict)
+        or not isinstance(policy, dict)
+        or not isinstance(observations, list)
+    ):
+        raise ReleaseVerificationError("release input bundle has invalid structure")
+    if "grant" not in bundle:
+        raise ReleaseVerificationError("release input bundle missing required grant key")
+    grant = bundle["grant"]
+
+    eval_tick = context.get("evaluation_tick")
+    win_start = context.get("window_start_tick")
+    win_end = context.get("window_end_tick")
+    if (
+        not isinstance(eval_tick, int)
+        or isinstance(eval_tick, bool)
+        or not isinstance(win_start, int)
+        or isinstance(win_start, bool)
+        or not isinstance(win_end, int)
+        or isinstance(win_end, bool)
+        or not (win_start <= win_end <= eval_tick)
+    ):
+        raise ReleaseVerificationError(
+            "release input context violates as-of ordering window_start_tick <= window_end_tick <= evaluation_tick"
+        )
+
+    raw_producers = context.get("trusted_producers")
+    raw_issuers = context.get("trusted_grant_issuers")
+    if not isinstance(raw_producers, dict) or not isinstance(raw_issuers, list):
+        raise ReleaseVerificationError("release input context missing trust rosters")
+    if len(raw_producers) > 64 or len(raw_issuers) > 64:
+        raise ReleaseVerificationError("release input context exceeds 64-entry roster cap")
+
+    raw_artifacts = subject.get("artifacts")
+    if not isinstance(raw_artifacts, list) or not raw_artifacts:
+        raise ReleaseVerificationError("release input subject.artifacts must be non-empty")
+    sorted_artifacts = sorted(
+        (a for a in raw_artifacts if isinstance(a, dict)),
+        key=lambda a: _utf16_key(str(a["name"])),
+    )
+    sorted_obs = sorted(
+        (o for o in observations if isinstance(o, dict)),
+        key=_release_obs_sort_key,
+    )
+    preimage: dict[str, object] = {
+        "domain": "axio.release.evaluation_input/1",
+        "schema": bundle["schema"],
+        "subject": {
+            "id": subject["id"],
+            "repository": subject["repository"],
+            "version": subject["version"],
+            "source_commit": subject["source_commit"],
+            "target_registry": subject["target_registry"],
+            "artifacts": sorted_artifacts,
+        },
+        "context": {
+            "evaluation_tick": eval_tick,
+            "window_start_tick": win_start,
+            "window_end_tick": win_end,
+            "trusted_producers": {
+                str(k): sorted((str(item) for item in v), key=_utf16_key)
+                for k, v in raw_producers.items()
+                if isinstance(v, list)
+            },
+            "trusted_grant_issuers": sorted(
+                (str(item) for item in raw_issuers), key=_utf16_key
+            ),
+        },
+        "policy": policy,
+        "observations": sorted_obs,
+        "grant": grant,
+    }
+    return _sha256_jcs(preimage)
+
+
+def _verify_bundle_commitment(receipt: dict[str, object], bundle_path: Path) -> None:
+    bundle = _load_strict_json(bundle_path)
+    if not isinstance(bundle, dict):
+        raise ReleaseVerificationError("release input bundle must decode to a JSON object")
+    expected_input_digest = compute_release_evaluation_input_digest(bundle)
+    if receipt.get("evaluation_input_digest") != expected_input_digest:
+        raise ReleaseVerificationError(
+            f"evaluation_input_digest mismatch: receipt declared {receipt.get('evaluation_input_digest')!r}, "
+            f"bundle computed {expected_input_digest!r}"
+        )
+    expected_policy_digest = _sha256_jcs(bundle["policy"])
+    if receipt.get("policy_digest") != expected_policy_digest:
+        raise ReleaseVerificationError(
+            f"policy_digest mismatch: receipt declared {receipt.get('policy_digest')!r}, "
+            f"bundle computed {expected_policy_digest!r}"
+        )
+    obs = bundle.get("observations")
+    assert isinstance(obs, list)
+    sorted_obs = sorted((o for o in obs if isinstance(o, dict)), key=_release_obs_sort_key)
+    expected_manifest_digest = _sha256_jcs({"observations": sorted_obs})
+    if receipt.get("evidence_manifest_digest") != expected_manifest_digest:
+        raise ReleaseVerificationError(
+            f"evidence_manifest_digest mismatch: receipt declared {receipt.get('evidence_manifest_digest')!r}, "
+            f"bundle computed {expected_manifest_digest!r}"
+        )
+
+
 def _hash_file_exact(path: Path) -> tuple[str, int]:
     digest = hashlib.sha256()
     total = 0
@@ -421,6 +568,7 @@ def verify_release(
     receipt_path: Path,
     artifacts_dir: Path,
     allow_ineligible: bool = False,
+    bundle_path: Path | None = None,
 ) -> dict[str, object]:
     """Verify a release receipt (or in-toto Statement v1) against artifact files on disk."""
     if not artifacts_dir.is_dir():
@@ -431,6 +579,8 @@ def verify_release(
     doc = _load_strict_json(receipt_path)
     receipt, envelope_kind = _extract_receipt(doc)
     artifacts = _validate_receipt_structure(receipt)
+    if bundle_path is not None:
+        _verify_bundle_commitment(receipt, bundle_path)
 
     effective_eligibility = receipt.get("effective_eligibility")
     if not isinstance(effective_eligibility, bool):
@@ -496,6 +646,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Directory containing the release artifact files",
     )
     parser.add_argument(
+        "--bundle",
+        required=False,
+        type=Path,
+        default=None,
+        help="Optional release-input.json bundle to verify evaluation_input_digest, policy_digest, and evidence_manifest_digest",
+    )
+    parser.add_argument(
         "--allow-ineligible",
         action="store_true",
         help="Verify exact bytes even when effective_eligibility is false",
@@ -513,6 +670,7 @@ def main(argv: list[str] | None = None) -> int:
             args.receipt,
             args.artifacts_dir,
             allow_ineligible=args.allow_ineligible,
+            bundle_path=args.bundle,
         )
     except (ReleaseVerificationError, OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
         if args.emit_json:

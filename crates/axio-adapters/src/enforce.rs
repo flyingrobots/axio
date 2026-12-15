@@ -9,7 +9,8 @@
 
 use axio_core::{
     EVALUATOR_SEMANTICS, InputError, MAX_INPUT_BYTES, MERGE_PROFILE, MergeReceipt, RECEIPT_SCHEMA,
-    RESULT_KIND_RECEIPT, Subject, parse_and_validate_input, verify_receipt,
+    RESULT_KIND_RECEIPT, Subject, is_valid_sha256_hex, parse_and_validate_input,
+    parse_strict_json_value, verify_receipt,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -195,11 +196,11 @@ fn parse_and_check_receipt_version(
             "receipt payload exceeds maximum permitted byte length",
         ));
     }
-    let value: serde_json::Value = serde_json::from_slice(raw_receipt_bytes).map_err(|_| {
+    let value = parse_strict_json_value(raw_receipt_bytes).map_err(|_| {
         refused(
             RefusalCode::InvalidOrMalformedReceipt,
             None,
-            "receipt payload is not valid UTF-8 JSON",
+            "receipt payload is not valid strict UTF-8 JSON",
         )
     })?;
     let Some(obj) = value.as_object() else {
@@ -244,6 +245,16 @@ fn parse_and_check_receipt_version(
             "receipt result_kind must be 'receipt'",
         ));
     }
+    if !is_valid_sha256_hex(&receipt.policy_digest)
+        || !is_valid_sha256_hex(&receipt.evidence_manifest_digest)
+        || !is_valid_sha256_hex(&receipt.evaluation_input_digest)
+    {
+        return Err(refused(
+            RefusalCode::InvalidOrMalformedReceipt,
+            None,
+            "receipt digest fields must be 64 lowercase hex characters",
+        ));
+    }
     Ok(receipt)
 }
 
@@ -283,17 +294,6 @@ fn verify_freshness_at_tick(
     authoritative: &AuthoritativeEnforcementContext,
     receipt_digest: &str,
 ) -> Result<(), EnforcedDecision> {
-    if authoritative.current_tick < input.context.window_start_tick
-        || authoritative.current_tick > input.context.window_end_tick
-        || authoritative.current_tick < input.context.evaluation_tick
-    {
-        return Err(refused(
-            RefusalCode::StaleEvaluationContext,
-            Some(receipt_digest.to_owned()),
-            "current enforcement tick is outside the input freshness window; recapture required",
-        ));
-    }
-
     if let Some(applied) = receipt.exception.as_ref() {
         let grant_still_valid = authoritative.current_tick >= applied.validity_interval.first_tick
             && authoritative.current_tick <= applied.validity_interval.last_tick;
@@ -304,6 +304,14 @@ fn verify_freshness_at_tick(
                 "applied exception grant is no longer valid at the current enforcement tick",
             ));
         }
+    }
+
+    if authoritative.current_tick != input.context.evaluation_tick {
+        return Err(refused(
+            RefusalCode::StaleEvaluationContext,
+            Some(receipt_digest.to_owned()),
+            "current enforcement tick does not match the input as-of evaluation_tick; recapture required",
+        ));
     }
 
     Ok(())

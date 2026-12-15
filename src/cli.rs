@@ -676,6 +676,7 @@ fn parse_receipt_bytes(bytes: &[u8]) -> Result<MergeReceipt, (&'static str, &'st
     }
     if !axio_core::is_valid_sha256_hex(&receipt.policy_digest)
         || !axio_core::is_valid_sha256_hex(&receipt.evidence_manifest_digest)
+        || !axio_core::is_valid_sha256_hex(&receipt.evaluation_input_digest)
     {
         return Err(("invalid-input", "receipt.invalid_digest"));
     }

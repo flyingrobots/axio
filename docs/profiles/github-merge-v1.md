@@ -17,8 +17,8 @@ The `github-merge-v1` adapter operates strictly over captured or one-shot reconc
 | Operation | GitHub API / surface | Required precondition |
 | --- | --- | --- |
 | Read pull request subject | Pull Request REST/GraphQL metadata | Non-empty `repository`, `number >= 1`, `base_ref`, `base_sha`, `head_sha`, `merge_commit_sha`. |
-| Read check runs | Check Runs API for exact `head_sha` | Explicit pagination completeness (`truncated == false`, `page == pages_total`, `runs.len() == total_count`); non-negative `run_attempt`. |
-| Read reviews | Pull Request Reviews API | Each review remains bound strictly to its own `commit_id` (never rebound to current PR `head_sha`); explicit `truncated` check. |
+| Read check runs | Check Runs API for exact `head_sha` | Explicit pagination completeness (`truncated == false`, `page == pages_total`, exact `runs.len() == total_count` with both shortages and excesses rejected as `incomplete`, and zero duplicate `(id, run_attempt)` records); non-negative `run_attempt`; candidate-scoped `(app_slug, name)` supersession preserving underlying observations; complete accounting of expected required checks when configured (`GitHubRequiredMembers`). |
+| Read reviews | Pull Request Reviews API | Each review remains bound strictly to its own `commit_id` (never rebound to current PR `head_sha`); explicit `truncated` check; candidate-scoped per-author supersession; complete accounting of mandatory reviewer participants when configured (`GitHubRequiredMembers`). |
 | Read review threads | Review Threads GraphQL query | Explicit `unresolved_count`, `observed_tick`, `producer`, and `truncated` flag. |
 | Publish status check | Check Run / Commit Status via trusted GitHub App | Published exclusively by `StatusPublisher::TrustedApp`; every refusal projects to `failure` (never `neutral`, `skipped`, or `success`). |
 | Conditional merge execution | GitHub Merge API (`sha` / `expected_head_oid`) | Performed outside Axio; must enforce current `head_sha`, `base_sha`, and `merge_commit_sha` and native branch protections. |

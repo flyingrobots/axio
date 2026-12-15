@@ -23,6 +23,12 @@
       "items": {
         "$ref": "#/$defs/remediation_entry"
       }
+    },
+    "prospective_entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/remediation_entry"
+      }
     }
   },
   "$defs": {

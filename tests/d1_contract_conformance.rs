@@ -16,6 +16,8 @@
     reason = "test code fails loudly and runs multi-step conformance checks"
 )]
 
+mod common;
+
 use axio_core::{
     EvaluationOutcome, MergeInput, encode_canonical_jcs, evaluate, parse_and_validate_input,
     parse_and_validate_release_input, parse_observed_publication, parse_publication_authorization,
@@ -674,13 +676,7 @@ fn d1_3_adr_0001_documents_schema_authoring_comparison_and_optional_field_audit(
 fn d1_4_adr_0001_documents_pilot_exception_disablement_and_valid_ratification_status() {
     let md = fs::read_to_string(ADR_PATH).expect("read ADR 0001");
 
-    let is_proposed = md.contains("status: draft")
-        && md.contains("**Status:** `proposed — awaiting owner sign-off`");
-    let is_accepted = md.contains("status: accepted") && md.contains("**Status:** `accepted`");
-    assert!(
-        is_proposed ^ is_accepted,
-        "ADR 0001 must be either proposed (draft) or accepted with consistent frontmatter and header"
-    );
+    common::assert_valid_adr_ratification_status(&md);
 
     for required_phrase in [
         "disabled during the initial live pilot",
@@ -1508,13 +1504,7 @@ fn pre_ratification_4_adr_0001_and_roadmap_status_reconciled() {
     let roadmap = fs::read_to_string("ROADMAP.md").expect("read ROADMAP.md");
 
     // ADR 0001 must have a consistent ratification status: either proposed (draft) or accepted
-    let is_proposed = adr.contains("status: draft")
-        && adr.contains("**Status:** `proposed — awaiting owner sign-off`");
-    let is_accepted = adr.contains("status: accepted") && adr.contains("**Status:** `accepted`");
-    assert!(
-        is_proposed ^ is_accepted,
-        "ADR 0001 must have consistent frontmatter and header ratification status"
-    );
+    common::assert_valid_adr_ratification_status(&adr);
 
     // Decision 11: flyingrobots/taskalisk selected (not merely recommended)
     assert!(

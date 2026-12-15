@@ -22,14 +22,17 @@
           "notes": "Arrived 8m30s after PR #34 merged; exclusive to CodeRabbit."
         }
       ],
-      "disposition": "tracked_in_repo",
-      "corrective_task_or_pr": "flyingrobots/axio#57",
+      "disposition": "remediated_in_pr",
+      "corrective_task_or_pr": "flyingrobots/axio#62",
       "verification_evidence": {
-        "status": "pending",
+        "status": "verified",
         "references": [
-          "issue:flyingrobots/axio#57"
+          "issue:flyingrobots/axio#57",
+          "pr:flyingrobots/axio#62",
+          "commit:22dfbe601bea8e64e95f5156848d778bac80d283",
+          "test:d1_contract_conformance::pre_ratification_1_1_exception_golden_vector_and_end_to_end_receipt_reconstruction"
         ],
-        "summary": "Tracked in flyingrobots/axio#57 (Scope 1.1: reconstruct exception-adjusted-receipt golden vector with complete c2+r3 input and evidence manifest, verified end-to-end across Rust and Python)."
+        "summary": "Remediated in flyingrobots/axio#62 (merged 22dfbe6): reconstructed exception-adjusted-receipt golden vector with complete c2+r3 input and evidence manifest, verified end-to-end across Rust and Python."
       }
     },
     {
@@ -52,14 +55,17 @@
           "notes": "Arrived 8m30s after PR #34 merged; exclusive to CodeRabbit."
         }
       ],
-      "disposition": "tracked_in_repo",
-      "corrective_task_or_pr": "flyingrobots/axio#57",
+      "disposition": "remediated_in_pr",
+      "corrective_task_or_pr": "flyingrobots/axio#62",
       "verification_evidence": {
-        "status": "pending",
+        "status": "verified",
         "references": [
-          "issue:flyingrobots/axio#57"
+          "issue:flyingrobots/axio#57",
+          "pr:flyingrobots/axio#62",
+          "commit:22dfbe601bea8e64e95f5156848d778bac80d283",
+          "test:d1_contract_conformance::pre_ratification_1_2_exception_original_state_restricted_to_failed_or_unknown"
         ],
-        "summary": "Tracked in flyingrobots/axio#57 (Scope 1.2: restrict AppliedException.original_state to failed or unknown across normative schemas, axio-core, and Python validators with negative vectors rejecting met/na)."
+        "summary": "Remediated in flyingrobots/axio#62 (merged 22dfbe6): restricted AppliedException.original_state to failed or unknown across normative schemas, axio-core, and Python validators with negative vectors rejecting met/na."
       }
     },
     {
@@ -89,14 +95,17 @@
           "notes": "Arrived 8m30s after PR #34 merged."
         }
       ],
-      "disposition": "tracked_in_repo",
-      "corrective_task_or_pr": "flyingrobots/axio#57",
+      "disposition": "remediated_in_pr",
+      "corrective_task_or_pr": "flyingrobots/axio#62",
       "verification_evidence": {
-        "status": "pending",
+        "status": "verified",
         "references": [
-          "issue:flyingrobots/axio#57"
+          "issue:flyingrobots/axio#57",
+          "pr:flyingrobots/axio#62",
+          "commit:22dfbe601bea8e64e95f5156848d778bac80d283",
+          "test:d1_contract_conformance::pre_ratification_1_3_digest_lexical_validation_rejects_trailing_newlines"
         ],
-        "summary": "Tracked in flyingrobots/axio#57 (Scope 1.3: reject SHA-256 digests with trailing newlines or extra characters across all schemas, Rust, and Python validators using \\Z/fullmatch with negative conformance vectors)."
+        "summary": "Remediated in flyingrobots/axio#62 (merged 22dfbe6): rejected SHA-256 digests with trailing newlines or extra characters across all schemas, Rust, and Python validators using \\Z/fullmatch with negative conformance vectors."
       }
     },
     {
@@ -126,14 +135,17 @@
           "notes": "Arrived 8m30s after PR #34 merged."
         }
       ],
-      "disposition": "tracked_in_repo",
-      "corrective_task_or_pr": "flyingrobots/axio#57",
+      "disposition": "remediated_in_pr",
+      "corrective_task_or_pr": "flyingrobots/axio#62",
       "verification_evidence": {
-        "status": "pending",
+        "status": "verified",
         "references": [
-          "issue:flyingrobots/axio#57"
+          "issue:flyingrobots/axio#57",
+          "pr:flyingrobots/axio#62",
+          "commit:22dfbe601bea8e64e95f5156848d778bac80d283",
+          "test:d1_contract_conformance::pre_ratification_1_4_normative_obligation_registry_matches_axio_core"
         ],
-        "summary": "Tracked in flyingrobots/axio#57 (Scope 1.4: publish normative language-independent contracts/v1/obligation-registry.json bound to evaluator_semantics and verified against axio-core)."
+        "summary": "Remediated in flyingrobots/axio#62 (merged 22dfbe6): published normative language-independent contracts/v1/obligation-registry.json bound to evaluator_semantics and verified against axio-core."
       }
     },
     {
@@ -386,6 +398,104 @@
         "status": "pending",
         "references": [],
         "summary": "Awaiting separate owner authorization to open a corrective issue or PR in flyingrobots/taskalisk; no cross-repo writes performed."
+      }
+    }
+  ],
+  "prospective_entries": [
+    {
+      "original_pr": {
+        "repository": "flyingrobots/axio",
+        "number": 64
+      },
+      "reviewed_head": "1102f704844b1a1eab327428eaada566390d5b36",
+      "finding_id": "cr-axio-64-4921077111",
+      "underlying_defect_id": "defect-axio-64-adr-status-substring-check",
+      "defect_description": "tests/m0_4_contracts.rs:117-119 (plus sibling checks in tests/d1_contract_conformance.rs and tests/pre_ratification_final.rs) used substring .contains() checks on ADR 0001 status markers, allowing quoted historical status text in body prose to mask a frontmatter/header mismatch.",
+      "category": "correctness_or_reliability_risk",
+      "severity": "low",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-14T22:16:33Z",
+          "reference": "github:flyingrobots/axio#64#discussion_r4921077111",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 5m17s after PR #64 merged at 2026-12-14T22:11:16Z."
+        }
+      ],
+      "disposition": "tracked_in_repo",
+      "corrective_task_or_pr": "flyingrobots/axio#66",
+      "verification_evidence": {
+        "status": "verified",
+        "references": [
+          "issue:flyingrobots/axio#65",
+          "pr:flyingrobots/axio#66",
+          "test:pre_ratification_final::adr_status_parser_accepts_both_valid_pairs_and_rejects_quoted_body_mismatches"
+        ],
+        "summary": "Replaced substring checks across tests/m0_4_contracts.rs, tests/d1_contract_conformance.rs, and tests/pre_ratification_final.rs with tests/common/mod.rs::validate_adr_ratification_status parsing exact frontmatter status and preamble **Status:** header."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/axio",
+        "number": 64
+      },
+      "reviewed_head": "1102f704844b1a1eab327428eaada566390d5b36",
+      "finding_id": "cr-axio-64-4921077123",
+      "underlying_defect_id": "defect-axio-64-cli-error-reason-assertion",
+      "defect_description": "tests/pre_ratification_final.rs:600-625 accepted any evaluation_error exit 2 without checking the specific error reason, allowing downstream policy.validation_failed or receipt.invalid errors to mask strict-decoder regressions.",
+      "category": "correctness_or_reliability_risk",
+      "severity": "low",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-14T22:16:33Z",
+          "reference": "github:flyingrobots/axio#64#discussion_r4921077123",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 5m17s after PR #64 merged at 2026-12-14T22:11:16Z."
+        }
+      ],
+      "disposition": "tracked_in_repo",
+      "corrective_task_or_pr": "flyingrobots/axio#66",
+      "verification_evidence": {
+        "status": "verified",
+        "references": [
+          "issue:flyingrobots/axio#65",
+          "pr:flyingrobots/axio#66",
+          "test:pre_ratification_final::decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints"
+        ],
+        "summary": "Updated assert_eval_error_exit_2 to verify exact expected reason codes across all seven CLI entry points; doing so exposed and repaired a production serde_json/arbitrary_precision feature-unification defect in StrictJsonVisitor (crates/axio-core/src/parse.rs) where float and unsafe-integer tokens arrived via pseudo-maps and rejected reserved-key spoofing."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/axio",
+        "number": 64
+      },
+      "reviewed_head": "1102f704844b1a1eab327428eaada566390d5b36",
+      "finding_id": "cr-axio-64-4921077133",
+      "underlying_defect_id": "defect-axio-64-missing-unsafe-int-cases",
+      "defect_description": "tests/pre_ratification_final.rs:756,808 advertised unsafe-integer coverage on diff-policy and verify-release without testing an unsafe integer in either command block.",
+      "category": "correctness_or_reliability_risk",
+      "severity": "low",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-14T22:16:33Z",
+          "reference": "github:flyingrobots/axio#64#discussion_r4921077133",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Arrived 5m17s after PR #64 merged at 2026-12-14T22:11:16Z."
+        }
+      ],
+      "disposition": "tracked_in_repo",
+      "corrective_task_or_pr": "flyingrobots/axio#66",
+      "verification_evidence": {
+        "status": "verified",
+        "references": [
+          "issue:flyingrobots/axio#65",
+          "pr:flyingrobots/axio#66",
+          "test:pre_ratification_final::decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints"
+        ],
+        "summary": "Added unsafe-integer cases for diff-policy (policy.unsafe_integer) and verify-release release receipt size_bytes (input.unsafe_integer) in tests/pre_ratification_final.rs."
       }
     }
   ]

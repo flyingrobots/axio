@@ -1,7 +1,7 @@
 {
   "schema": "axio.release.authorization/1",
   "subject_id": "rel:flyingrobots/axio:v1.0.0",
-  "receipt_digest": "9c462d507bc29177e2abc1613c0b38cafb2c483240c8fd3edd9afb514bf448db",
+  "receipt_digest": "7a5d54c0265b7b6a37c978b9db2ebde65f0ac105a8d1de9f5527ecbcd4bf9d28",
   "target_registry": "github-releases",
   "authorized": true,
   "authorizer": "release-captain",

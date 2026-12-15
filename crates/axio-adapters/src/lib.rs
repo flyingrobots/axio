@@ -19,15 +19,16 @@ pub use enforce::{
     RollbackError, StatusPublisher, execute_authorized_rollback, reconcile_events,
 };
 pub use github::{
-    AdapterError, GitHubCheckRun, GitHubCheckRunPage, GitHubPullRequestSnapshot, GitHubReview,
-    GitHubReviewPage, GitHubSnapshot, GitHubThreadPage, github_subject_id,
-    normalize_github_snapshot, parse_github_snapshot,
+    AdapterError, ExpectedCheckMember, GitHubCheckRun, GitHubCheckRunPage,
+    GitHubPullRequestSnapshot, GitHubRequiredMembers, GitHubReview, GitHubReviewPage,
+    GitHubSnapshot, GitHubThreadPage, github_subject_id, normalize_github_snapshot,
+    normalize_github_snapshot_with_members, parse_github_snapshot,
 };
 pub use taskalisk::{
     LegacyAdmissionOutcome, LegacySubjectCoordinates, ShadowAuditSummary, ShadowAxioResult,
     ShadowComparisonClass, ShadowComparisonExpectations, ShadowComparisonRecord, ShadowConsumer,
     TaskaliskCheckKind, TaskaliskCheckState, TaskaliskHeadCheck, TaskaliskObservationAdapter,
-    TaskaliskObservationSnapshot, TaskaliskReviewReceipt, TaskaliskReviewScope,
-    TaskaliskThreadSummary, normalize_taskalisk_snapshot, parse_taskalisk_snapshot,
-    taskalisk_subject_id,
+    TaskaliskObservationSnapshot, TaskaliskRequiredMembers, TaskaliskReviewReceipt,
+    TaskaliskReviewScope, TaskaliskThreadSummary, normalize_taskalisk_snapshot,
+    normalize_taskalisk_snapshot_with_members, parse_taskalisk_snapshot, taskalisk_subject_id,
 };

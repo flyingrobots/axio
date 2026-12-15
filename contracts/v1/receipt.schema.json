@@ -14,6 +14,7 @@
     "policy_id",
     "policy_digest",
     "evidence_manifest_digest",
+    "evaluation_input_digest",
     "ordinary_eligibility",
     "effective_eligibility",
     "obligations",
@@ -44,6 +45,9 @@
       "$ref": "#/$defs/sha256_hex"
     },
     "evidence_manifest_digest": {
+      "$ref": "#/$defs/sha256_hex"
+    },
+    "evaluation_input_digest": {
       "$ref": "#/$defs/sha256_hex"
     },
     "ordinary_eligibility": {

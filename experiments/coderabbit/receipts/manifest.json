@@ -13,7 +13,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__other_ready__p0.receipt.json",
-      "receipt_sha256": "bf28fad6f7fcc7fa94cda397cfd5a4922bbdab8bb85935f979b9ad7964b30220"
+      "receipt_sha256": "94b5fd6f4cf3c95592242a396e2be52f7b3873456e145ce7de9ec51c1cbcb8dd"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -26,7 +26,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__other_ready__p1.receipt.json",
-      "receipt_sha256": "f6995fd113d40726370f82ac0b49e9f88ec794d130ec965f3e8f6768ea5d3b1d"
+      "receipt_sha256": "2c4e02692cac450d211e19cf097efe13303b535ff1eb9adc62052915411dff2f"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -39,7 +39,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "cb9ce4b23fa00e153595b70c188f176fefb993ed0c719cddd5aef368ae8bc721"
+      "receipt_sha256": "23800350009b19f2868f8654439f782066ec6b1edaba5971fe8a9d336935d062"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -52,7 +52,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "86482f4b3b42a7399a510750d48300e67c2f9e79e4c25f7edaafc33c45a0ea52"
+      "receipt_sha256": "1e3b281561dfc5e4b3d4406cf276adf2e40969f06ce4adf222ec1b84930abff3"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -65,7 +65,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "bb4ea382b7ef05f88899ab34ae26d4f55a05cfa92d56dc790588dbdaa8f72c4f"
+      "receipt_sha256": "6def70cdc23016907eb71038513d3635f2ea32e34d02d29b9ce22cf7f07c0d2d"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -78,7 +78,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "af7e18f4b628067951f826e483e8a51c8958ca30bc79a50e7ff72d18d7ac50ea"
+      "receipt_sha256": "ff12fe83a63af0894c2b50975a8fa199135c6bf01fcc506ab1ffad9d3b08a425"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -91,7 +91,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__terminal__p0.receipt.json",
-      "receipt_sha256": "42e3ebecee79b48160866e72c28873f3f88f55211e39818a0281be019c8d38da"
+      "receipt_sha256": "b3038475700f337c27926c4c48a469a0fc8824eb2edfb5fae8f852e0e70d589a"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -104,7 +104,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__terminal__p1.receipt.json",
-      "receipt_sha256": "ba21e516dacd8d997120318b3f4d50cfbf0a47f1b28c35f5c381fdfa4d8a17da"
+      "receipt_sha256": "fc9142960e35939fa9c8ff5d4a7bb9f577cf5e4140fa58004115ef0c3b4af5c1"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -117,7 +117,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "aa00e155908d84ce343b95210151eb3c742074f5d31535c3ba2a212b680ae9c2"
+      "receipt_sha256": "dddf5d0397ec5f28cb2af6e6c8e348c7b3560f90a0faf1628e6a20b64abc3071"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -130,7 +130,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "620b0dad81dd19441ee428613517360f53f117ed5b0265184f325951b8a94a9e"
+      "receipt_sha256": "7e1e5e8c61209e503669d34e967c39072f2b16a1714e7c84b81b0035217762e5"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -143,7 +143,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "427a474d1f7fb58e0d73e5850dc8b6962d8e9cd96966df0f6c4a880a12b6eb96"
+      "receipt_sha256": "bf5b2525381784a8a789394302eab4d67f3bf13c9e7bbe759d721484e0091929"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -156,7 +156,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "c68f284101c9ac5a06cfae4b27cf07eabd9c4df30edb64eb67bdb35f54a71c65"
+      "receipt_sha256": "a354b74eb590404c36a471bc9a532ba5cad890d3b0293fc0c5fb95658e8ee6c1"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -169,7 +169,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__post_terminal_cr__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__post_terminal_cr__p0.receipt.json",
-      "receipt_sha256": "92d0ae406a0fc65219ffb0a54dd10b4b8a8080c9c289052fe04ded73af39b87b"
+      "receipt_sha256": "6e5602f3403bf107d8c0b6043de2222b431617749d5a8ee32568e3f566c58c29"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -182,7 +182,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__post_terminal_cr__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__post_terminal_cr__p1.receipt.json",
-      "receipt_sha256": "44aa3a189dae6b3f0f29235cc879e89328746a1a6dd8396d21935f04fc8be20e"
+      "receipt_sha256": "a0c8032f073f01af227ca3b1e6eaafe9e3d7aeca347b103eac81de9b0ad25ff3"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -195,7 +195,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__post_terminal_cr__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__post_terminal_cr__p2_5m.receipt.json",
-      "receipt_sha256": "3d5a56121b3f4394e5ad377123ceced492108ff33ec046eb7936c49e92c62222"
+      "receipt_sha256": "811a6ccf548f76b868e3eba4554d32f7e4578d493ebd24b2710b50b092ac559f"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -208,7 +208,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__post_terminal_cr__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__post_terminal_cr__p2_10m.receipt.json",
-      "receipt_sha256": "41feac3f3cfd4232153da42d0f6c8b3f8eb2077d59742630dbf84745fe167611"
+      "receipt_sha256": "af3ec9f0d9e8ba84ab6d4a6ba94a14e55ee4cded17b538b25ac40b9f31cedf80"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -221,7 +221,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__post_terminal_cr__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__post_terminal_cr__p2_15m.receipt.json",
-      "receipt_sha256": "ddecebba28245ea1a552d705d8a198d33366c438120ff831615753e035ef53b3"
+      "receipt_sha256": "f28be89260d55b7a673b40fd85b876dadb14dcb93718ebea691af6c6c5716539"
     },
     {
       "candidate_id": "axio-17-77a5a1fd",
@@ -234,7 +234,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-17-77a5a1fd__post_terminal_cr__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-17-77a5a1fd__post_terminal_cr__p2_30m.receipt.json",
-      "receipt_sha256": "b91d29b853ef87f16e1b1e76d132d8b044fd4a25ba3772188686b170434ae9ae"
+      "receipt_sha256": "c48274e8baeb7df6ea752e11d56110b035988bff53987a709355a4f5989eca2f"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -247,7 +247,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__other_ready__p0.receipt.json",
-      "receipt_sha256": "e2bd3b5fff984fe1ca2ceb802150dab4cb14f0904f17217d814ac35793068ee8"
+      "receipt_sha256": "701145556b88ab02259c74f19202fe29a53f9b861bac8492f5f2a6e81b96de0a"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -260,7 +260,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__other_ready__p1.receipt.json",
-      "receipt_sha256": "e40e68dae843d2c3b31ccb62abff7ba2c47fffeec7a9b4f10a14f2dbcd479637"
+      "receipt_sha256": "358d812c196ab19bab424b902da020716d71aa809f5ffe9cb8516f518570786d"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -273,7 +273,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "75e47383611021ada86d162e5040c30b237301448e64e3b900540612bfcc3769"
+      "receipt_sha256": "f3945102ba56252e26132a28da3e4a0262724a7f6545261d8a7f9884db3b49d6"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -286,7 +286,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "05be3f0274f4512edc2e9f6d154df6879cb027e46575e41c63443c72e3331663"
+      "receipt_sha256": "0d68da14847ca792a8abfdf8a8442198f783ac0cb8bd4b35bbaaaf6d2c35ac99"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -299,7 +299,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "4e24409eaf40cf236d6110b7fdcb75a6c2ddc3efbac36a261aed6d6b20c9f399"
+      "receipt_sha256": "9a6e0b3cbeac2da938f5104a8e34c849b1c5916dfc609bb996d42a3d6c2187da"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -312,7 +312,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "b9ba6474e47a03f3c6d69132721aed7708387b21eb250ce079fb1f73eb7edaa9"
+      "receipt_sha256": "c0a6c15be06f38653e49396fbbaaa72a14e40c00e8650beed673fcb034f798de"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -325,7 +325,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__terminal__p0.receipt.json",
-      "receipt_sha256": "0f989f4452dee4aaf247eb2a17231a771feb68067b0c17aa27a7c076a91ea686"
+      "receipt_sha256": "2e6d06a2d9ab7a332c3a74dd5721111be7dcebf573014b20f2a7955f27df9d0e"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -338,7 +338,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__terminal__p1.receipt.json",
-      "receipt_sha256": "03212b2cf53af63d5d2f376219387c779dcb7bf51168069abfe8c259ac0b00e7"
+      "receipt_sha256": "066f74c4f7837207ead24a814859529b6936881229f854a7eb0978fe0ae3f691"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -351,7 +351,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "823359c43dc0906e57f78a77bc668581acc46811f1591502e63773e3b45fc0bc"
+      "receipt_sha256": "56faf2ff8877afe097fbfa32d5170e9f07989d42a3fe23adfac0c528ca5932ee"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -364,7 +364,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "840b2e6a85baaf42610e61fe525fd043a4465972c288c674a82ff383385a3a47"
+      "receipt_sha256": "4642e205176d34a3384b768feb4cabbf07bdbb494e2c253600d05c318e9150b8"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -377,7 +377,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "13fd04be89d9c29973f53cc7a8d70d73d4556c1f15634d1b2e1fc9fca8999fc0"
+      "receipt_sha256": "cd9801e43764a0f48c6de9df849d5693ba2f41a33bbdcd284b7e00f973112ebc"
     },
     {
       "candidate_id": "axio-22-7a50151c",
@@ -390,7 +390,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-7a50151c__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-7a50151c__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "d04b653dbfbd075ef33fd73d64b308a5482511f7192154701739712a2552e27c"
+      "receipt_sha256": "11c276eb7c4dc469b3a8ec59bbb8beb7ad3a26df427f80b506618bff116bfa5a"
     },
     {
       "candidate_id": "axio-22-c94d8313",
@@ -403,7 +403,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-c94d8313__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-c94d8313__terminal__p0.receipt.json",
-      "receipt_sha256": "c1f99e9670034342b7d032a401f9705e0ba9fefa288c5ee39756bfcceae87a14"
+      "receipt_sha256": "ca831ae9616ecfa019db79f701d015a669e0f13f728b6df45c1597a3b0b02079"
     },
     {
       "candidate_id": "axio-22-c94d8313",
@@ -416,7 +416,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-c94d8313__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-c94d8313__terminal__p1.receipt.json",
-      "receipt_sha256": "4bbef817ca090fcd1e6b65965141b1121dc51907c4742b6402962fb22cdd757d"
+      "receipt_sha256": "98af2895010dbc5768f3a55fff65cce76f2d64e181286a56b37f598c9ae65bf6"
     },
     {
       "candidate_id": "axio-22-c94d8313",
@@ -429,7 +429,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-c94d8313__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-c94d8313__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "b496dd49b9f41bf94323e2100ae7d893bab00e7d97be9458f0623cdc2329e40d"
+      "receipt_sha256": "32e4fc506365a5de5d9cb26f25b5a5f153231f50c08992ce245f2f1b44c121a0"
     },
     {
       "candidate_id": "axio-22-c94d8313",
@@ -442,7 +442,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-c94d8313__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-c94d8313__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "12f89e6d9241dcc6bc39f2a1124e9c93a7244d3fd891dbabfe6631b46afa3838"
+      "receipt_sha256": "733156a5380507cd179f54733eda2db3343e8d5b05ebdfd7f8f7b224be1460fa"
     },
     {
       "candidate_id": "axio-22-c94d8313",
@@ -455,7 +455,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-c94d8313__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-c94d8313__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "dbac5792edb53607bdbcaf65e80851f31c9ee6ded83bebe1929a06a9747997f9"
+      "receipt_sha256": "5ea2e4f350f7af7ee84a1d0867789b72caaf7a0da346de25464dc948afdb8b44"
     },
     {
       "candidate_id": "axio-22-c94d8313",
@@ -468,7 +468,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-22-c94d8313__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-22-c94d8313__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "68d91d575c1671b0fbbfbd8a50a887985d142af89f94e61dea93302d68ce537e"
+      "receipt_sha256": "3c195a815aded4ca8def7066a4c1ad489535874e1ca29edbc7ce413ca92acd00"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -481,7 +481,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__other_ready__p0.receipt.json",
-      "receipt_sha256": "1172ede2170cc8fc244714228a3e7412f005b9c4fba13d96e66dd1780fe225ba"
+      "receipt_sha256": "7ce6e348ca6fe4c919f8d6756775c177f9af9cc0ccc7a8078b34f788e6a8fea9"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -494,7 +494,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__other_ready__p1.receipt.json",
-      "receipt_sha256": "ddb5770be9ce5eee7d98179d021bb2f47fba91e68d59238515fe72ecda254b5c"
+      "receipt_sha256": "a5a62a221458f86925a41e37fa0faff1c97f4091c0de2a0c9f4133a24075a616"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -507,7 +507,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "d07dd21fc1c1a4197e8dea38266e90e8747a9af305a1fe5321ecad84b937967a"
+      "receipt_sha256": "2a8fdfe022c0b9d4736706f2e6ecb792604fbe21f1ccfec00a2bc5b2c2f3ac58"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -520,7 +520,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "f577f147252dd565a412af6ce89d6e7190fd418c058ee0aaed58398a32a400c8"
+      "receipt_sha256": "6ada053ecdb1a981123657522a75aae05c00280c41a991e46c4ce6df31bce9a4"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -533,7 +533,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "b5210fa99a2e4d86e10d581c1a02f38e1a4ea05de0027c6002bdea7ffaec92e7"
+      "receipt_sha256": "ef28b1cf4e707f5d17ed3071949ab229b424cf360040d8aeec86bac39f96cd6d"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -546,7 +546,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "33cf57743ed1004f5be4bf436925c9c5aac11f71d3a2f0552ee73ee112437a07"
+      "receipt_sha256": "7e6c6f984170d0d9a474163cea76a1cc75cc07d80c0dd043fca86f1a1e7b4073"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -559,7 +559,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__terminal__p0.receipt.json",
-      "receipt_sha256": "f90d2596e2c5169d7f303ea190d57545b12b25da29981361b27fe4e7e0e1b1ee"
+      "receipt_sha256": "a64768e0604b90757b5ef283515756757d84430a802e779299b17ffc44ec8780"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -572,7 +572,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__terminal__p1.receipt.json",
-      "receipt_sha256": "f7bd9190fb56ffb541f053b38f5ea1da8d5eff6642f698f03e655afcc1226ff0"
+      "receipt_sha256": "6932789b6529d894ca782e75601646db6c29fa4e2efdf331d0cd8d7bfa08f0b0"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -585,7 +585,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "e2eb48fda65642e2a5888bde67fd9d55c831e82fef59917bef4d2dfcf1f617a0"
+      "receipt_sha256": "4b3eb15b14607aaa1092986740f564e868966938b619af955966dddc4c2678bf"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -598,7 +598,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "104ee79276b7d8d62ee4e59d527bad30266e82da24b0532f701d5bfddea2641a"
+      "receipt_sha256": "4a79005d12a8cd34ad14aa232ea67fac659d18a0925934929afa5ce4b5b083a0"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -611,7 +611,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "819a00f89c783e3a02661845cca28e5a4a90a90d496098ef7172bdd9ca1c57b0"
+      "receipt_sha256": "f1ad32b1170c8d39f1d5588bc8a93ddf2f88be919fde40c798d943f37c89b4da"
     },
     {
       "candidate_id": "axio-34-0f2037cc",
@@ -624,7 +624,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-0f2037cc__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-0f2037cc__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "e254deefb691361dac3fd1ea91e9d6ab60afc995653cb2c8d308543b5cf6b971"
+      "receipt_sha256": "244644365914bf9e7de076e797839cd4d429462ebad288cb55b7146eb2bb76b7"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -637,7 +637,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__terminal__p0.receipt.json",
-      "receipt_sha256": "e92150295ad209af36e67550749125164822cdc0556d363540ae85ba0783b64e"
+      "receipt_sha256": "226db3f661facb639238d7e4a5024bf4d5e1757fc25cd1b51fef6049711ab737"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -650,7 +650,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__terminal__p1.receipt.json",
-      "receipt_sha256": "63457b060c5e71678159e744ed62f8e9d4e40545cd5c8530bcffc48761752a16"
+      "receipt_sha256": "b8587cc7921c59e97461e94ba607c806551f0c972b7d49bb5b2f0546a51375c5"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -663,7 +663,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "931f2b2e06933b7e67d6191b350696466fc45be2f57a688f809243027fd12bf8"
+      "receipt_sha256": "3ce11124f7d1b2ec14f08aa075edd059de3bc0563a5f231f2fe563d6b5bfa1db"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -676,7 +676,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "f4d937e05d5798269a9ff8351b7937d06e66d22139571b6a355e2e8d14ffa883"
+      "receipt_sha256": "0c723e6e5791d317c67c12c1d05f275dc5715c9451c744b39e743549b4ec5bfa"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -689,7 +689,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "8246684162f4112dec8488f6230a78c8170191c68ce004ad170d00c8945fe71c"
+      "receipt_sha256": "026caeae27c726cc3dc72b264c44493fcc1701630ad9a0954f2db7a3df2bf913"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -702,7 +702,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "df47d3d2f4c110faefbcf6f1ca1717a5bdbd0f32c1718cdca3f6c5ed9195ec7a"
+      "receipt_sha256": "dbefb74dea11e23d8afacd2d3b251eb56f81e377742a3956db409eba882dddb7"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -715,7 +715,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__post_terminal_cr__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__post_terminal_cr__p0.receipt.json",
-      "receipt_sha256": "ce72e4f0bd24041087e7d18453e04cebf27d039004a373548f9856f3db70d79d"
+      "receipt_sha256": "e823ceafa4dcbaaed15c4342b5efa65c3474b40f63db81880300ae67265d06bf"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -728,7 +728,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__post_terminal_cr__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__post_terminal_cr__p1.receipt.json",
-      "receipt_sha256": "1a4520f90b37b628f8b41b459405c27fbe5cc7be0ba9ca149dd75c19ccbb3586"
+      "receipt_sha256": "e70f65880c542fb528d2e79d54bd0f3188f41a9842fe2378fc9eda071293745c"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -741,7 +741,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__post_terminal_cr__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__post_terminal_cr__p2_5m.receipt.json",
-      "receipt_sha256": "8a93cfe74db5e7dca03ddc0a9868e0cf6d64fc52e03ff04effa3454c092bf28f"
+      "receipt_sha256": "e8317603aa7077e20dae5c2a32bf31bb7dbfddfbbeddcbc2a92218c38b4a5645"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -754,7 +754,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__post_terminal_cr__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__post_terminal_cr__p2_10m.receipt.json",
-      "receipt_sha256": "c5636ab8c6219fa656b3a74b3e934aef54d89fae3a57a844144ce9190e4ae977"
+      "receipt_sha256": "b82ed65e325a1cc66d66cd6ff7787ca2b1d8a681e51ff7fb08a901bcfcaa5cda"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -767,7 +767,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__post_terminal_cr__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__post_terminal_cr__p2_15m.receipt.json",
-      "receipt_sha256": "81020a6bdd0adb09a7b3178949d9767e9dd5301307fec6721cad610e0e942b9f"
+      "receipt_sha256": "668ca89026a4b0a0afa90df60247f81f7547fea8a2b6cbfbf71bb790df6bb982"
     },
     {
       "candidate_id": "axio-34-84d81ade",
@@ -780,7 +780,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-34-84d81ade__post_terminal_cr__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-34-84d81ade__post_terminal_cr__p2_30m.receipt.json",
-      "receipt_sha256": "cf596c7a3532d12aab5d1c371752cfa7759ffd7fa06b26d23f9c2ccbcc53d71e"
+      "receipt_sha256": "67e3bc2e6a0fa7018b16e97c6105fefb876e451c7abccde4a1ba223dbeb71fbf"
     },
     {
       "candidate_id": "axio-39-5356d697",
@@ -793,7 +793,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-5356d697__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-5356d697__terminal__p0.receipt.json",
-      "receipt_sha256": "fa1fc814b64adad4487ce43eef4e9ccc3ea2f6dac7102c8df749dd9eef262f01"
+      "receipt_sha256": "575464d361cbcf6fb4041d0c4592df65aa1277549c79ace97b3c2fc9408e606a"
     },
     {
       "candidate_id": "axio-39-5356d697",
@@ -806,7 +806,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-5356d697__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-5356d697__terminal__p1.receipt.json",
-      "receipt_sha256": "e7a399725eaa4b96d874fbb99f9a3a3ce92d17061281b69fccdc60f5d3dad8dd"
+      "receipt_sha256": "3650a7371050ab94b850def87f2ae10bda75fa00dbad1e509711bdf4757951bf"
     },
     {
       "candidate_id": "axio-39-5356d697",
@@ -819,7 +819,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-5356d697__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-5356d697__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "2a30c561595b32601891a65b1385c35e87894d05bdc36af634c2fe68bc171235"
+      "receipt_sha256": "6cdc48fccb58dd915eeecc9dbdfba2290326a1aebe802908bb915f5cf36cb024"
     },
     {
       "candidate_id": "axio-39-5356d697",
@@ -832,7 +832,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-5356d697__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-5356d697__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "54059ecc81e8a890b4c93539c492c82d5a698e918484a52acc7e3c6f079ad587"
+      "receipt_sha256": "35c2c9812e203455a45d985c32eba43c44e8c9f28a5e34c3340404b82e775621"
     },
     {
       "candidate_id": "axio-39-5356d697",
@@ -845,7 +845,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-5356d697__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-5356d697__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "f34d5b2a8bdd3d49ea278dce05c27fa1eb2a652f9df0e11e92c51d225afa17df"
+      "receipt_sha256": "49fdf072e9aa27d25fb893db15ad57026e81eb97f63ff9945d60cbe1572e0ec2"
     },
     {
       "candidate_id": "axio-39-5356d697",
@@ -858,7 +858,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-5356d697__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-5356d697__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "caef8f99fbd4293371bc5bdba90473dadbd4d1ae5c795bf8d74c37f6ec0995b6"
+      "receipt_sha256": "e04d1a9ab424d799a269e424569426838effab35e2b0c3ca0c2a6d4659e8bc0a"
     },
     {
       "candidate_id": "axio-39-32d2ff2e",
@@ -871,7 +871,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-32d2ff2e__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-32d2ff2e__terminal__p0.receipt.json",
-      "receipt_sha256": "2a8f885c28eb86ed2c145dc10735d59d6b4883e1026c8c789643c6c84f4e2324"
+      "receipt_sha256": "7512ce2e833fc36571f5a2280eb02f9d3e53f19a35f57bc84566b96053e4adc7"
     },
     {
       "candidate_id": "axio-39-32d2ff2e",
@@ -884,7 +884,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-32d2ff2e__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-32d2ff2e__terminal__p1.receipt.json",
-      "receipt_sha256": "030f9f125ce6634db7f562d65f7c914128cdde07e327ee97f125bc2b7913e76d"
+      "receipt_sha256": "090ff9b5d9218c7872dd2a1da7e3646f73f26cb13233b1c0f69168ecfe6c9c6d"
     },
     {
       "candidate_id": "axio-39-32d2ff2e",
@@ -897,7 +897,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-32d2ff2e__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-32d2ff2e__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "56674d6111cd74a3e417baa340a11401a2d90daa2bed96c2e59a9e269cee51c6"
+      "receipt_sha256": "67616215d2c788b635b66ffbe865f637454b91d7d5e44f4ee93017c5d4c76fed"
     },
     {
       "candidate_id": "axio-39-32d2ff2e",
@@ -910,7 +910,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-32d2ff2e__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-32d2ff2e__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "40a3e01308247868bd26db637923cadaffeb251cab06b6c93b57f4e2454a14a2"
+      "receipt_sha256": "ae992d546c27a610a268ea5d575e2062da1d735d48d56fdbd2b1d67ec75d7112"
     },
     {
       "candidate_id": "axio-39-32d2ff2e",
@@ -923,7 +923,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-32d2ff2e__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-32d2ff2e__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "4b2ef594320a652b16e0009aa23ec1e5fd31b7acc027b7aacba13c1f90b8331d"
+      "receipt_sha256": "8362ee4c5c79fa8d82045e25f46bb03f1b8d975e853ff4fcead3a860fbd44f7c"
     },
     {
       "candidate_id": "axio-39-32d2ff2e",
@@ -936,7 +936,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-32d2ff2e__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-32d2ff2e__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "3890c7a74267d6bddd904db94ef4ba064c59e53f74cdf94f594fc3fda4028d00"
+      "receipt_sha256": "d6bbe2df471b408f15e51326adede92429a510d49177c638bea62b31b2829508"
     },
     {
       "candidate_id": "axio-39-67280dca",
@@ -949,7 +949,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-67280dca__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-67280dca__terminal__p0.receipt.json",
-      "receipt_sha256": "855abf46d3960b54f8d8cdf98ef5b8641429613e8bf53d1dca0c1e9337ce31a6"
+      "receipt_sha256": "05502a7e4c6b68e972573c9808ed3a15bfbe27c23e83533ab7730f15a2d323a7"
     },
     {
       "candidate_id": "axio-39-67280dca",
@@ -962,7 +962,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-67280dca__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-67280dca__terminal__p1.receipt.json",
-      "receipt_sha256": "5807561fd00342003e57e34f210c2f80e0f43d90a453a97dcd4a0616816a08c0"
+      "receipt_sha256": "3bc33368db581878154063c53bb385490ba792d2329065ee227ccba1d3a22475"
     },
     {
       "candidate_id": "axio-39-67280dca",
@@ -975,7 +975,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-67280dca__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-67280dca__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "f18fca57eae17dd6ed231ec7a905e58a6c3aca9cf78729906a172efeba2954d5"
+      "receipt_sha256": "56c63d1b5c4efd2be75ddd6d2cfee5475817b02cb88904aaa0cc58fe8ef73054"
     },
     {
       "candidate_id": "axio-39-67280dca",
@@ -988,7 +988,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-67280dca__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-67280dca__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "0f2faef35797dcd0529842e253eec1900227f217d5d15b6e9dfd2c805664cbe5"
+      "receipt_sha256": "21a8c6d92e2adce30688c8c174e3d9710b659eac052402b9d23b98b70cdf4bee"
     },
     {
       "candidate_id": "axio-39-67280dca",
@@ -1001,7 +1001,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-67280dca__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-67280dca__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "6ae2083a00114d9a45a78cdb48bf35a39e94f30d54a6d263f0fa6a5acf754fa0"
+      "receipt_sha256": "c42140bdf4843f05aeadb72ab7d30eeeb4d05edc9000696111f1e670f4bf3b62"
     },
     {
       "candidate_id": "axio-39-67280dca",
@@ -1014,7 +1014,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-39-67280dca__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-39-67280dca__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "8b12afde135dea4d55c61b6caa336ca8c860bef1c118fc7326cab3d19321f4ab"
+      "receipt_sha256": "e7966071e7066e0a3c8da084e18641009e90738fbac16eeedd0d866d681adb6f"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1027,7 +1027,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__terminal__p0.receipt.json",
-      "receipt_sha256": "760ef0c972b7d2eb716f8136de9cbe59955ff8582bba85738b7d3ea65e8f703e"
+      "receipt_sha256": "4901afca0d9276f7fc3966829708c6c0ebaeba9eb476e8a502ccad2a9fe1638b"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1040,7 +1040,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__terminal__p1.receipt.json",
-      "receipt_sha256": "d5b75aa4092004d12a3130ae4b5b22dadd75926a2ebd87c4571265e29a0aba0d"
+      "receipt_sha256": "b453403ad372bff27fe4759e6cab1f00fb9667ced620859fc1be600a30b0f357"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1053,7 +1053,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "85f2a67e5a6b584bff521d8c021dec7ff65b3d1eb34cddab036e3652dd614f6d"
+      "receipt_sha256": "b2b1a60d9a7ef42fc241b7619386a07dd835f970f5581cd412c47cac06b066d5"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1066,7 +1066,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "6fc14d6f54520916a96a91338e291fe34d03f29f32fb05ecd0232a2d3ddca94c"
+      "receipt_sha256": "296a0b8175354772a9ae69c31457ec3853b9aec0deabda850eeb85eb38ccf35c"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1079,7 +1079,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "ede31b9a08dcfeb1aa8716fb3fd98c40aede1c8690e6b66d115a72982ccd0328"
+      "receipt_sha256": "1b93efc48c9c28aa77077e885be768c735f09e0f1b972a5af8671d289d9e5109"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1092,7 +1092,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "61ba471a4509bd3c6f2c9b025f5e41bf83be386b77ddf64d34d30819abbdec0a"
+      "receipt_sha256": "bf21148dcdc47dbc72147e4c889e3be8d4073f0b47912a3d5d6eef5b346a3dc0"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1105,7 +1105,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__post_terminal_cr__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__post_terminal_cr__p0.receipt.json",
-      "receipt_sha256": "f5107d1d19b3a655525c0c7ea9c293efd3a7550824612fd3925329c73eb4ec1a"
+      "receipt_sha256": "d654a020d2607342737ed0c6345c56ef53b9e2581aa40fdb858d37fab7a364c0"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1118,7 +1118,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__post_terminal_cr__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__post_terminal_cr__p1.receipt.json",
-      "receipt_sha256": "9c514012c960e674136c1a709c33265948b8796a003b7d27717294826fffe6ea"
+      "receipt_sha256": "e27ef5df3a7ea15b6d7f50841949c2f82f3071a331e2b08e79f490d9ae4075e2"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1131,7 +1131,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__post_terminal_cr__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__post_terminal_cr__p2_5m.receipt.json",
-      "receipt_sha256": "6669172c85dff94b602e2a69023b0c2c763006d52ddadeba727beeecd446e524"
+      "receipt_sha256": "39f6475ac1543bd62f396ab8195fc2085a364102c2d8e2c61fd82e2a4bb633ee"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1144,7 +1144,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__post_terminal_cr__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__post_terminal_cr__p2_10m.receipt.json",
-      "receipt_sha256": "7a94c7483eee9a25a163c6bae2241a39fb5e7c8a2e1ac7800f6bc9a9be80a47e"
+      "receipt_sha256": "2b65ea850d67b1634f008f41f24f8af46d167cf917fa6945704db62a9910b85e"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1157,7 +1157,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__post_terminal_cr__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__post_terminal_cr__p2_15m.receipt.json",
-      "receipt_sha256": "6bdc347ad020e6fa6ad129c075482eea7dfc8380dafacafe31ae15763a515ff9"
+      "receipt_sha256": "ae8c0a498cb8aa2ef549f532e6000e5b0436f0c92e32688dab741518b7e680a3"
     },
     {
       "candidate_id": "axio-50-c2212bc2",
@@ -1170,7 +1170,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-50-c2212bc2__post_terminal_cr__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-50-c2212bc2__post_terminal_cr__p2_30m.receipt.json",
-      "receipt_sha256": "21cd063bd8a4bf4b8b961decd7d9ad8d170141cd7200a5260f1a232152f549f8"
+      "receipt_sha256": "95cd5f7c06f41e4d86c2bce98ba557d06c40e13f4f8a409fb94cecaefcbf782f"
     },
     {
       "candidate_id": "axio-6-3564e2b3",
@@ -1183,7 +1183,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-3564e2b3__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-3564e2b3__terminal__p0.receipt.json",
-      "receipt_sha256": "546a99ae29473e5c0f6bcf5706a4d13f650ec0ac2f06f51a508994f6228798e2"
+      "receipt_sha256": "c6d47d6126310b12e4483aac2648ad1536fdae1a2002b42c8e39b7b6ab905beb"
     },
     {
       "candidate_id": "axio-6-3564e2b3",
@@ -1196,7 +1196,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-3564e2b3__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-3564e2b3__terminal__p1.receipt.json",
-      "receipt_sha256": "e0c7a8dc0c3663a6c1f58ad1cd3357628b4ece6a94f231f5a7f0fa4800317eb7"
+      "receipt_sha256": "9229a3bf611addfb1ff9ab22b747f4531f995aeac755d97e06b2fd170ea813f5"
     },
     {
       "candidate_id": "axio-6-3564e2b3",
@@ -1209,7 +1209,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-3564e2b3__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-3564e2b3__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "850ce8f6f1e6511a21f20305a76f4fb931bfa27294e2bc932a6f1b7f83fc679d"
+      "receipt_sha256": "18c2bc9f6a3d29082f404b653d8e85e9ac601cd939256b3002bf6796722a25d6"
     },
     {
       "candidate_id": "axio-6-3564e2b3",
@@ -1222,7 +1222,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-3564e2b3__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-3564e2b3__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "8e44265e3185a5c2319b1c4b4c0eb49a7760a96035129a675982ae8bd3d63497"
+      "receipt_sha256": "150fc42c29c6ced0650ca2ac3164feb816c0886119124e4d91d7db584652178c"
     },
     {
       "candidate_id": "axio-6-3564e2b3",
@@ -1235,7 +1235,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-3564e2b3__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-3564e2b3__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "d4f5b86dc87a091e93753a7d31cc6fe5753f6a830a1faa0296b1dadbaa231b9c"
+      "receipt_sha256": "3a91316955c73171a5b30153520366cf69e1825f061a4e13bfea94b5e6cfa291"
     },
     {
       "candidate_id": "axio-6-3564e2b3",
@@ -1248,7 +1248,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-3564e2b3__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-3564e2b3__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "ab2f9166c44e348a89c6ef62f23cf557794ebec6c375b571ee285085bd2265e9"
+      "receipt_sha256": "dcce35afbd03ed9b4ff611fdf3db62294947a8242d021b0358b1d998b630f8a5"
     },
     {
       "candidate_id": "axio-6-ba720112",
@@ -1261,7 +1261,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-ba720112__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-ba720112__terminal__p0.receipt.json",
-      "receipt_sha256": "fa693e6c9880400bcf9b3aeec331861676bdda896b91675df6a043571e8313e0"
+      "receipt_sha256": "c6adb2549e6f7b3c2243d90cff576989e03cd6e404ecd332c24e2366f54b758e"
     },
     {
       "candidate_id": "axio-6-ba720112",
@@ -1274,7 +1274,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-ba720112__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-ba720112__terminal__p1.receipt.json",
-      "receipt_sha256": "ca2b155725972d76dc8df87c86dee0fffd494d12f575a0549372ed9e904740c5"
+      "receipt_sha256": "3955cc2640c789f54b243a15146a3c6e5a82ad3cbc774a3a2237e7220afdf03b"
     },
     {
       "candidate_id": "axio-6-ba720112",
@@ -1287,7 +1287,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-ba720112__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-ba720112__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "4839500f2f9773f74c48dbe12ae62897c68ecf1b01dcfa7f7a60670e3e8fad56"
+      "receipt_sha256": "1a87867da6f0241e091dbfc5c072b9cbd9c210b3ae67389375160a8132cb7811"
     },
     {
       "candidate_id": "axio-6-ba720112",
@@ -1300,7 +1300,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-ba720112__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-ba720112__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "0778655665ce6d31330ade143bb6699e9d986c0fcd52634de5db81b5a77a3ac9"
+      "receipt_sha256": "ac0dca73ac624d27971953c0323d90bed24c4c13ad0b91a5b3f93133527a1f54"
     },
     {
       "candidate_id": "axio-6-ba720112",
@@ -1313,7 +1313,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-ba720112__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-ba720112__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "7301d870cc2c8e9801153a0f52d5c8f061aacf806d1cc52aa1ed355e0cc31d9b"
+      "receipt_sha256": "a39abc648b041710c3c16d0758dbd36e038a124946c82a9ca686b80375452fc2"
     },
     {
       "candidate_id": "axio-6-ba720112",
@@ -1326,7 +1326,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-ba720112__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-ba720112__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "5db8d1c526584ff7c76ddd0c3b9d6b746124d0cb133f4d7c63246977dbcfed00"
+      "receipt_sha256": "19a69c22a64a54b4cb0c01f38c28452d99c9d2cc761dfc196b62a48c086afb38"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1339,7 +1339,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__other_ready__p0.receipt.json",
-      "receipt_sha256": "2d97c83acc23a7d90ce6fc84dc9df262dad92429bb33ee49f69d5b88ff6095b5"
+      "receipt_sha256": "f926579334942314cfd6e7ce76404a5bc88e7e4545cb51c1ac7c4faa234332fe"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1352,7 +1352,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__other_ready__p1.receipt.json",
-      "receipt_sha256": "433fb5fd3f84a4e3d535a97a048a9ba43b5c8371fb6747df6a03dddc0660b5d2"
+      "receipt_sha256": "1019c58e01fb37fe4254add442b958782e0df97bfbd3a3c15784800866688cd5"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1365,7 +1365,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "ee60e45b0228b57b4ff4c3be1b7895a203ae06c11633c9cd24162e6fada22aa0"
+      "receipt_sha256": "2a24ecfea3b7c144319684a845bc6f7645cff7896cc7937c9d53de167b9d6d1e"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1378,7 +1378,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "5671cbb6c436bb0784da08cd7f9a5486b0e78dec8276af3ce267a9836b25acfb"
+      "receipt_sha256": "72f62f385db3ba3b276d9b25923f967972f64e1f7f8293ce8e5bdf0ddebfae48"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1391,7 +1391,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "df7b0e3206258930e5520dcb57861102e2d48d605136c7aef176216b8b31f9a4"
+      "receipt_sha256": "b194f1087f1eaee740d87870a6e1e43def49c22145f662cda4641be4222c502d"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1404,7 +1404,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "b5da5c52e1d29b654892930191b0a74043c819820e9010befd79a9cfa02a2b3d"
+      "receipt_sha256": "046674937600bda5335fafeaaefbf213d3bc0737f3827826edb54e56e4103ee0"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1417,7 +1417,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__terminal__p0.receipt.json",
-      "receipt_sha256": "b0bee91d1aeaf43321a3b50bdaa60924d5250d25e51c177f5a09afaaaf5fd98d"
+      "receipt_sha256": "80763d75c7ab035476f69a766d7a5528b70862a25cd1dc86ee8af54b14b59887"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1430,7 +1430,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__terminal__p1.receipt.json",
-      "receipt_sha256": "a4eb75d944361b2750a23bfe3d1df2f2ebf0a1fbdb7db0d4ec2dc50989cb64d5"
+      "receipt_sha256": "e6dabeae471d324b3ff148a92909fc85b9464e78da682919a9778ae18be0fecc"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1443,7 +1443,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "3e4608dcbcef49e1678dbbd907387c599cf7155129fd2ee0922b89f10e10b7a6"
+      "receipt_sha256": "1f81ca4223572256cae2b3bbb59eed11510973dfde05af70cfd066452e84709b"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1456,7 +1456,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "bc8dff8df0627aeb42c794be13f1635da894cec5b1a6feeca1d02cff8431f056"
+      "receipt_sha256": "0e69de4feab2361f03a3e565f5af9afb6ece5c70a22414f041fb2f169f0b1001"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1469,7 +1469,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "8e945ecb7b6167fddf470b6cc06bb2c1c8e39af2e7995ef94cc0f17c9518f22c"
+      "receipt_sha256": "23bc1803a92853b0f31a67f65da347a13bf6f84b9455d8942db66fe85732cd3e"
     },
     {
       "candidate_id": "axio-6-9ccc7927",
@@ -1482,7 +1482,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-9ccc7927__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-9ccc7927__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "59d91ad11811b3e988c61560f804c15e976315b3abf1abf44f949789a9cfca86"
+      "receipt_sha256": "91c76dca1bdc7546193ba410ad2234359cfbfcfefb3a1cc029f1518eed7e67ea"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1495,7 +1495,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__other_ready__p0.receipt.json",
-      "receipt_sha256": "8444a9b00a83ad6c20ff1cdb44fe2f49ffd7771437599fd564c6713e323689b9"
+      "receipt_sha256": "7b480f663a9d1746d2800834d562eaf3cd38152fc002f164109987a1e9443cf7"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1508,7 +1508,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__other_ready__p1.receipt.json",
-      "receipt_sha256": "aaa7c3a1283b32a59ca20772fd1ce1bacfe20d01ac34407bd459d1e5a60c2234"
+      "receipt_sha256": "76d991eedb0b83754ac745670e67d766bad7e062c8b89ac91b93ca91a705fa2d"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1521,7 +1521,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "5fa58a6794975a6019a0f135c41dcbd74ae1f24ba3ed957b8c61229faa6a46a4"
+      "receipt_sha256": "268d00e4af27e746c403b23c8d819942a27baad1f4f3d2cc9758dfebd334de6a"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1534,7 +1534,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "579824fa828e6aa093c582c6dbea031c55dca0c28c8d546a62237b71de2eb3ee"
+      "receipt_sha256": "3ff6ecfe0a6d9f1a796d35177fe68ea24bcd7b72aea9548c2e6768af9210bba1"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1547,7 +1547,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "050717e2b678699f2c9e8a1df933f77a941944e72147916513e883ecda3cccc0"
+      "receipt_sha256": "ad270fc4c9dad93e8ef52ec4dc694f2465d0cbe36029c24858906482bd297944"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1560,7 +1560,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "f785cbf1b4b6bdc5eb5ce193200718716ebd53eb8564269cc48766af6aa20c40"
+      "receipt_sha256": "c610727d61bf2687b6ce61bbd8afdf6fb09bd3611dfe4b8734e025159d214e45"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1573,7 +1573,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__terminal__p0.receipt.json",
-      "receipt_sha256": "d54c3200344f9989dc733235b54011ec26d07e6d5ad5bcd1eb88d09e84f5966c"
+      "receipt_sha256": "55bb1139a4b4a2df143c549deace1c98fcc22336173c1a397963b16b881cf447"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1586,7 +1586,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__terminal__p1.receipt.json",
-      "receipt_sha256": "9d085e594ce6489124f03b6ff1475add4e44bd8fdaacd2c1ff7c9f587cfeae70"
+      "receipt_sha256": "6b11afdb3c583db37d83b4291f423b78ba8e4ac01022759ad6de8ca28e88eb5c"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1599,7 +1599,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "0a021ece30e43611c83bbff026d1eed285778270e170bb56db0f4a7ecd411f01"
+      "receipt_sha256": "358ea0abf61ec0af49c40616de6fec477f695a02c5801d7fafa56fd06cdf9f08"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1612,7 +1612,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "a1b16d1bd5580e191948ba55f0622b5f5e2f55d16fbf93d9b67e69e3641c90e2"
+      "receipt_sha256": "7965a0d8f87fbe4744e242b6a442cd02be10aa61b0533f6d06c1ca17c9fe57cb"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1625,7 +1625,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "c7f94f366c50dab8ac6798f2b4d5c023f97a269f8ed60811600eb69c48533d04"
+      "receipt_sha256": "28288fe65be52d1a106e0a74d883ae78f94e1f3fbcd2c2df1a5d8f4e09c2225b"
     },
     {
       "candidate_id": "axio-6-88c58245",
@@ -1638,7 +1638,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/axio-6-88c58245__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/axio-6-88c58245__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "5e483a7eaa38409f9f79b05dbc59c3299303221d8b7147da8e2267a14e396040"
+      "receipt_sha256": "4a1bc03df6f0dd49ffb8d092e7afebcd0f46b1ce8e70e9db27461ccc70c73227"
     },
     {
       "candidate_id": "taskalisk-426-41d0ea57",
@@ -1651,7 +1651,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-426-41d0ea57__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-426-41d0ea57__terminal__p0.receipt.json",
-      "receipt_sha256": "a3f0a435a9821c39803d2e81da006b95299ed623d111daea5f2a93fc837870bf"
+      "receipt_sha256": "c1ad55eb142ed32ccd6766ebef2272c726d7e66a2c7f879e3f022ab16765e40b"
     },
     {
       "candidate_id": "taskalisk-426-41d0ea57",
@@ -1664,7 +1664,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-426-41d0ea57__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-426-41d0ea57__terminal__p1.receipt.json",
-      "receipt_sha256": "b60141a3b985343ea6e562eb38b1011bd709a0b26a36729396dcb76dda35f45b"
+      "receipt_sha256": "86829e333e2561508ea064800750398a21e19ca39af26047b39210329d159a56"
     },
     {
       "candidate_id": "taskalisk-426-41d0ea57",
@@ -1677,7 +1677,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-426-41d0ea57__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-426-41d0ea57__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "2443d3db940773ddea01c6d34f653a8d4f09d1cf2013efea04849029d43aacd0"
+      "receipt_sha256": "f55a28f1be62a32949e2532e73e67f3fdb3ef8a981411f2199f80bdc092f056c"
     },
     {
       "candidate_id": "taskalisk-426-41d0ea57",
@@ -1690,7 +1690,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-426-41d0ea57__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-426-41d0ea57__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "d4d4c3dce6d84f9e847129f5fc6c3d740819cdd1e2fb517f17a7a9350b5cb437"
+      "receipt_sha256": "a1682bfc758aaa001d84330e0977df8e01613395865fd2e677587760130fc32f"
     },
     {
       "candidate_id": "taskalisk-426-41d0ea57",
@@ -1703,7 +1703,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-426-41d0ea57__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-426-41d0ea57__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "24f473a3115bad15d80255425ffe13620f033d88da7b229a4383428b5478e8c3"
+      "receipt_sha256": "df7e08d0aa582040db4e2432d6a0111d50f5f6d3116c5526160deb8a05054e3b"
     },
     {
       "candidate_id": "taskalisk-426-41d0ea57",
@@ -1716,7 +1716,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-426-41d0ea57__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-426-41d0ea57__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "df99e64f37b64c7b10a08284b8c77df2e16339f1e268317bc5b8b8c92e4107f2"
+      "receipt_sha256": "d5ff3752bb316f4a4dfcc708c98cc59173b25eb0f4e146b36efe06ba84bf75cb"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1729,7 +1729,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__other_ready__p0.receipt.json",
-      "receipt_sha256": "83a6ab207bc9881fda9f1f02e0afa5758058f1964811a8acdb9bf2bcea317395"
+      "receipt_sha256": "36f6e886dd405c987a95475bd073f663a7f17de7d8812273fb50ccc4fc7dffdc"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1742,7 +1742,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__other_ready__p1.receipt.json",
-      "receipt_sha256": "f1dd43ab8bf9c168d2237a88597f5353038b913e863c9a780d4a5bc211d2ebde"
+      "receipt_sha256": "bb91f8665d4f0c6fe5759a0fe98a648bb61ab1d0605825c1f0d9e50d2619fb2e"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1755,7 +1755,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "6d0547405ff7db4a782f148de2900a89225a63a90b50aaf673668d47c267dd3b"
+      "receipt_sha256": "6cf77f7ddea67947f0c2ec475f0c25d3052c0f206d5598996cd04a8598734f19"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1768,7 +1768,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "19125f9271d44f0ccc25781540ed4fc7112a19d21ca8e2b576df4e64f572ef05"
+      "receipt_sha256": "5e05a2733f7135d64935a5c9e348efac0a1ed842d8d3a40fa14a009a7203cb76"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1781,7 +1781,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "3bc5b40d09d1ac898cb4aa9c9be3a2bd49e6952427347d2024af73f22ce2db25"
+      "receipt_sha256": "558fcb9bdc72383b4e90003737710765b15800ac69f7c426f632d95a723e85ea"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1794,7 +1794,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "83610785bc31319a4d4e9f420a66ac330b3e4a5ac2e64a2fb9bd248e5ffabd07"
+      "receipt_sha256": "950b0e5056ddf5c74c4dc6942a61944b5f0eabf8f80e7fe2f9717a6875f9855e"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1807,7 +1807,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__terminal__p0.receipt.json",
-      "receipt_sha256": "c98b312174fd3c4410daa9a28981595df3a5f70b8972bb6187bf14e0999dfe64"
+      "receipt_sha256": "898c1a9d66325845bfb6dd998a2505a3b7bfb6d6aea6639dc7c14506d3d8c286"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1820,7 +1820,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__terminal__p1.receipt.json",
-      "receipt_sha256": "d02fd1c68be3bbeb66fd8bb39a952819f63cd3c2b5b9e9fc4c585e38e20e0303"
+      "receipt_sha256": "777c79247eec4c1b0b948e0031af874c0db09d73a41a9cafe153593a1fea99ed"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1833,7 +1833,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "67d20eb8c34de46d6faddb042facf6d4a5be752c2925280af8296d4757d91c2b"
+      "receipt_sha256": "81906bdd4673a22135139ea7981233c5d5257938fcbf7832f8932dca739c1062"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1846,7 +1846,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "7180d22ceed53116d22885bf05f9fab183d7d29ef5e39d9810e888673b2ec39b"
+      "receipt_sha256": "5a07701593116a8e7f7097cc72097df78440a493f820eabebeaa9f687cdef239"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1859,7 +1859,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "b186f488a8f37bade54ac60911143a15c5558e6d34adb755627a32d92b203ab7"
+      "receipt_sha256": "fbc95f5423cbca717b90e4b6907e855c2c1018b7534e3d8fb5366f43369eda31"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1872,7 +1872,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "5d57a5aa99e18706a156626a70bfa96f620ba4634d6be9cbf947934799a0602f"
+      "receipt_sha256": "40abfde8cfc428c937a9673bedb0e6b41f8cf2a5b26cc012e5aeee6411ff139c"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1885,7 +1885,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__post_terminal_cr__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__post_terminal_cr__p0.receipt.json",
-      "receipt_sha256": "ba706cf16042a474002ea5fa42ccb9a354ea433d03b332e610468bc5f8afdab8"
+      "receipt_sha256": "71b07b37def1ba5bef4638b6c0132a3f60a545075e1393ee638dc70ff7b2b0a6"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1898,7 +1898,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__post_terminal_cr__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__post_terminal_cr__p1.receipt.json",
-      "receipt_sha256": "cdde9b9aec5c3be02dabea52fb13735ff052e949c491e1384e1f561b5584e3f0"
+      "receipt_sha256": "b8e2aa2dd7d9f8030d6785ed91c45f49d5f0e31c8af5cc6510ed960b27269f30"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1911,7 +1911,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__post_terminal_cr__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__post_terminal_cr__p2_5m.receipt.json",
-      "receipt_sha256": "4c10214f08e1a9ed2f7209d70076e1f529e734d5e7d6e238752a4f7d468cb055"
+      "receipt_sha256": "84f6fd07469c762d3b73b12c81be946a4fe78b61a5e6ac6759adcbc501070281"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1924,7 +1924,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__post_terminal_cr__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__post_terminal_cr__p2_10m.receipt.json",
-      "receipt_sha256": "a73d75b303e0ea33c94ae4400bf3bd3508ff550e2b0f24960328ab1ec5fbc790"
+      "receipt_sha256": "a56fa965e8454f9b30220ed9292a8fc38a7071f130e3b639a444bec5fb3911bf"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1937,7 +1937,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__post_terminal_cr__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__post_terminal_cr__p2_15m.receipt.json",
-      "receipt_sha256": "5030861a958eee8d36063515eb31664c43f80a8b872f2892c9aaf6d2d68ca3b8"
+      "receipt_sha256": "df9be0ddc0341fd4e4f4898008d46b8a3c3182088b45c3036dd520120e7a88b7"
     },
     {
       "candidate_id": "taskalisk-431-e232e2f0",
@@ -1950,7 +1950,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-431-e232e2f0__post_terminal_cr__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-431-e232e2f0__post_terminal_cr__p2_30m.receipt.json",
-      "receipt_sha256": "db4bdda2430f7f13010ea10c10b30c24ab28e57f0320d92741a25e52c29ea4d1"
+      "receipt_sha256": "51cd60c0e73d83edfb7e6a7b0c65ad29b270af66be8b08b5b593017d91f298a4"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -1963,7 +1963,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__other_ready__p0.receipt.json",
-      "receipt_sha256": "ef9d964c78b4d28c69e5de2c048364d7bde8660ae27eb269a37feb31af9fafc0"
+      "receipt_sha256": "eea7c9b490ea0b6ef8b7590f4d8d22c0f00a580cde5d106feaf2019d6fbdfb3d"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -1976,7 +1976,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__other_ready__p1.receipt.json",
-      "receipt_sha256": "7008daff65c53ae41610554a3f48f03c0942a7a5e5c29385b37aed296d3fc897"
+      "receipt_sha256": "832e0a90e267cffa963225d61fe9a8f6424cd9cacc9936adaf806295b56b2202"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -1989,7 +1989,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "5c4db5b54c5bb8cf49ce931ae7b2ed1a9d0f604c993e0b356aa4f3c690ea7ec6"
+      "receipt_sha256": "af1d07a79c15aee211d71fb158ba25c23558f4fa4d1aaff47647e57716488784"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -2002,7 +2002,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "4d01cc6f557ad550003e291e649067c16eb6541d174598a12d17c4ae4db3a7a7"
+      "receipt_sha256": "18427a444211dd6bf4c42acb89950c11f3080852960431aa0b3e72cf315ad73d"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -2015,7 +2015,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "7fd0a126c57793a9525d13ac728f7454fd82da34e9d478f0e4d763fce6922c8f"
+      "receipt_sha256": "f19ca6d1a68ac3e460fc91fcbf80bd71136e3e80e9f2d760f0ba7654db9c55e4"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -2028,7 +2028,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "7ae7296848111fbcfd41cfb8dd872e3fb6039b27422d44aa72d997c256e7560a"
+      "receipt_sha256": "ee548ca689cc399a89273b319118c27af3d96d0abb05f3edba7e57e953e82612"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -2041,7 +2041,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__terminal__p0.receipt.json",
-      "receipt_sha256": "7e61bd91bd6420163002131d8ccc9d86098e58114ba10cde45bf2b65ab11779a"
+      "receipt_sha256": "6c7d64232496e90e64cf5ddf40d587b1a7a4fc470971736c0f96954c89320faf"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -2054,7 +2054,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__terminal__p1.receipt.json",
-      "receipt_sha256": "f8ac7cef9ff77c61009dd5b6590728f5a5a4f80a7852fa99714034e6923fb4db"
+      "receipt_sha256": "8145791d83833a983be3af66a5380224cf5e3d14bfff766f5758f30a398ed042"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -2067,7 +2067,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "465a59b20f53bec5a2696c5dac6e4abf2d0d25b359c59fd68429f37b5a2f428a"
+      "receipt_sha256": "687247bdad2b2c767d4d89b196adb7b7b1a8030d480528fa531f7e875fbc5c77"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -2080,7 +2080,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "63502ee0aebcba8cb1aef60546d91471793ec90d4994711bcfa68f521e40c1e4"
+      "receipt_sha256": "35652624431e0678cb82a5322b37cb4e5b2e7a78a3da16573bf1823c88b36c14"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -2093,7 +2093,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "29d545f01b2c593967afcfb7d2b58d55e7595cbfcd3c820a7fab60c0f4ffe869"
+      "receipt_sha256": "059644593bd382e61748f718ff5c29349c7e4fb2cd82d5d9349a338124e6b015"
     },
     {
       "candidate_id": "taskalisk-522-42325097",
@@ -2106,7 +2106,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-42325097__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-42325097__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "a56ba2116d966e677c07dfecf479841117bff2d698e7c96c9881f44db7453be4"
+      "receipt_sha256": "dc27568cfb3f972d69f818b9522dffb660a0e269bc131f99d367ef8c66d85451"
     },
     {
       "candidate_id": "taskalisk-522-257e9087",
@@ -2119,7 +2119,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-257e9087__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-257e9087__terminal__p0.receipt.json",
-      "receipt_sha256": "0cc6983f8458564a2a5cadb4c37d69cc690643341f9532053a506e1ac4b7bfe5"
+      "receipt_sha256": "45b909ac3981f4d04d4756575a892af677ae2b06a79078c9e315fdf441dbae77"
     },
     {
       "candidate_id": "taskalisk-522-257e9087",
@@ -2132,7 +2132,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-257e9087__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-257e9087__terminal__p1.receipt.json",
-      "receipt_sha256": "57a67aa50f776579dd63ba113627547c6c01cb26e9fd33531881cbf61f3c27f8"
+      "receipt_sha256": "04987c1fc03da6b53247b8db3c31424a7f35733c0563415b47bc5b8187f6a02c"
     },
     {
       "candidate_id": "taskalisk-522-257e9087",
@@ -2145,7 +2145,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-257e9087__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-257e9087__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "74b3b213c843f91976dc722c4138dd2a214ec36191e555e8b8f24eb14db2db1c"
+      "receipt_sha256": "048eef6998dd40bcfb051ddc8a7947f559a5312748d2531c40333258c35c6dac"
     },
     {
       "candidate_id": "taskalisk-522-257e9087",
@@ -2158,7 +2158,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-257e9087__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-257e9087__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "7e8064035d2e5917f10cfa48810aeae0b9d129cfecc2e0de0e9d93dcc2222211"
+      "receipt_sha256": "67a4109e6df98b01ce5cb6a2914b08395926307019aa6e2326304b8acaf9f462"
     },
     {
       "candidate_id": "taskalisk-522-257e9087",
@@ -2171,7 +2171,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-257e9087__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-257e9087__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "20c10142f12cd6036377b399ccec55b07f8b9a19b5c366b79c96eac41ccae4a5"
+      "receipt_sha256": "4566a55198912d46282daf77784c6c44b19223ceb9fedf49ea3a417ba823ad48"
     },
     {
       "candidate_id": "taskalisk-522-257e9087",
@@ -2184,7 +2184,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-257e9087__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-257e9087__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "775730aef7cf96399cb93e760c7dceb1c38f486ab6936ebd00a9546a60f2788c"
+      "receipt_sha256": "058d35374dfd4000f5ef4bb4354e1471546bbd24b2fe436ee3ed487ee41958b7"
     },
     {
       "candidate_id": "taskalisk-522-5f6f66cd",
@@ -2197,7 +2197,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-5f6f66cd__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-5f6f66cd__terminal__p0.receipt.json",
-      "receipt_sha256": "440acd0f6cc9ea4b3b7a46895693969009ed232c7e208d180479ebc47c1180ab"
+      "receipt_sha256": "4aa5e90a4ae24fe6931884baffb9b9a21ac17fe3f5d3cc9c5473419fede70d7b"
     },
     {
       "candidate_id": "taskalisk-522-5f6f66cd",
@@ -2210,7 +2210,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-5f6f66cd__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-5f6f66cd__terminal__p1.receipt.json",
-      "receipt_sha256": "7172b77385fd87ff2ff37e01d21097ae8668f2d71c6de879fbfc432f19406018"
+      "receipt_sha256": "210f522eb45dd8b99ba11948e43bf3db54cd299a55cb02a12debcc390c2e8d02"
     },
     {
       "candidate_id": "taskalisk-522-5f6f66cd",
@@ -2223,7 +2223,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-5f6f66cd__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-5f6f66cd__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "87adb4399c7c7bf3c940fde478bc01e710a552ee87cc6fec2ed945a9af951ef0"
+      "receipt_sha256": "568008a9353143dabc5d7b5006370b2d0bf50e3fe55d5d6d907b7d85dc1478be"
     },
     {
       "candidate_id": "taskalisk-522-5f6f66cd",
@@ -2236,7 +2236,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-5f6f66cd__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-5f6f66cd__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "ab16e46827d0b3a4b1b9c2e087aa2974303c44267c23c51f19af2d4122d5c9ca"
+      "receipt_sha256": "f1fddfbe563e9053e3e11279d257ac7e174b4ab656f5dcd897472a55ba28cbf7"
     },
     {
       "candidate_id": "taskalisk-522-5f6f66cd",
@@ -2249,7 +2249,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-5f6f66cd__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-5f6f66cd__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "1ee657b012441e6b2ddce8499ac96fa82f8dca849e50b352224974fd33b5bf00"
+      "receipt_sha256": "4ff92b0572beee1a39a8f6026321850b0449514f3513d4654175b0d30303cd59"
     },
     {
       "candidate_id": "taskalisk-522-5f6f66cd",
@@ -2262,7 +2262,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-5f6f66cd__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-5f6f66cd__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "37dc4d16f03a7ecd29d220d1b21d69d33b7f853d410317e1840a62c645f1dfb9"
+      "receipt_sha256": "1a6fa9d35dc47f691a6c0b1c8892d18e8a3bc05a65cd7d9de7ea1d6fac25ed2f"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2275,7 +2275,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__other_ready__p0.receipt.json",
-      "receipt_sha256": "d8eced3ccc693abc5601ccd371d5e79ce12fc418489a5b901d8e0063a24906ba"
+      "receipt_sha256": "52a048c1edc29d386ea42c87783d309c760a6e14845c5a46f613157f65cd53b2"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2288,7 +2288,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__other_ready__p1.receipt.json",
-      "receipt_sha256": "502b61d668037470b08df613362150117aaa7983eb72ca7a434deda6e0895b2f"
+      "receipt_sha256": "511ad28238d1e8c29b184a682eaafe7d3e31c3d1f5a9508168d9fde39f7427f9"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2301,7 +2301,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "dab6f545ae8f4d6cb33efdca97f7eb1363a74df7bab50790f1fff3ef7784a98e"
+      "receipt_sha256": "31f53c9e5acefe72da69eccd514ddc9294f9b04e8d97dec7c0b1da03d7579a33"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2314,7 +2314,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "c8fe09f69f7c58fb4151414bd6cd39f361fc67abc26cbcb91491f15640e22d23"
+      "receipt_sha256": "44a9b04c18bec47b5a68537be339b9610d1ed0768e43b30d3cd67c99ca943a53"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2327,7 +2327,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "0aec6d58cb2d8199ba0d36bdf01faca3836778069e5416d383141a0a2949db88"
+      "receipt_sha256": "49b988b7d7426cc9f2c2234c2c12c0190d05a2a42cb57b3f74664a745a502932"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2340,7 +2340,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "696de799a48fc85b46e9a0e3ac2d10d5aaece74f8b1b35e72b0a05af5b152817"
+      "receipt_sha256": "0ab6d44cc40d849700aa1ff3ddc46824ca5a991c7d033bd5a8bfb3862a4bbd6a"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2353,7 +2353,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__terminal__p0.receipt.json",
-      "receipt_sha256": "7e47bd7b9486fe3e106b3051f218315f87bae379a8e55ac5a74f4b6c3c7e9d8a"
+      "receipt_sha256": "6a410d5a3737d9d115fb8ceacd65dcf8740f281d5e05d1c3cdd1618ea4b57ef3"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2366,7 +2366,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__terminal__p1.receipt.json",
-      "receipt_sha256": "e6025c691dffff139a74c1211abc84fc755dc3552854635150e9a616539fc722"
+      "receipt_sha256": "33422945d2becc325ea77144b3e69acd2043c93d944884ccc491f5700cb2c1f7"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2379,7 +2379,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "5cb13c4925b02edfe9457eb851c9015e9f011c8ffeda01a405f51fee63bbb6f7"
+      "receipt_sha256": "eca1e5ae739f1dc8c7010951b3a9590c784fc7fe47d96a8f6c43a313c4e5ac76"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2392,7 +2392,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "c7239b1cf701e6479f803d753e69d224e206fdb2b28039e96757dd52fe87c3e9"
+      "receipt_sha256": "14e0a7edd7413b1ab3caeb1f04c10fe301c0adc6e825342ace43d5d6fe3c484a"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2405,7 +2405,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "bac0372e25289c7fc1a921dae94b81322d86cc31ee2a67d883172dd18070a6c4"
+      "receipt_sha256": "b381143594148a6323c5a042475fedbf56d87769fdc12df416362e0bcf3a32d6"
     },
     {
       "candidate_id": "taskalisk-522-2c5e7390",
@@ -2418,7 +2418,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-522-2c5e7390__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-522-2c5e7390__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "0a67fdc5b65785579ef8bcac3a59acd4e3435bcb9f4482effb2d35e34c937b8a"
+      "receipt_sha256": "efcf0df2a5f14effab201974cb48fa6ba5f817c0ccb694ba8b98188929e9bb1e"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2431,7 +2431,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__other_ready__p0.receipt.json",
-      "receipt_sha256": "588dfde1815e78dabb02900fac4dd641c3556b02ffb0483583914747c534792e"
+      "receipt_sha256": "edd88ab82f891b0efe495e77253407b6a5d879588b51b72d508319420174b7fe"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2444,7 +2444,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__other_ready__p1.receipt.json",
-      "receipt_sha256": "f18315078830bcd1457d8b6eb6dc057ec6f03bfed7403bf788bf06e58ddf4876"
+      "receipt_sha256": "204fb2f34efba897f2540fc60fce239121cd8ff01e0871813195dacdd34488e4"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2457,7 +2457,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "b4789797d2ee578a746acb4f3f1eaa635bbc504b393aa0f6cb81d9549ea6fc49"
+      "receipt_sha256": "e0f50f43f73ab51881f9ce35468a39a42db1ebf5469e5b410aa9f1fa933af3c0"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2470,7 +2470,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "673b35c4074c74cf0a79b17b74742dafe7d156be60822650c04d34db5191afb6"
+      "receipt_sha256": "a047ff85be8f03138bcc418f78e3e291198c33062a4f00d8c913a43e1e1de112"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2483,7 +2483,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "d70e7ccf54311bcf3bc549bb252e7a5a1a5f4c2f4fe364233757a63e10bea5f5"
+      "receipt_sha256": "1b5d224a348b4a7845ce028dd2e67b4209dd3ec0e91f77118a7689431c64392e"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2496,7 +2496,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "54ebfeb660b949b67988a0aac3e31526efa2b7f87f42f8766dd5d885183dcb17"
+      "receipt_sha256": "cd6e1fd961864330ba982a971e835f92c1329b2378aa2ccf243ea207df6b0de8"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2509,7 +2509,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__terminal__p0.receipt.json",
-      "receipt_sha256": "0d4ed8ad24afb7f1a1891fcc15189d3e505e1b43c3792538aa72f21e0fd9a1e5"
+      "receipt_sha256": "831619fa0c8a17d16928450572ab799fa2060f95210a0a4e172ab871e730d299"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2522,7 +2522,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__terminal__p1.receipt.json",
-      "receipt_sha256": "aa463e49b080aeb0e17cbbb9eb698c4249b421686f03dfd20eb775a2af5c91ac"
+      "receipt_sha256": "467842ab42f9fd095047f05146788ebf94f1053a29a5b69a1f29743bda068a15"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2535,7 +2535,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "abc55b3756d275b8eb3108f24b724cbfb5c00d3b76a7022644434cfdef0b3e15"
+      "receipt_sha256": "41a4c28d8277377bcac949279eb1590633e5083f7f3c68a607d691abf1d25ef7"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2548,7 +2548,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "4b3b0d527d1fd77d8a9ca776f46903ccaede0c621dff162d951963d4464c9907"
+      "receipt_sha256": "7e69f99cc02f3b60e7c6de49dee5e2afb6003242361729cf095d2abf5d0c0ea8"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2561,7 +2561,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "d0dfcfc050162a9495f2be527be637d3c1a0134f8bc450f4fcc0a730300a2b26"
+      "receipt_sha256": "f53368605b54227c2c61102f0ad3bc6c599e8d995d0fbf8a86ee03c0b5f087bc"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2574,7 +2574,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "33842bbebc32d2db2a14ae2f5b323ff82cf302d1c7126655c5449eea56d4de7e"
+      "receipt_sha256": "f0d64ee205a1d1335decf3b52ba5a284ab0a235aea71b2e4196ee2a2ec36ab40"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2587,7 +2587,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__post_terminal_cr__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__post_terminal_cr__p0.receipt.json",
-      "receipt_sha256": "da6034c8977ce4d853bebc36a6c1a514ee23334e8a5f5455182756f29c2b7fa9"
+      "receipt_sha256": "6699e6c7e42e0b8f717a8819bf8fe42219c14b6d70abbf3cb93c3908cff4dc21"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2600,7 +2600,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__post_terminal_cr__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__post_terminal_cr__p1.receipt.json",
-      "receipt_sha256": "5be8752fabae39ca6ff24ab49f48142f3a8f729354dea6da22253a65264b206e"
+      "receipt_sha256": "80562ec66292f6edad6a41ccd968244f2d2ba6f3311fc808421939735821e09f"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2613,7 +2613,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__post_terminal_cr__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__post_terminal_cr__p2_5m.receipt.json",
-      "receipt_sha256": "972dadcbf460191e5df028c6704bc3f2a1a4ab28654ef7a76220fe5c0d45192d"
+      "receipt_sha256": "0e9ec9b2e56e2f549674289adf5d1aaf9092b5ebaf30e010085498fc1f29c85b"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2626,7 +2626,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__post_terminal_cr__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__post_terminal_cr__p2_10m.receipt.json",
-      "receipt_sha256": "dfa7b8349e16e298fa680cb4113d561cd767667009fe2ecf557342fa36e438a1"
+      "receipt_sha256": "ec46453845ca06f6d59cd5f9c090bac1b4c11149ffab94d17ed971b6b99d9660"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2639,7 +2639,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__post_terminal_cr__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__post_terminal_cr__p2_15m.receipt.json",
-      "receipt_sha256": "049560e9aa1feb35b8c965a9b52ad88ab1e6fa29ccd71de9b639d38478885cc9"
+      "receipt_sha256": "07916d1955b634dc270a7ab7c1f74e844170e487eb23ab0e4df4112769d42693"
     },
     {
       "candidate_id": "taskalisk-525-58a8a821",
@@ -2652,7 +2652,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-525-58a8a821__post_terminal_cr__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-525-58a8a821__post_terminal_cr__p2_30m.receipt.json",
-      "receipt_sha256": "02a45396b82047dd4b1260ac663ca554d4ee3b1b0461db4d195b312e37403122"
+      "receipt_sha256": "824477e229e845ddd3c1859edd166bede259d3a379df47014c098696dfa88fb6"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2665,7 +2665,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__other_ready__p0.receipt.json",
-      "receipt_sha256": "896c8ee65e11e3ea0a33370e4b722085cf1ca64182040ede7f4550a19c9546ef"
+      "receipt_sha256": "2cc54ecd9244a534836859662400f7d89837357596bcd6e9ed31a6e641d6a340"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2678,7 +2678,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__other_ready__p1.receipt.json",
-      "receipt_sha256": "f3fa30d9e1055c82b8028aa1f5eed8b44dbc83d3a3164615e67b263f0b49f286"
+      "receipt_sha256": "52c40eebc11baa0ee326ad30a71552b49e7da7a395c273aa649afaea20a1f940"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2691,7 +2691,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "8eaad1f31dde79473e833135f164d644cb8a3a12a89d46f60ba35f2049d63776"
+      "receipt_sha256": "507d0c7acc1d4ce348880c4ba26c3e1f0790c6c2caa94a674f9ee3748bb5274d"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2704,7 +2704,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "ca0efc7bf80a6265ad52d1787a89dcc8e10f78f895c6455a62c0ff30cc8aaeac"
+      "receipt_sha256": "86ae6d8061f4c514d9bc5d8b4a5edadf64ee8ff8f26943275e4b3e1c27905296"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2717,7 +2717,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "3c8dba4e7719b34f96763e323bf2b6c01f9e6565b2285c7d92c6ad00e1fbde18"
+      "receipt_sha256": "aed38f089a9cd9ccd778831eaa57391bd09e721855b81a6ce03b8e3b0a702b37"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2730,7 +2730,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "6f4ba8a41f983b67231abe4c4f1af983c7739f472b419d953c987e747ad33ecd"
+      "receipt_sha256": "32c90d639db66d1c1e4e134307c5ad48b44aa1e4582dede889d17981597544ee"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2743,7 +2743,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__terminal__p0.receipt.json",
-      "receipt_sha256": "5fa60094049ef252464f9c8fa786e69fa219f1da1a4c914d337851f739acb606"
+      "receipt_sha256": "e091465840d0f40a06c64f9bf1c4545b5328a6e0342cde4ee9a538f01f87a66e"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2756,7 +2756,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__terminal__p1.receipt.json",
-      "receipt_sha256": "31059f83f3944effcee7556ad3e75764f60470d51b5e014a0a79f6cd3b0d2a01"
+      "receipt_sha256": "fb5306d7a7c2e0c8ee8b3daf239da30e3bf2303774061aff97589187860d2550"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2769,7 +2769,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "ca3d7f61b8976b11a78c0cdcc1c6f09d3d43669913ddf6e58a4e3da1f2d476e0"
+      "receipt_sha256": "d9eca761844eff619aa7645c9582e09eca9f312dcb89fa8dd025ae0ea3deafc7"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2782,7 +2782,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "6ceea18221b17f68973df98dbb739845423b1c617383e6bb59b1d2c0e1b1995f"
+      "receipt_sha256": "9affcb17c451444e1bf08f9c8736f546bf3709cb352834eab01c2d55696d1710"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2795,7 +2795,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "2956a528d65433ffe157fd297034b410fdb70a505b535f72041055518378f97b"
+      "receipt_sha256": "2487f746d023ffbb6b96a91e0e384066fb4d0cd35a08e4bb19c9bdb27f6b6712"
     },
     {
       "candidate_id": "taskalisk-534-ada06fec",
@@ -2808,7 +2808,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-534-ada06fec__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-534-ada06fec__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "8d81ef7b4b056a1ab3f0c762517a5a49a9c4748fee1864efcfaa7f3592f5f1a8"
+      "receipt_sha256": "07cdbd2005922f4781a22b01a74953a179dc157594a97d66a13157032fd67b5d"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2821,7 +2821,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__other_ready__p0.receipt.json",
-      "receipt_sha256": "572ff90f04f614f00eaebb6afb6e0d4887952fb0ed78fb70121a6745f88b5500"
+      "receipt_sha256": "48b56f9c65b44a64ad3926c6ae9ba486767d83c8e37237d9a06d66d19dfe28c3"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2834,7 +2834,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__other_ready__p1.receipt.json",
-      "receipt_sha256": "6e80b60bf2846b020fd37f67b4306817bf44eb3b7dfe25e33122df73fc9d4462"
+      "receipt_sha256": "8e7c631c0b20374820dcd760e7d2641a95d5aa7070949520d2f9817c6319a982"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2847,7 +2847,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "219486ab6f1026b9bf0cf52a87519e04b02e5db2c7fa51987479fb00e58ebc25"
+      "receipt_sha256": "46cfa94ee0bf2c51cb31cead77cdd40d60f74a840e153d79e83196728858d96b"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2860,7 +2860,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "239042ce02c7b83a464b8b73716a73fbd348a471635e8400d46dcacff7c25ddf"
+      "receipt_sha256": "c75e5cb5c4699f0d6342b63c918e738caf8ac17631853bb0ae13ec89f29cc0c9"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2873,7 +2873,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "cdf5f0f524ed086a6bf9fd7a8f7195c3228cb346f1228203468e75ed81356579"
+      "receipt_sha256": "dd110426702156b4575a8af2940b8e0b05080a2215a0af352467755ba484722b"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2886,7 +2886,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "4f1dc5432d900ab4a0614839dda66eebc8ec4bd6ee1657359a465deebd7a00dc"
+      "receipt_sha256": "8ee3c417d581a45ab8771c4bb353b9213ca8473593f3936e75a65027636dcb28"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2899,7 +2899,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__terminal__p0.receipt.json",
-      "receipt_sha256": "7376c9475964d4b143bf44468c0418b6fb1732963df0c732906f431ddabc25f5"
+      "receipt_sha256": "abef18b26f21bb4488bc08531c7af705635c76a4f7f679f80e1891c562f5db83"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2912,7 +2912,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__terminal__p1.receipt.json",
-      "receipt_sha256": "0bd9ddf668cc4da41912d4c4e549f419bdc1924092f84fe615595c51d9202be1"
+      "receipt_sha256": "07db6c95ed9bd7cb8215463af39afc189d8a773e9b199d621bfbef8c4565d01e"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2925,7 +2925,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "2ef04b2c8dfb4b1032e151ac769e65e7af91d17299bec2997215d24a0538807f"
+      "receipt_sha256": "20ff1583d0bf5c8b7a1f56826803ab0a4eefa5af0a381151b0eb4e06b1c7d4e3"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2938,7 +2938,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "a3562730ed53ea25c75bc7c1fac3091267b03fbdf4de0e0c8195c32e7c2527db"
+      "receipt_sha256": "a298d530b5cddc575ed7b089776e73dec63164e43e4d0073fab910cfc0dbf74b"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2951,7 +2951,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "1b39ab0dbe826738d9ac344fe72afb2ccd83ac0720f0f6c5db70135f96f0f413"
+      "receipt_sha256": "4f94af6ea8b56225caf872299b4024401845ccc4428f55106fbdaa9bf066ecb9"
     },
     {
       "candidate_id": "taskalisk-538-ffcb35e4",
@@ -2964,7 +2964,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-ffcb35e4__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-ffcb35e4__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "50f1c83a89b3b2d8fde50300c7cd370bd6506492dd09dcdee89bbd434bf616bd"
+      "receipt_sha256": "560fd96bf55e83011279c641f53a5df9918b71ab42983e99f0c4c7b3d6d93f41"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -2977,7 +2977,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__other_ready__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__other_ready__p0.receipt.json",
-      "receipt_sha256": "6cc0722d8ddd00372c7bbf978fe6b329c85173adc28bbb88e6a90d9ffba454cd"
+      "receipt_sha256": "55fb223af4cf6ab1bec212de2ec3c8358a7fe6ae3d2cf701767c4ce072ec75d3"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -2990,7 +2990,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__other_ready__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__other_ready__p1.receipt.json",
-      "receipt_sha256": "2e10b6bf737d948043aef29b36624d145260968e15512850d527bc784381067c"
+      "receipt_sha256": "63e751490bdf434da57df46e53db1efa768e2365fe7e98266c5458e1f623e57a"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -3003,7 +3003,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__other_ready__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__other_ready__p2_5m.receipt.json",
-      "receipt_sha256": "1d416a75887f000493f7882a7f9531f6b7d184f039f1c13025640c0f9a846de9"
+      "receipt_sha256": "e7eeb143e313123ee79779a146a986723ea5e5a17897bd1b452a9de11dd046af"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -3016,7 +3016,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__other_ready__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__other_ready__p2_10m.receipt.json",
-      "receipt_sha256": "682580973529d8c04b8cb4c1ca8dd800b109f52221350c98b824d0805ee449d5"
+      "receipt_sha256": "6a0ad89e46a0d8bcb5ce59e4ba83c996250c8ccbc9d055bfa36609cfc19ccc8c"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -3029,7 +3029,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__other_ready__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__other_ready__p2_15m.receipt.json",
-      "receipt_sha256": "a004b8213cc1f8d2d79d90b730957b41425b3825bc50ab03062ac1d25a40fe1f"
+      "receipt_sha256": "ec5ba6426eb3d5a4e39211bf7da987b43311bd99e6d2b34c6024e39c59b99437"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -3042,7 +3042,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__other_ready__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__other_ready__p2_30m.receipt.json",
-      "receipt_sha256": "0ecfa591db5d5426037fd0e73b29b89a0ddbd7de2e472d1e7f48833a750bf18b"
+      "receipt_sha256": "2febca8c58d12d5bb207a84dd55439b51ae416d23f3b890f7e5b0987e21ccb8c"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -3055,7 +3055,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__terminal__p0.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__terminal__p0.receipt.json",
-      "receipt_sha256": "1d6790389e99c7b83b1030d91df1f4f557cb1dbb0e4ba770c1533fc6363917f4"
+      "receipt_sha256": "a5d3ec4270f35b5adb233cc703a51c90e130b7052df4ec08791d50498cbb53b8"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -3068,7 +3068,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__terminal__p1.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__terminal__p1.receipt.json",
-      "receipt_sha256": "78dd7e81659b4371b63508e1ca18acaa9999641da640748babf29e3d624f5415"
+      "receipt_sha256": "df9150823ad03ad331c84d716a26123927ac1354075505c2677e9cb4c915fc02"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -3081,7 +3081,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__terminal__p2_5m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__terminal__p2_5m.receipt.json",
-      "receipt_sha256": "6d2c06c5f96124b9736ee4c86f8f45919febb5a5e2eb8b200669216c8f62e531"
+      "receipt_sha256": "dd6870ab2df9759dda1a575539b1a95572bce183b7ba93a2c97082de0279a285"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -3094,7 +3094,7 @@
       "ordinary_eligibility": true,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__terminal__p2_10m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__terminal__p2_10m.receipt.json",
-      "receipt_sha256": "b6156d5d7c5e4489a2ebdc112ee5251b114fa303e16adf95c2808d93bc572a57"
+      "receipt_sha256": "de9acf6aed80df8038d1f4ecafecded12423e9dfcfcaeb0e8a18d407118d7598"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -3107,7 +3107,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__terminal__p2_15m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__terminal__p2_15m.receipt.json",
-      "receipt_sha256": "9403a2d170fbc4a2effd2cefa0b3328c12667cb184c871a4cc6a56ad9cb880f6"
+      "receipt_sha256": "c213ba6467ca465adf35638d4cbb6ce746c5430b856f10da084fcd8e9e8b8100"
     },
     {
       "candidate_id": "taskalisk-538-eefc7193",
@@ -3120,7 +3120,7 @@
       "ordinary_eligibility": false,
       "bundle_path": "experiments/coderabbit/sample/bundles/taskalisk-538-eefc7193__terminal__p2_30m.json",
       "receipt_path": "experiments/coderabbit/receipts/taskalisk-538-eefc7193__terminal__p2_30m.receipt.json",
-      "receipt_sha256": "37a38b65ee4a8393219fce719b14a361643bc4129120d208dff9267d4825c888"
+      "receipt_sha256": "cdf1c54813ee38eb7f38040bdb1e4dc7ef6544ee88be7d030242f9a85a9c78a9"
     }
   ]
 }

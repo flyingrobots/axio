@@ -354,6 +354,35 @@ fn remediation_ledger_reconciles_all_material_adjudication_findings() -> Result<
         ));
     }
 
+    let prospective = ledger
+        .get("prospective_entries")
+        .and_then(Value::as_array)
+        .ok_or_else(|| format!("{LEDGER_PATH} must record prospective_entries array"))?;
+    let expected_pr64 = [
+        "cr-axio-64-4921077111",
+        "cr-axio-64-4921077123",
+        "cr-axio-64-4921077133",
+    ];
+    let mut seen_prospective = BTreeSet::new();
+    for entry in prospective {
+        let finding_id = entry
+            .get("finding_id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "prospective_entries item missing finding_id".to_owned())?;
+        if seen_ids.contains(finding_id) || !seen_prospective.insert(finding_id.to_owned()) {
+            return Err(format!(
+                "duplicate finding_id {finding_id:?} across entries and prospective_entries"
+            ));
+        }
+    }
+    for req_id in expected_pr64 {
+        if !seen_prospective.contains(req_id) {
+            return Err(format!(
+                "{LEDGER_PATH} prospective_entries is missing PR #64 post-merge finding {req_id:?}"
+            ));
+        }
+    }
+
     Ok(())
 }
 

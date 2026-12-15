@@ -9,17 +9,20 @@
 )]
 
 use axio_adapters::{
-    GitHubCheckRun, GitHubCheckRunPage, GitHubPullRequestSnapshot, GitHubReviewPage,
-    GitHubSnapshot, GitHubThreadPage, TaskaliskCheckKind, TaskaliskCheckState, TaskaliskHeadCheck,
-    TaskaliskObservationSnapshot, TaskaliskReviewReceipt, TaskaliskReviewScope,
-    TaskaliskThreadSummary, normalize_github_snapshot, normalize_taskalisk_snapshot,
+    ExpectedCheckMember, GitHubCheckRun, GitHubCheckRunPage, GitHubPullRequestSnapshot,
+    GitHubRequiredMembers, GitHubReview, GitHubReviewPage, GitHubSnapshot, GitHubThreadPage,
+    TaskaliskCheckKind, TaskaliskCheckState, TaskaliskHeadCheck, TaskaliskObservationSnapshot,
+    TaskaliskRequiredMembers, TaskaliskReviewReceipt, TaskaliskReviewScope, TaskaliskThreadSummary,
+    normalize_github_snapshot, normalize_github_snapshot_with_members,
+    normalize_taskalisk_snapshot, normalize_taskalisk_snapshot_with_members,
 };
 use axio_core::{
-    EvaluationOutcome, ExceptionGrant, JCS_MAX_SAFE_INT, MergeInput, ReleaseEvaluationOutcome,
-    ReleaseInput, encode_canonical_jcs, evaluate, evaluate_release, parse_and_validate_input,
-    parse_and_validate_release_input, sha256_hex,
+    EvaluationOutcome, ExceptionGrant, JCS_MAX_SAFE_INT, MergeInput, ObligationSpec,
+    ObligationState, ReleaseEvaluationOutcome, ReleaseInput, encode_canonical_jcs, evaluate,
+    evaluate_release, parse_and_validate_input, parse_and_validate_release_input, sha256_hex,
 };
 use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn positive_merge() -> MergeInput {
     let v: Value = serde_json::from_str(include_str!("../contracts/v1/golden-vectors.json"))
@@ -492,4 +495,292 @@ fn taskalisk_multi_reviewer_attempts_do_not_supersede_across_reviewers_or_wrong_
         normalize_taskalisk_snapshot(&snap_wrong_head, seed.policy, seed.context, None)
             .expect("normalize alice rerun on different-head");
     assert!(!confirms(&input_wrong_head));
+}
+
+#[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "end-to-end test covers missing required members, ambiguous check names, permitted producers vs required participants, and per-member Policy obligations"
+)]
+fn decision_5_required_members_permitted_producers_and_ambiguous_mappings_behave_normatively() {
+    let seed = ci_input();
+    let base_pr = GitHubPullRequestSnapshot {
+        repository: seed.subject.repository.clone(),
+        number: seed.subject.pull_request,
+        base_ref: seed.subject.target.clone(),
+        base_sha: seed.subject.base.clone(),
+        head_sha: seed.subject.head.clone(),
+        merge_commit_sha: seed.subject.integration.clone(),
+        captured_tick: 100,
+    };
+
+    // 1. Missing required check in expected member roster must keep ci unestablished (Unknown).
+    let only_unit = GitHubSnapshot {
+        pull_request: base_pr.clone(),
+        check_runs: GitHubCheckRunPage {
+            runs: vec![check("11", "unit", 1, "success")],
+            total_count: 1,
+            page: 1,
+            pages_total: 1,
+            truncated: false,
+        },
+        reviews: GitHubReviewPage {
+            reviews: vec![],
+            truncated: false,
+        },
+        threads: GitHubThreadPage {
+            unresolved_count: 0,
+            truncated: false,
+            observed_tick: 98,
+            producer: "threads".to_owned(),
+        },
+    };
+    let expected_two_checks = GitHubRequiredMembers {
+        required_checks: vec![
+            ExpectedCheckMember::Qualified {
+                producer: "runner".to_owned(),
+                name: "lint".to_owned(),
+            },
+            ExpectedCheckMember::Qualified {
+                producer: "runner".to_owned(),
+                name: "unit".to_owned(),
+            },
+        ],
+        required_reviewers: BTreeSet::new(),
+    };
+    let missing_lint_input = normalize_github_snapshot_with_members(
+        &only_unit,
+        seed.policy.clone(),
+        seed.context.clone(),
+        None,
+        &expected_two_checks,
+    )
+    .expect("normalize missing lint");
+    assert!(!confirms(&missing_lint_input));
+
+    // 2. Ambiguous unqualified check name across two permitted producers remains unestablished.
+    let mut two_producers_ctx = seed.context.clone();
+    two_producers_ctx.trusted_producers.insert(
+        "ci".to_owned(),
+        vec!["runner".to_owned(), "runner-two".to_owned()],
+    );
+    let mut second_lint = check("12", "lint", 1, "success");
+    second_lint.app_slug = "runner-two".to_owned();
+    let ambiguous_snap = GitHubSnapshot {
+        pull_request: base_pr.clone(),
+        check_runs: GitHubCheckRunPage {
+            runs: vec![check("10", "lint", 1, "success"), second_lint],
+            total_count: 2,
+            page: 1,
+            pages_total: 1,
+            truncated: false,
+        },
+        reviews: GitHubReviewPage {
+            reviews: vec![],
+            truncated: false,
+        },
+        threads: GitHubThreadPage {
+            unresolved_count: 0,
+            truncated: false,
+            observed_tick: 98,
+            producer: "threads".to_owned(),
+        },
+    };
+    let ambiguous_members = GitHubRequiredMembers {
+        required_checks: vec![ExpectedCheckMember::ByName("lint".to_owned())],
+        required_reviewers: BTreeSet::new(),
+    };
+    let ambiguous_input = normalize_github_snapshot_with_members(
+        &ambiguous_snap,
+        seed.policy.clone(),
+        two_producers_ctx,
+        None,
+        &ambiguous_members,
+    )
+    .expect("normalize ambiguous check name");
+    assert!(!confirms(&ambiguous_input));
+
+    // 3. Permitted producers vs. required participants on reviews:
+    // Two permitted reviewers in trusted_producers with ONE reporting is Eligible when
+    // required_reviewers is empty, and Ineligible when BOTH are required participants.
+    let mut review_policy = seed.policy.clone();
+    review_policy.required = vec!["review".to_owned()];
+    let mut review_ctx = seed.context.clone();
+    review_ctx.trusted_producers.insert(
+        "review".to_owned(),
+        vec!["alice".to_owned(), "bob".to_owned()],
+    );
+    let one_reviewer_snap = GitHubSnapshot {
+        pull_request: base_pr.clone(),
+        check_runs: GitHubCheckRunPage {
+            runs: vec![],
+            total_count: 0,
+            page: 1,
+            pages_total: 1,
+            truncated: false,
+        },
+        reviews: GitHubReviewPage {
+            reviews: vec![GitHubReview {
+                id: "rev-1".to_owned(),
+                author_login: "alice".to_owned(),
+                commit_id: "H2".to_owned(),
+                state: "APPROVED".to_owned(),
+                submitted_tick: 95,
+            }],
+            truncated: false,
+        },
+        threads: GitHubThreadPage {
+            unresolved_count: 0,
+            truncated: false,
+            observed_tick: 98,
+            producer: "threads".to_owned(),
+        },
+    };
+    let permitted_only = normalize_github_snapshot(
+        &one_reviewer_snap,
+        review_policy.clone(),
+        review_ctx.clone(),
+        None,
+    )
+    .expect("permitted producers only");
+    assert!(confirms(&permitted_only));
+
+    let both_required_members = GitHubRequiredMembers {
+        required_checks: vec![],
+        required_reviewers: BTreeSet::from(["alice".to_owned(), "bob".to_owned()]),
+    };
+    let missing_bob = normalize_github_snapshot_with_members(
+        &one_reviewer_snap,
+        review_policy,
+        review_ctx,
+        None,
+        &both_required_members,
+    )
+    .expect("both reviewers required");
+    assert!(!confirms(&missing_bob));
+
+    // 4. Direct per-member obligation IDs in Policy (`ci:runner/lint`, `ci:runner/unit`) keep
+    // distinct attempt sequences, preserve underlying superseded observations, and require both.
+    let mut per_check_policy = seed.policy;
+    per_check_policy.required = vec!["ci:runner/lint".to_owned(), "ci:runner/unit".to_owned()];
+    let check_spec = ObligationSpec {
+        positive_outcomes: vec!["success".to_owned(), "pass".to_owned()],
+        adverse_outcomes: vec!["failure".to_owned(), "fail".to_owned()],
+    };
+    per_check_policy.obligation_specs = Some(BTreeMap::from([
+        ("ci:runner/lint".to_owned(), check_spec.clone()),
+        ("ci:runner/unit".to_owned(), check_spec),
+    ]));
+    let mut per_check_ctx = seed.context;
+    per_check_ctx
+        .trusted_producers
+        .insert("ci:runner/lint".to_owned(), vec!["runner".to_owned()]);
+    per_check_ctx
+        .trusted_producers
+        .insert("ci:runner/unit".to_owned(), vec!["runner".to_owned()]);
+
+    let per_check_snap = GitHubSnapshot {
+        pull_request: base_pr,
+        check_runs: GitHubCheckRunPage {
+            runs: vec![
+                check("10", "lint", 1, "failure"),
+                check("11", "unit", 1, "failure"),
+                check("12", "unit", 2, "success"),
+            ],
+            total_count: 3,
+            page: 1,
+            pages_total: 1,
+            truncated: false,
+        },
+        reviews: GitHubReviewPage {
+            reviews: vec![],
+            truncated: false,
+        },
+        threads: GitHubThreadPage {
+            unresolved_count: 0,
+            truncated: false,
+            observed_tick: 98,
+            producer: "threads".to_owned(),
+        },
+    };
+    let per_check_input =
+        normalize_github_snapshot(&per_check_snap, per_check_policy, per_check_ctx, None)
+            .expect("per-check policy normalization");
+    // Underlying superseded observation ("11" attempt 1) is preserved in observations for replay!
+    assert_eq!(
+        per_check_input
+            .observations
+            .iter()
+            .filter(|o| o.obligation.starts_with("ci:runner/"))
+            .count(),
+        3
+    );
+    let EvaluationOutcome::Receipt(per_check_receipt) = evaluate(&per_check_input) else {
+        panic!("expected receipt");
+    };
+    assert!(!per_check_receipt.effective_eligibility);
+    assert_eq!(
+        per_check_receipt
+            .obligations
+            .iter()
+            .find(|o| o.id == "ci:runner/lint")
+            .unwrap()
+            .state,
+        ObligationState::Failed
+    );
+    assert_eq!(
+        per_check_receipt
+            .obligations
+            .iter()
+            .find(|o| o.id == "ci:runner/unit")
+            .unwrap()
+            .state,
+        ObligationState::Met
+    );
+
+    // Taskalisk expected-member roster also fails closed when a required check is missing.
+    let taskalisk_expected = TaskaliskRequiredMembers {
+        required_checks: vec![
+            ExpectedCheckMember::Qualified {
+                producer: "runner".to_owned(),
+                name: "lint".to_owned(),
+            },
+            ExpectedCheckMember::Qualified {
+                producer: "runner".to_owned(),
+                name: "unit".to_owned(),
+            },
+        ],
+        required_reviewers: BTreeSet::new(),
+    };
+    let tk_seed = ci_input();
+    let tk_snap = TaskaliskObservationSnapshot {
+        repository: tk_seed.subject.repository,
+        pull_request: tk_seed.subject.pull_request,
+        base_ref: tk_seed.subject.target,
+        base_sha: tk_seed.subject.base,
+        head_now_sha: tk_seed.subject.head.clone(),
+        head_sha: tk_seed.subject.head,
+        integration_sha: tk_seed.subject.integration,
+        cross_repository: false,
+        collection_complete: true,
+        captured_tick: 100,
+        checks: vec![taskalisk_run("11", "unit", TaskaliskCheckState::Passed, 1)],
+        review_receipts: vec![],
+        threads: TaskaliskThreadSummary {
+            unresolved_count: 0,
+            open_review_requests: 0,
+            observed_tick: 98,
+            producer: "threads".to_owned(),
+            complete: true,
+        },
+    };
+    let tk_missing_lint = normalize_taskalisk_snapshot_with_members(
+        &tk_snap,
+        tk_seed.policy,
+        tk_seed.context,
+        None,
+        &taskalisk_expected,
+    )
+    .expect("taskalisk missing lint");
+    assert!(!confirms(&tk_missing_lint));
 }

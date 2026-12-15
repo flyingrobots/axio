@@ -430,11 +430,120 @@ def _obs_sort_key(obs: dict[str, object]) -> tuple[object, ...]:
     )
 
 
+def compute_merge_evaluation_input_digest(merge_input: dict[str, object]) -> str:
+    """Compute the normative domain-separated SHA-256 hex digest of a MergeInput."""
+    subject = merge_input["subject"]
+    context = merge_input["context"]
+    policy = merge_input["policy"]
+    observations = merge_input["observations"]
+    grant = merge_input["grant"]
+    assert isinstance(subject, dict) and isinstance(context, dict) and isinstance(policy, dict)
+    assert isinstance(observations, list)
+    raw_producers = context["trusted_producers"]
+    raw_issuers = context["trusted_grant_issuers"]
+    assert isinstance(raw_producers, dict) and isinstance(raw_issuers, list)
+
+    canonical_context: dict[str, object] = {
+        "evaluation_tick": context["evaluation_tick"],
+        "window_start_tick": context["window_start_tick"],
+        "window_end_tick": context["window_end_tick"],
+        "trusted_producers": {
+            str(k): sorted((str(item) for item in v), key=_utf16_key)
+            for k, v in raw_producers.items()
+            if isinstance(v, list)
+        },
+        "trusted_grant_issuers": sorted((str(item) for item in raw_issuers), key=_utf16_key),
+    }
+    sorted_obs = sorted(
+        (obs for obs in observations if isinstance(obs, dict)),
+        key=_obs_sort_key,
+    )
+    preimage: dict[str, object] = {
+        "domain": "axio.merge.evaluation_input/1",
+        "schema": merge_input["schema"],
+        "subject": subject,
+        "context": canonical_context,
+        "policy": policy,
+        "observations": sorted_obs,
+        "grant": grant,
+    }
+    return hashlib.sha256(canonicalize_jcs(preimage).encode("utf-8")).hexdigest()
+
+
+def _make_merge_eval_error(
+    merge_input: dict[str, object],
+    error_category: str,
+    reason: str,
+) -> dict[str, object]:
+    subj = merge_input.get("subject")
+    pol = merge_input.get("policy")
+    subj_id = subj.get("id") if isinstance(subj, dict) and isinstance(subj.get("id"), str) and subj.get("id") else None
+    pol_id = pol.get("id") if isinstance(pol, dict) and isinstance(pol.get("id"), str) and pol.get("id") else None
+    return {
+        "schema": "axio.merge.error/1",
+        "evaluator_semantics": "axio.merge.eval/1",
+        "result_kind": "evaluation_error",
+        "subject_id": subj_id,
+        "policy_id": pol_id,
+        "error_category": error_category,
+        "reason": reason,
+    }
+
+
+def _check_dependency_graph(
+    deps: dict[str, object],
+) -> tuple[str, str] | None:
+    nodes: set[str] = set()
+    adj: dict[str, list[str]] = {}
+    for k, targets in deps.items():
+        if not isinstance(targets, list):
+            return ("invalid-policy", "policy.unknown_dependency")
+        nodes.add(str(k))
+        adj[str(k)] = [str(t) for t in targets]
+        nodes.update(adj[str(k)])
+
+    state: dict[str, int] = {}
+
+    def has_cycle(node: str) -> bool:
+        state[node] = 1
+        for nxt in adj.get(node, []):
+            st = state.get(nxt, 0)
+            if st == 1:
+                return True
+            if st == 0 and has_cycle(nxt):
+                return True
+        state[node] = 2
+        return False
+
+    for n in sorted(nodes):
+        if state.get(n, 0) == 0 and has_cycle(n):
+            return ("invalid-policy", "policy.dependency_cycle")
+
+    memo: dict[str, int] = {}
+
+    def depth(node: str) -> int:
+        if node in memo:
+            return memo[node]
+        best = 0
+        for child in adj.get(node, []):
+            best = max(best, depth(child) + 1)
+        memo[node] = best
+        return best
+
+    for n in adj:
+        if depth(n) > 32:
+            return ("resource-limit-exceeded", "policy.dependency_depth_exceeded")
+    return None
+
+
 def _evaluate_merge_input_independent(
     merge_input: dict[str, object],
     builtin_merge_specs: dict[str, dict[str, list[str]]],
 ) -> dict[str, object]:
-    """Independent Python 3 stdlib v1 merge evaluator for golden receipt reconstruction."""
+    """Independent Python 3 stdlib v1 merge evaluator (receipt or structured evaluation_error)."""
+    if merge_input.get("schema") != "axio.merge.input/1":
+        return _make_merge_eval_error(merge_input, "unsupported-schema", "input.unsupported_schema")
+
     subject = merge_input["subject"]
     context = merge_input["context"]
     policy = merge_input["policy"]
@@ -443,15 +552,116 @@ def _evaluate_merge_input_independent(
     assert isinstance(subject, dict) and isinstance(context, dict) and isinstance(policy, dict)
     assert isinstance(observations, list)
 
+    if len(observations) > 4096:
+        return _make_merge_eval_error(
+            merge_input, "resource-limit-exceeded", "evidence.observations_limit_exceeded"
+        )
+
+    req_list = policy.get("required")
+    deps = policy.get("dependencies")
+    nonwaivable_list = policy.get("nonwaivable")
+    assert isinstance(req_list, list) and isinstance(deps, dict) and isinstance(nonwaivable_list, list)
+
+    if len(req_list) > 64 or len(deps) > 64 or len(nonwaivable_list) > 64:
+        return _make_merge_eval_error(
+            merge_input, "resource-limit-exceeded", "policy.obligations_limit_exceeded"
+        )
+
+    if policy.get("semantics") not in ("axio.merge.eval/1", "baseline"):
+        return _make_merge_eval_error(
+            merge_input, "unsupported-semantics", "policy.unsupported_semantics"
+        )
+
     specs: dict[str, dict[str, list[str]]] = {k: v for k, v in builtin_merge_specs.items()}
     declared_specs = policy.get("obligation_specs")
     if isinstance(declared_specs, dict):
+        if len(declared_specs) > 64:
+            return _make_merge_eval_error(
+                merge_input, "resource-limit-exceeded", "policy.obligations_limit_exceeded"
+            )
         for k, v in declared_specs.items():
+            if not k or not isinstance(v, dict):
+                return _make_merge_eval_error(
+                    merge_input, "invalid-policy", "policy.invalid_obligation_spec"
+                )
+            pos_out = v.get("positive_outcomes", [])
+            adv_out = v.get("adverse_outcomes", [])
+            if not isinstance(pos_out, list) or not isinstance(adv_out, list) or not pos_out:
+                return _make_merge_eval_error(
+                    merge_input, "invalid-policy", "policy.invalid_obligation_spec"
+                )
+            if len(pos_out) > 64 or len(adv_out) > 64:
+                return _make_merge_eval_error(
+                    merge_input, "resource-limit-exceeded", "policy.obligations_limit_exceeded"
+                )
+            if set(pos_out) & set(adv_out):
+                return _make_merge_eval_error(
+                    merge_input, "invalid-policy", "policy.invalid_obligation_spec"
+                )
             specs[str(k)] = v  # type: ignore[assignment]
 
-    required_set: set[str] = set(policy["required"])  # type: ignore[arg-type]
-    deps = policy["dependencies"]
-    assert isinstance(deps, dict)
+    for req_ob in req_list:
+        if str(req_ob) not in specs:
+            return _make_merge_eval_error(
+                merge_input, "unsupported-semantics", "policy.unsupported_obligation"
+            )
+    for dep_from, dep_targets in deps.items():
+        if str(dep_from) not in specs or not isinstance(dep_targets, list):
+            return _make_merge_eval_error(
+                merge_input, "invalid-policy", "policy.unknown_dependency"
+            )
+        if len(dep_targets) > 64:
+            return _make_merge_eval_error(
+                merge_input, "resource-limit-exceeded", "input.resource_limit_exceeded"
+            )
+        for dep_to in dep_targets:
+            if str(dep_to) not in specs:
+                return _make_merge_eval_error(
+                    merge_input, "invalid-policy", "policy.unknown_dependency"
+                )
+    for nw_ob in nonwaivable_list:
+        if str(nw_ob) not in specs:
+            return _make_merge_eval_error(
+                merge_input, "invalid-policy", "policy.unknown_nonwaivable"
+            )
+
+    graph_err = _check_dependency_graph(deps)
+    if graph_err is not None:
+        return _make_merge_eval_error(merge_input, graph_err[0], graph_err[1])
+
+    seen_obs_by_id: dict[str, str] = {}
+    for obs in observations:
+        if not isinstance(obs, dict):
+            return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
+        obs_id = str(obs["identity"])
+        obs_canon = canonicalize_jcs(obs)
+        if obs_id in seen_obs_by_id and seen_obs_by_id[obs_id] != obs_canon:
+            return _make_merge_eval_error(
+                merge_input, "duplicate-identity", "evidence.duplicate_identity"
+            )
+        seen_obs_by_id[obs_id] = obs_canon
+        if int(obs["attempt"]) < 0 or int(obs["pull_request"]) < 1:  # type: ignore[arg-type]
+            return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
+
+    eval_tick = int(context["evaluation_tick"])  # type: ignore[arg-type]
+    win_start = int(context["window_start_tick"])  # type: ignore[arg-type]
+    win_end = int(context["window_end_tick"])  # type: ignore[arg-type]
+    if not (win_start <= win_end <= eval_tick):
+        return _make_merge_eval_error(merge_input, "invalid-context", "context.invalid_window")
+
+    trusted_producers = context["trusted_producers"]
+    trusted_issuers_list = context["trusted_grant_issuers"]
+    assert isinstance(trusted_producers, dict) and isinstance(trusted_issuers_list, list)
+    if (
+        len(trusted_producers) > 64
+        or any(isinstance(v, list) and len(v) > 64 for v in trusted_producers.values())
+        or len(trusted_issuers_list) > 64
+    ):
+        return _make_merge_eval_error(
+            merge_input, "resource-limit-exceeded", "input.resource_limit_exceeded"
+        )
+
+    required_set: set[str] = {str(x) for x in req_list}
     worklist = list(required_set)
     while worklist:
         cur = worklist.pop()
@@ -459,6 +669,10 @@ def _evaluate_merge_input_independent(
             if prereq not in required_set:
                 required_set.add(prereq)
                 worklist.append(prereq)
+    if len(required_set) > 64:
+        return _make_merge_eval_error(
+            merge_input, "resource-limit-exceeded", "policy.obligations_limit_exceeded"
+        )
     ordered_required = sorted(required_set, key=_utf16_key)
 
     policy_digest = hashlib.sha256(canonicalize_jcs(policy).encode("utf-8")).hexdigest()
@@ -466,11 +680,7 @@ def _evaluate_merge_input_independent(
     evidence_manifest_digest = hashlib.sha256(
         canonicalize_jcs({"observations": sorted_obs}).encode("utf-8")
     ).hexdigest()
-
-    trusted_producers = context["trusted_producers"]
-    assert isinstance(trusted_producers, dict)
-    win_start = int(context["window_start_tick"])  # type: ignore[arg-type]
-    win_end = int(context["window_end_tick"])  # type: ignore[arg-type]
+    evaluation_input_digest = compute_merge_evaluation_input_digest(merge_input)
 
     outcomes: list[dict[str, object]] = []
     for ob_id in ordered_required:
@@ -579,6 +789,7 @@ def _evaluate_merge_input_independent(
         "policy_id": policy["id"],
         "policy_digest": policy_digest,
         "evidence_manifest_digest": evidence_manifest_digest,
+        "evaluation_input_digest": evaluation_input_digest,
         "ordinary_eligibility": ordinary,
         "effective_eligibility": effective,
         "obligations": outcomes,
@@ -614,9 +825,18 @@ def _reconstruct_and_verify_receipt_vectors(
             if req_id not in by_id:
                 raise ContractValidationError(f"missing required golden vector for reconstruction: {req_id!r}")
         reconstructed = _evaluate_merge_input_independent(by_id[input_id]["document"], merge_builtins)  # type: ignore[arg-type]
+        if reconstructed.get("result_kind") != "receipt":
+            raise ContractValidationError(
+                f"{receipt_id} independent evaluation returned unexpected error: {reconstructed!r}"
+            )
         if reconstructed["evidence_manifest_digest"] != by_id[manifest_id]["sha256"]:
             raise ContractValidationError(
                 f"{receipt_id} evidence_manifest_digest mismatch against {manifest_id}"
+            )
+        expected_input_digest = compute_merge_evaluation_input_digest(by_id[input_id]["document"])  # type: ignore[arg-type]
+        if reconstructed["evaluation_input_digest"] != expected_input_digest:
+            raise ContractValidationError(
+                f"{receipt_id} evaluation_input_digest mismatch against {input_id}"
             )
         reconstructed_jcs = canonicalize_jcs(reconstructed)
         if reconstructed_jcs != by_id[receipt_id]["canonical_json"]:
@@ -677,6 +897,59 @@ def _validate_negative_conformance_cases(
         raise ContractValidationError(
             "receipt.schema.json failed to reject 64-hex sha256 digest with trailing newline"
         )
+
+    # Negative case 3: trusted_grant_issuers > 64 must be rejected by both merge and release schemas
+    merge_schema = schemas["merge-input.schema.json"]
+    release_schema = schemas["release-input.schema.json"]
+    over_issuers = [f"issuer-{i}" for i in range(65)]
+    mut_merge_issuers = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_merge_issuers["context"]["trusted_grant_issuers"] = over_issuers
+    try:
+        _validate_against_schema(mut_merge_issuers, merge_schema, merge_schema, "neg-merge-issuers-65")
+    except ContractValidationError:
+        pass
+    else:
+        raise ContractValidationError(
+            "merge-input.schema.json failed to reject 65 trusted_grant_issuers"
+        )
+
+    # Negative case 4: independent Python evaluator must return evaluation_error (never positive receipt)
+    # on dependency cycles, unsupported semantics, conflicting duplicate observation identities,
+    # inconsistent as-of contexts (evaluation_tick < window_end_tick), and 65 trusted_grant_issuers.
+    reg_doc = _load_strict_json(Path(__file__).resolve().parent / OBLIGATION_REGISTRY_FILENAME)
+    merge_builtins = reg_doc["evaluator_semantics"]["axio.merge.eval/1"]["builtin_obligations"]  # type: ignore[index]
+    eval_error_schema = schemas["evaluation-error.schema.json"]
+
+    mut_cycle = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_cycle["policy"]["dependencies"] = {"review": ["ci"], "ci": ["review"]}
+
+    mut_sem = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_sem["policy"]["semantics"] = "unsupported"
+
+    mut_dup = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    dup_obs = dict(mut_dup["observations"][0], tick=96)
+    mut_dup["observations"].append(dup_obs)
+
+    mut_asof = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_asof["context"]["evaluation_tick"] = 94
+
+    for label, err_input, exp_cat, exp_reason in (
+        ("cycle", mut_cycle, "invalid-policy", "policy.dependency_cycle"),
+        ("unsupported_semantics", mut_sem, "unsupported-semantics", "policy.unsupported_semantics"),
+        ("duplicate_identity", mut_dup, "duplicate-identity", "evidence.duplicate_identity"),
+        ("as_of_window", mut_asof, "invalid-context", "context.invalid_window"),
+        ("issuers_65", mut_merge_issuers, "resource-limit-exceeded", "input.resource_limit_exceeded"),
+    ):
+        err_out = _evaluate_merge_input_independent(err_input, merge_builtins)
+        _validate_against_schema(err_out, eval_error_schema, eval_error_schema, f"neg-eval-{label}")
+        if (
+            err_out.get("result_kind") != "evaluation_error"
+            or err_out.get("error_category") != exp_cat
+            or err_out.get("reason") != exp_reason
+        ):
+            raise ContractValidationError(
+                f"independent Python evaluator failed error check for {label}: got {err_out!r}"
+            )
 
 
 def _parse_graphql_sdl(

@@ -13,9 +13,12 @@
     reason = "regression test code fails loudly and exercises full conformance matrices"
 )]
 
+mod common;
+
 use axio_core::{
-    EvaluationOutcome, ObligationState, ReleaseEvaluationOutcome, evaluate, evaluate_release,
-    parse_and_validate_input, parse_and_validate_release_input, sha256_hex,
+    EvaluationOutcome, InputError, ObligationState, ReleaseEvaluationOutcome, evaluate,
+    evaluate_release, parse_and_validate_input, parse_and_validate_release_input,
+    parse_strict_json_value, sha256_hex,
 };
 use serde_json::{Value, json};
 use std::{
@@ -597,7 +600,7 @@ fn decision_5_release_matrix_all_seven_cases() {
 // Decision 3 — Uniform strict JSON decoding across ALL 7 CLI entry points
 // ---------------------------------------------------------------------------
 
-fn assert_eval_error_exit_2(args: &[&str], label: &str) {
+fn assert_eval_error_exit_2(args: &[&str], expected_reason: &str, label: &str) {
     let out = run_axio(args);
     assert_eq!(
         out.status.code(),
@@ -621,6 +624,12 @@ fn assert_eval_error_exit_2(args: &[&str], label: &str) {
         err_json["result_kind"].as_str(),
         Some("evaluation_error"),
         "{label}: expected result_kind=evaluation_error"
+    );
+    assert_eq!(
+        err_json["reason"].as_str(),
+        Some(expected_reason),
+        "{label}: expected reason={expected_reason:?}, got {:?}",
+        err_json["reason"]
     );
 }
 
@@ -688,14 +697,26 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
         "\"evaluation_tick\":9007199254740992",
         1,
     );
-    for (name, payload) in [
-        ("eval-dup-top.json", &dup_top_merge),
-        ("eval-dup-nested.json", &dup_nested_merge),
-        ("eval-float.json", &float_merge),
-        ("eval-unsafe-int.json", &unsafe_int_merge),
+    for (name, payload, expected_reason) in [
+        ("eval-dup-top.json", &dup_top_merge, "input.duplicate_key"),
+        (
+            "eval-dup-nested.json",
+            &dup_nested_merge,
+            "input.duplicate_key",
+        ),
+        ("eval-float.json", &float_merge, "input.non_integer_float"),
+        (
+            "eval-unsafe-int.json",
+            &unsafe_int_merge,
+            "input.unsafe_integer",
+        ),
     ] {
         let p = write_raw(&tmp, name, payload);
-        assert_eval_error_exit_2(&["evaluate", "--bundle", p.to_str().unwrap()], name);
+        assert_eval_error_exit_2(
+            &["evaluate", "--bundle", p.to_str().unwrap()],
+            expected_reason,
+            name,
+        );
     }
 
     // 2. verify: duplicate key on receipt + duplicate key on bundle
@@ -704,6 +725,10 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
         "\"policy_id\":\"standard\",\"policy_id\":\"standard\"",
         1,
     );
+    assert!(matches!(
+        parse_strict_json_value(dup_receipt.as_bytes()),
+        Err(InputError::DuplicateKey { ref key }) if key == "policy_id"
+    ));
     let dup_receipt_path = write_raw(&tmp, "verify-dup-receipt.json", &dup_receipt);
     let dup_bundle_path = write_raw(&tmp, "verify-dup-bundle.json", &dup_top_merge);
     assert_eval_error_exit_2(
@@ -714,6 +739,7 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
             "--receipt",
             dup_receipt_path.to_str().unwrap(),
         ],
+        "receipt.invalid",
         "verify-dup-receipt",
     );
     assert_eval_error_exit_2(
@@ -724,6 +750,7 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
             "--receipt",
             valid_merge_receipt_path.to_str().unwrap(),
         ],
+        "input.duplicate_key",
         "verify-dup-bundle",
     );
 
@@ -744,25 +771,63 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
     let explain_float = exc_receipt_str.replacen("\"first_tick\":90", "\"first_tick\":90.5", 1);
     let explain_unsafe =
         exc_receipt_str.replacen("\"first_tick\":90", "\"first_tick\":9007199254740992", 1);
+    assert!(matches!(
+        parse_strict_json_value(explain_dup.as_bytes()),
+        Err(InputError::DuplicateKey { ref key }) if key == "subject_id"
+    ));
+    assert!(matches!(
+        parse_strict_json_value(explain_float.as_bytes()),
+        Err(InputError::NonIntegerFloat)
+    ));
+    assert!(matches!(
+        parse_strict_json_value(explain_unsafe.as_bytes()),
+        Err(InputError::UnsafeInteger { .. })
+    ));
     for (name, payload) in [
         ("explain-dup.json", &explain_dup),
         ("explain-float.json", &explain_float),
         ("explain-unsafe.json", &explain_unsafe),
     ] {
         let p = write_raw(&tmp, name, payload);
-        assert_eval_error_exit_2(&["explain", "--receipt", p.to_str().unwrap()], name);
+        assert_eval_error_exit_2(
+            &["explain", "--receipt", p.to_str().unwrap()],
+            "receipt.invalid",
+            name,
+        );
     }
 
-    // 4. diff-policy: duplicate top-level key, duplicate nested dependencies key, duplicate nested obligation_specs key, float/unsafe int
+    // 4. diff-policy: duplicate top-level key, duplicate nested dependencies key, duplicate nested obligation_specs key, float, unsafe int
     let policy_dup_top = r#"{"id":"p1","id":"p1","semantics":"axio.merge.eval/1","required":["ci"],"dependencies":{},"exception_allowed":false,"nonwaivable":["ci"]}"#;
     let policy_dup_deps = r#"{"id":"p1","semantics":"axio.merge.eval/1","required":["ci","review"],"dependencies":{"review":["ci"],"review":["ci"]},"exception_allowed":false,"nonwaivable":["ci"]}"#;
     let policy_dup_specs = r#"{"id":"p1","semantics":"axio.merge.eval/1","required":["ci"],"dependencies":{},"exception_allowed":false,"nonwaivable":["ci"],"obligation_specs":{"custom":{"positive_outcomes":["ok"],"adverse_outcomes":["bad"]},"custom":{"positive_outcomes":["ok"],"adverse_outcomes":["bad"]}}}"#;
     let policy_float = r#"{"id":"p1","semantics":"axio.merge.eval/1","required":["ci"],"dependencies":{},"exception_allowed":1.5,"nonwaivable":["ci"]}"#;
-    for (name, payload) in [
-        ("diff-policy-dup-top.json", policy_dup_top),
-        ("diff-policy-dup-deps.json", policy_dup_deps),
-        ("diff-policy-dup-specs.json", policy_dup_specs),
-        ("diff-policy-float.json", policy_float),
+    let policy_unsafe_int = r#"{"id":"p1","semantics":"axio.merge.eval/1","required":["ci"],"dependencies":{},"exception_allowed":9007199254740992,"nonwaivable":["ci"]}"#;
+    for (name, payload, expected_reason) in [
+        (
+            "diff-policy-dup-top.json",
+            policy_dup_top,
+            "policy.duplicate_key",
+        ),
+        (
+            "diff-policy-dup-deps.json",
+            policy_dup_deps,
+            "policy.duplicate_key",
+        ),
+        (
+            "diff-policy-dup-specs.json",
+            policy_dup_specs,
+            "policy.duplicate_key",
+        ),
+        (
+            "diff-policy-float.json",
+            policy_float,
+            "policy.non_integer_float",
+        ),
+        (
+            "diff-policy-unsafe-int.json",
+            policy_unsafe_int,
+            "policy.unsafe_integer",
+        ),
     ] {
         let p = write_raw(&tmp, name, payload);
         assert_eval_error_exit_2(
@@ -773,6 +838,7 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
                 "--to-policy",
                 p.to_str().unwrap(),
             ],
+            expected_reason,
             name,
         );
     }
@@ -796,16 +862,20 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
     assert_ne!(rel_dup, valid_rel_str);
     assert_ne!(rel_float, valid_rel_str);
     assert_ne!(rel_unsafe, valid_rel_str);
-    for (name, payload) in [
-        ("eval-rel-dup.json", &rel_dup),
-        ("eval-rel-float.json", &rel_float),
-        ("eval-rel-unsafe.json", &rel_unsafe),
+    for (name, payload, expected_reason) in [
+        ("eval-rel-dup.json", &rel_dup, "input.duplicate_key"),
+        ("eval-rel-float.json", &rel_float, "input.non_integer_float"),
+        ("eval-rel-unsafe.json", &rel_unsafe, "input.unsafe_integer"),
     ] {
         let p = write_raw(&tmp, name, payload);
-        assert_eval_error_exit_2(&["evaluate-release", "--bundle", p.to_str().unwrap()], name);
+        assert_eval_error_exit_2(
+            &["evaluate-release", "--bundle", p.to_str().unwrap()],
+            expected_reason,
+            name,
+        );
     }
 
-    // 6. verify-release: duplicate key on release receipt & unsafe int on release receipt
+    // 6. verify-release: duplicate key on release receipt & unsafe int (size_bytes) on release receipt
     let rel_rec_dup =
         valid_rel_receipt_str.replacen("\"policy_id\":", "\"policy_id\":\"dup\",\"policy_id\":", 1);
     assert_ne!(rel_rec_dup, valid_rel_receipt_str);
@@ -820,7 +890,31 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
             "--artifacts-dir",
             "examples/release-acceptance/artifacts",
         ],
+        "input.duplicate_key",
         "verify-release-dup-receipt",
+    );
+
+    let size_marker = "\"size_bytes\":";
+    let (before_size, after_size) = valid_rel_receipt_str
+        .split_once(size_marker)
+        .expect("release receipt must contain size_bytes");
+    let rest_after_digits = after_size.trim_start_matches(|c: char| c.is_ascii_digit() || c == ' ');
+    let rel_rec_unsafe_size =
+        format!("{before_size}{size_marker}9007199254740992{rest_after_digits}");
+    assert_ne!(rel_rec_unsafe_size, valid_rel_receipt_str);
+    let rel_rec_unsafe_path = write_raw(&tmp, "ver-rel-unsafe-size.json", &rel_rec_unsafe_size);
+    assert_eval_error_exit_2(
+        &[
+            "verify-release",
+            "--bundle",
+            valid_rel_path,
+            "--receipt",
+            rel_rec_unsafe_path.to_str().unwrap(),
+            "--artifacts-dir",
+            "examples/release-acceptance/artifacts",
+        ],
+        "input.unsafe_integer",
+        "verify-release-unsafe-size-bytes",
     );
 
     // 7. reconcile-release: duplicate key on authorization & unsafe int on publication
@@ -839,6 +933,7 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
             "--authorization",
             auth_dup_path.to_str().unwrap(),
         ],
+        "input.duplicate_key",
         "reconcile-release-dup-auth",
     );
 
@@ -857,7 +952,29 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
             "--publication",
             pub_unsafe_path.to_str().unwrap(),
         ],
+        "input.unsafe_integer",
         "reconcile-release-unsafe-pub",
+    );
+
+    // 8. serde_json arbitrary_precision pseudo-map spoofing rejected (literal and \u-escaped)
+    assert!(matches!(
+        parse_strict_json_value(br#"{"$serde_json::private::Number":"100"}"#),
+        Err(InputError::Validation { .. })
+    ));
+    assert!(matches!(
+        parse_strict_json_value(br#"{"\u0024serde_json::private::Number":"100"}"#),
+        Err(InputError::Validation { .. })
+    ));
+    let spoof_merge = valid_merge_str.replacen(
+        "\"evaluation_tick\":100",
+        "\"evaluation_tick\":{\"$serde_json::private::Number\":\"100\"}",
+        1,
+    );
+    let spoof_path = write_raw(&tmp, "eval-spoof-serde-num.json", &spoof_merge);
+    assert_eval_error_exit_2(
+        &["evaluate", "--bundle", spoof_path.to_str().unwrap()],
+        "input.validation_failed",
+        "eval-spoof-serde-num",
     );
 }
 
@@ -865,13 +982,7 @@ fn decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints() {
 fn adr_0001_decisions_3_5_7_9_amendments_present_and_consistent_status() {
     let adr = fs::read_to_string("docs/adr/0001-m0-3-minimum-contract.md")
         .expect("read docs/adr/0001-m0-3-minimum-contract.md");
-    let is_proposed = adr.contains("status: draft")
-        && adr.contains("**Status:** `proposed — awaiting owner sign-off`");
-    let is_accepted = adr.contains("status: accepted") && adr.contains("**Status:** `accepted`");
-    assert!(
-        is_proposed ^ is_accepted,
-        "ADR 0001 must have consistent pre-ratification (draft/proposed) or post-ratification (accepted) status"
-    );
+    common::assert_valid_adr_ratification_status(&adr);
     for required in [
         "strict decoder responsibilities",
         "JSON Schema 2020-12 responsibilities",
@@ -888,4 +999,26 @@ fn adr_0001_decisions_3_5_7_9_amendments_present_and_consistent_status() {
             "ADR 0001 must contain amended clause {required:?}"
         );
     }
+}
+
+#[test]
+fn adr_status_parser_accepts_both_valid_pairs_and_rejects_quoted_body_mismatches() {
+    let valid_proposed = "---\ntitle: ADR 0001\nstatus: draft\n---\n\n# ADR 0001\n\n**Status:** `proposed — awaiting owner sign-off`\\\n**Date:** 2026-12-14\n\n## 1. Body\nPreviously `status: accepted` or **Status:** `accepted` was discussed.\n";
+    assert_eq!(
+        common::validate_adr_ratification_status(valid_proposed).unwrap(),
+        ("draft", "proposed — awaiting owner sign-off")
+    );
+
+    let valid_accepted = "---\ntitle: ADR 0001\nstatus: accepted\n---\n\n# ADR 0001\n\n**Status:** `accepted`\\\n**Date:** 2026-12-14\n\n## 1. Body\nTransitioned from `status: draft` and **Status:** `proposed — awaiting owner sign-off`.\n";
+    assert_eq!(
+        common::validate_adr_ratification_status(valid_accepted).unwrap(),
+        ("accepted", "accepted")
+    );
+
+    // Mismatch where frontmatter stays draft, header changes to accepted, and body quotes the old proposed string:
+    let sneaky_mismatch = "---\ntitle: ADR 0001\nstatus: draft\n---\n\n# ADR 0001\n\n**Status:** `accepted`\\\n**Date:** 2026-12-14\n\n## 1. Body\nTransition note: formerly **Status:** `proposed — awaiting owner sign-off`.\n";
+    assert!(common::validate_adr_ratification_status(sneaky_mismatch).is_err());
+
+    let reverse_mismatch = "---\ntitle: ADR 0001\nstatus: accepted\n---\n\n# ADR 0001\n\n**Status:** `proposed — awaiting owner sign-off`\n\n## 1. Body\nNote: **Status:** `accepted`.\n";
+    assert!(common::validate_adr_ratification_status(reverse_mismatch).is_err());
 }

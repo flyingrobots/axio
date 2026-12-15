@@ -35,7 +35,7 @@ pub use contract::{
     Subject, ValidityInterval, VerificationReport,
 };
 pub use diff::{DiffPolicyError, diff_policy, diff_policy_batch, diff_policy_inputs};
-pub use eval::evaluate;
+pub use eval::{compute_merge_evaluation_input_digest, evaluate};
 pub use explain::explain_receipt;
 pub use in_toto::build_in_toto_decision_statement;
 pub use jcs::{
@@ -44,21 +44,23 @@ pub use jcs::{
 };
 pub use parse::{
     InputError, parse_and_validate_input, parse_and_validate_policy, parse_strict_json_value,
+    validate_merge_input_structure,
 };
 pub use registry::{ObligationRegistry, OutcomePolarity, RegistryError};
 pub use release::{
     ArtifactMismatch, IN_TOTO_RELEASE_PREDICATE_TYPE, InTotoReleaseStatement, MAX_ARTIFACTS,
     ObservedPublication, ObservedPublicationStatus, PublicationAuthorization,
     PublicationReconciliation, RELEASE_AUTHORIZATION_SCHEMA, RELEASE_ERROR_SCHEMA,
-    RELEASE_EVALUATOR_SEMANTICS, RELEASE_INPUT_SCHEMA, RELEASE_PROFILE, RELEASE_PUBLICATION_SCHEMA,
-    RELEASE_RECEIPT_SCHEMA, RELEASE_RECONCILIATION_SCHEMA, ReleaseArtifact,
-    ReleaseEvaluationOutcome, ReleaseInput, ReleaseObservation, ReleaseReceipt,
-    ReleaseReceiptPredicate, ReleaseSubject, ReleaseVerificationError, ReleaseVerificationReport,
-    build_in_toto_release_statement, builtin_release_obligation_specs,
-    compute_artifact_manifest_digest, evaluate_release, is_valid_sha256_hex,
+    RELEASE_EVALUATION_INPUT_DOMAIN, RELEASE_EVALUATOR_SEMANTICS, RELEASE_INPUT_SCHEMA,
+    RELEASE_PROFILE, RELEASE_PUBLICATION_SCHEMA, RELEASE_RECEIPT_SCHEMA,
+    RELEASE_RECONCILIATION_SCHEMA, ReleaseArtifact, ReleaseEvaluationOutcome, ReleaseInput,
+    ReleaseObservation, ReleaseReceipt, ReleaseReceiptPredicate, ReleaseSubject,
+    ReleaseVerificationError, ReleaseVerificationReport, build_in_toto_release_statement,
+    builtin_release_obligation_specs, compute_artifact_manifest_digest,
+    compute_release_evaluation_input_digest, evaluate_release, is_valid_sha256_hex,
     parse_and_validate_release_input, parse_observed_publication, parse_publication_authorization,
-    parse_release_receipt, reconcile_publication, validate_artifact_name, verify_release_bytes,
-    verify_release_digests,
+    parse_release_receipt, reconcile_publication, validate_artifact_name,
+    validate_release_input_structure, verify_release_bytes, verify_release_digests,
 };
 pub use verify::{VerificationError, verify_receipt};
 
@@ -72,6 +74,8 @@ pub const ERROR_SCHEMA: &str = "axio.merge.error/1";
 pub const MERGE_PROFILE: &str = "merge/1";
 /// Normative v1 evaluator semantics identifier.
 pub const EVALUATOR_SEMANTICS: &str = "axio.merge.eval/1";
+/// Normative domain separator for canonical merge evaluation-input digests.
+pub const MERGE_EVALUATION_INPUT_DOMAIN: &str = "axio.merge.evaluation_input/1";
 /// Domain separator for merge decision receipts.
 pub const RESULT_KIND_RECEIPT: &str = "receipt";
 /// Domain separator for structured evaluation errors.
@@ -86,6 +90,10 @@ pub const IN_TOTO_PREDICATE_TYPE: &str =
 pub const MAX_INPUT_BYTES: usize = 16 * 1024 * 1024;
 /// Maximum required obligations or `obligation_specs` entries in a policy.
 pub const MAX_OBLIGATIONS: usize = 64;
+/// Maximum trusted producer entries per obligation or distinct obligation keys in `trusted_producers`.
+pub const MAX_TRUSTED_PRODUCERS: usize = 64;
+/// Maximum authorized exception grant issuers in `trusted_grant_issuers`.
+pub const MAX_TRUSTED_GRANT_ISSUERS: usize = 64;
 /// Maximum observation entries in a merge input bundle.
 pub const MAX_OBSERVATIONS: usize = 4096;
 /// Maximum acyclic dependency depth across obligations.

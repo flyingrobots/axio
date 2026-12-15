@@ -44,6 +44,7 @@ fn validate_receipt_envelope(receipt: &MergeReceipt) -> Result<(), VerificationE
     }
     if !is_valid_sha256_hex(&receipt.policy_digest)
         || !is_valid_sha256_hex(&receipt.evidence_manifest_digest)
+        || !is_valid_sha256_hex(&receipt.evaluation_input_digest)
     {
         return Err(VerificationError::InvalidReceipt {
             message: "receipt digest fields must be 64 lowercase hex characters".to_owned(),

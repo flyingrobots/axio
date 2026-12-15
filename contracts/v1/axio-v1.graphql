@@ -148,6 +148,7 @@ type MergeReceipt {
   policy_id: String!
   policy_digest: Sha256Hex!
   evidence_manifest_digest: Sha256Hex!
+  evaluation_input_digest: Sha256Hex!
   ordinary_eligibility: Boolean!
   effective_eligibility: Boolean!
   obligations: [ObligationOutcome!]!
