@@ -1,26 +1,47 @@
+---
+title: Documentation
+summary: Repository documentation spine routing to Axio charters, quickstarts, v1 contracts, profiles, integration guides, workflows, examples, and experimental reports.
+type: reference
+visibility: public
+authors: [James Ross, Gemini 3.1 Pro]
+created: 2026-12-11T23:00:00-08:00
+updated: 2026-12-15T01:15:00-08:00
+related: [flyingrobots/axio#4, ../README.md, ../ROADMAP.md]
+---
+
 # Documentation
 
-Start with the experiment charter, standalone quickstart, and decision records to understand what Axio implements today and what remains unauthorized. Every page in this tree distinguishes **Implemented capabilities**, **Demonstrated guarantees**, **Outstanding evidence**, and **Authorized deployment**: today only offline evaluation and read-only shadow pilot use are authorized, with **no production enforcement** and **no live publication** authorized.
+Start with the experiment charter, standalone quickstart, and decision records to understand what Axio implements today and what remains unauthorized. Every page in this tree distinguishes **Implemented capabilities**, **Demonstrated guarantees**, **Outstanding evidence**, and **Authorized deployment**: only offline evaluation and read-only shadow pilot use are authorized, with **no production enforcement** and **no live publication** authorized.
 
 ## Documentation index
 
-Table 1 routes to the living guides, profiles, integration handoffs, and decision records in this repository.
+Table 1 routes to every durable guide, contract reference, provider profile, integration handoff, operational workflow, executable walkthrough, and experimental report in this repository.
 
 | Page | Job |
 | --- | --- |
-| [M0 comparison charter](m0/README.md) | Offline fixtures, expected decisions, and the comparison rubric |
-| [Standalone quickstart](quickstart.md) | Four offline commands for evaluate, verify, explain, and counterfactual policy diff |
-| [Taskalisk shadow integration](integration/taskalisk-shadow.md) | Read-only Taskalisk `gate`/`admit` inventory and M2a shadow adapter mapping |
+| [M0 comparison charter](m0/README.md) | Frozen 18-case synthetic fixtures, expected decisions, and comparison rubric |
+| [Standalone quickstart](quickstart.md) | Offline walkthrough for merge evaluation, verification, explanation, policy diff, and M3 release commands |
+| [Normative v1 contracts](../contracts/v1/README.md) | GraphQL SDL, Draft 2020-12 JSON Schemas, RFC 8785 rules, default obligation registry, and Python 3 verifiers |
+| [ADR 0001 — M0.3 minimum contract](adr/0001-m0-3-minimum-contract.md) | Proposed eleven M0.3 contract decisions (awaiting owner sign-off) |
+| [GitHub merge profile (`github-merge-v1`)](profiles/github-merge-v1.md) | M2b provider operations, non-atomic TOCTOU disclosures, fail-closed guard, rollback rules, and promotion gate |
+| [Taskalisk shadow integration](integration/taskalisk-shadow.md) | Read-only Taskalisk `gate`/`admit` inventory, M2a shadow adapter mapping, and 8-category comparison contract |
 | [Wesley CLI upstream handoff](integration/wesley-cli-handoff.md) | Six upstream `wesley-cli-rust` parity requirements before retiring handwritten CLI dispatch |
-| [GitHub merge profile (`github-merge-v1`)](profiles/github-merge-v1.md) | M2b provider operations, non-atomic TOCTOU disclosures, fail-closed guard, and promotion gate |
-| [Post-merge finding feedback loop](workflow/post-merge-findings.md) | Outside-`axio-core` process and remediation ledger for material post-merge review findings |
-| [ADR 0001 — M0.3 minimum contract](adr/0001-m0-3-minimum-contract.md) | Proposed M0.3 contract decisions (awaiting owner sign-off) |
-| [RFC index](rfc/README.md) | Index of RFCs: founding design and integration proposals |
+| [Post-merge finding feedback loop](workflow/post-merge-findings.md) | Outside-`axio-core` operational triage workflow and remediation ledger for material post-merge review findings |
+| [Real-world Taskalisk standalone demo](../examples/taskalisk-standalone-demo/README.md) | Eight-step offline evaluation and counterfactual replay over retained `flyingrobots/taskalisk` pull requests |
+| [Release acceptance walkthrough](../examples/release-acceptance/README.md) | Exact-byte M3 release evaluation, verification, and three-fact publication reconciliation example |
+| [M0.2 experiment harness charter](../experiments/m0/README.md) | Blind input assembly, three-candidate isolation, and operational benchmark reproduction |
+| [M0.2 comparative evaluation report](../experiments/m0/REPORT.md) | Unweighted ten-criterion results across Python, Regorus/Rego, and constrained Rust candidates |
+| [Cross-architecture canonical conformance](../experiments/cross-arch/README.md) | Offline Docker and native GitHub Actions `arm64`/`x86_64` RFC 8785 digest parity evidence |
+| [CodeRabbit policy experiment protocol](../experiments/coderabbit/PROTOCOL.md) | Preregistered counterfactual research protocol, adjudication rubric, and causal boundaries |
+| [CodeRabbit initial feasibility report](../experiments/coderabbit/FEASIBILITY_REPORT.md) | Twelve-PR retrospective feasibility measurements, pre-/post-termination waiting split, and prospective hypotheses |
+| [RFC index](rfc/README.md) | Index of founding design records and Taskalisk integration RFCs |
 | [ADR index](adr/README.md) | Index of architecture decision records |
 | [Delivery roadmap](../ROADMAP.md) | Staged delivery gates and four-state status separation from foundation through M3 |
 
-_Table 1. Repository documentation index. Use the RFC index for founding designs, the ADR index for consumer decisions, and the roadmap for delivery gates and status separation._
+_Table 1. Repository documentation spine. Start with the quickstart for hands-on use, the v1 contracts for wire conformance, and the RFC and ADR indexes for architectural boundaries._
+
+New durable pages are added to Table 1 in the same change that introduces them so readers and agents have a single entry point.
 
 ## Status boundaries
 
-When a conflict appears, the ratified founding design in `rfc/founding/` governs. Implementation claims belong only under **Implemented capabilities** until retained empirical evidence moves them to **Demonstrated guarantees**, and no capability enters enforced or published production use without closing **Outstanding evidence** and receiving explicit owner authorization under **Authorized deployment**.
+When a conflict appears, the ratified founding design in `rfc/founding/` governs. Implementation claims belong only under **Implemented capabilities** until retained empirical evidence moves them to **Demonstrated guarantees**, and no capability enters enforced or published production use without closing **Outstanding evidence** and receiving explicit owner authorization under **Authorized deployment** (agent-written pages in this tree remain ready for human editorial review).

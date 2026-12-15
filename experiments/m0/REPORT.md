@@ -3,13 +3,15 @@ title: M0.2 comparative evaluation report
 summary: Unweighted ten-criterion comparison of Python stdlib, Regorus executing Rego, and a constrained dedicated Rust evaluator against the frozen M0 merge corpus, with M0.3 recommendation and counter-evidence.
 type: explanation
 visibility: public
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T10:15:00-08:00
+updated: 2026-12-15T01:20:00-08:00
 related: [flyingrobots/axio#15, flyingrobots/axio#16, README.md, results/report.json, ../../docs/m0/README.md, ../../ROADMAP.md]
 ---
 
 # M0.2 comparative evaluation report
 
-This report synthesizes the measured M0.2 comparison evidence for all three Axio evaluator candidates against the frozen five-file M0 corpus pinned in [manifest.json](manifest.json). Every claim traces directly to retained artifacts under `experiments/m0/results/` and [in-toto-assessment.md](candidates/regorus-rego/in-toto-assessment.md). No M0.3 decision is ratified by this report; it is prepared for owner review at the M0.3 gate.
+This report synthesizes the measured M0.2 comparison evidence for all three Axio evaluator candidates against the frozen five-file M0 corpus pinned in [the M0.2 experiment manifest](manifest.json). Every claim traces directly to retained artifacts under `experiments/m0/results/` and [the Candidate 2 in-toto Statement v1 assessment](candidates/regorus-rego/in-toto-assessment.md). No M0.3 decision is ratified by this report; it is prepared for owner review at the M0.3 gate.
 
 > [!NOTE]
 > This report is agent-written and pending human editorial review and M0.3 owner ratification.
@@ -60,7 +62,7 @@ Every unavailable measurement above is left explicitly marked rather than estima
 
 ## 4. in-toto Statement v1 assessment summary
 
-Candidate 2 produced a concrete four-question assessment in [in-toto-assessment.md](candidates/regorus-rego/in-toto-assessment.md) backed by a unit-tested Statement v1 witness in [in-toto-witness.json](candidates/regorus-rego/in-toto-witness.json).
+Candidate 2 produced a concrete four-question assessment in [the in-toto Statement v1 assessment](candidates/regorus-rego/in-toto-assessment.md) backed by a unit-tested Statement v1 witness in [the validated in-toto JSON witness](candidates/regorus-rego/in-toto-witness.json).
 
 - **Evidence representation:** Supported for subject-bound observation records, provided Axio defines a canonical subject digest convention (for non-digest tokens) and models pagination completeness as an explicit collector snapshot attestation rather than an implicit property of individual statements.
 - **Decision representation:** Supported directly — `predicate.decision.receipt` carries the canonical `axio.m0.2.receipt/1` object and `predicate.decision.decision_digest.sha256` binds it to its RFC 8785 digest (`f8720a18...` for `success`), keeping DSSE signatures and runtime provenance outside the canonical decision digest.
@@ -109,11 +111,21 @@ To guard against confirmation bias toward Rust, M0.3 review must weigh four conc
 
 Stopping here for owner review preserves the M0.2/M0.3 boundary: no backend, schema notation, wire format, canonical encoding, trust model, or enforcement profile is ratified until M0.3.
 
-## Appendices
+## 7. Appendices
+
+Section 7 records the production provenance, verification checks, and editorial review state of this report.
 
 ### Colophon
 
-- **Date:** 2026-12-14
-- **Authors:** Antigravity (Gemini 4 Neon, Medium) under James Ross's M0.2 charter and delegated execution authorization.
-- **Checks applied:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked` (including `tests/m0_report.rs`), `git diff --check`, and local link verification.
-- **Review status:** Agent-written; independent Baker Street review pending on PR #24; human editorial review and M0.3 owner ratification pending.
+Table 7.1 summarizes the authorship, formatting checks, and pending human review status for this comparative report.
+
+| Field | Detail |
+| --- | --- |
+| Date | 2026-12-15 |
+| Authors | Gemini 3.1 Pro (delegated M0.2 comparison agent under James Ross's M0.2 charter) |
+| Checks applied | `wide-md --check`, `tests/doc_hygiene.rs`, `tests/m0_report.rs`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, and `git diff --check` |
+| Human review status | Agent-written and ready for human review (not yet human-reviewed) |
+
+_Table 7.1. Authorship, automated verification checks, and human editorial review status for the M0.2 comparative evaluation report._
+
+All retained comparison JSON outputs under `experiments/m0/results/` remain reproducible offline from the pinned five-file M0 corpus.

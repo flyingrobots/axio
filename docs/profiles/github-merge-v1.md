@@ -1,4 +1,15 @@
-# GitHub Merge Enforcement Profile (`github-merge-v1`)
+---
+title: GitHub merge enforcement profile (github-merge-v1)
+summary: M2b GitHub provider operations, preconditions, event reconciliation, non-atomic TOCTOU disclosures, privilege isolation, rollback rules, and promotion gate.
+type: reference
+visibility: public
+authors: [Gemini 3.1 Pro]
+created: 2026-12-14T19:20:00Z
+updated: 2026-12-15T01:15:00-08:00
+related: [flyingrobots/axio#30, ../adr/0001-m0-3-minimum-contract.md, ../../ROADMAP.md]
+---
+
+# GitHub merge enforcement profile (`github-merge-v1`)
 
 This profile specifies the exact GitHub provider operations, current preconditions, supported events, unsupported atomic guarantees, privilege-isolation boundaries, operational recovery and rollback rules, and promotion gate for Axio merge acceptance evaluation.
 
@@ -25,6 +36,8 @@ The `github-merge-v1` adapter operates strictly over captured or one-shot reconc
 
 _Table 1. GitHub provider operations and current preconditions for `github-merge-v1`._
 
+Any provider observation failing its completeness or identity precondition maps to `incomplete` (`unknown`) rather than a positive outcome.
+
 ## Supported events and reconciliation
 
 Evaluation triggers on explicit state changes and one-shot reconciliation (never an indefinite polling loop):
@@ -40,6 +53,8 @@ Evaluation triggers on explicit state changes and one-shot reconciliation (never
 
 _Table 2. Supported events and deterministic reconciliation rules in `crates/axio-adapters/src/enforce.rs`._
 
+Reconciling state through explicit events and full snapshot recapture prevents missed webhooks from leaving stale receipts active.
+
 ## Unsupported atomic guarantees and TOCTOU disclosure
 
 GitHub does not provide a single atomic snapshot across pull-request metadata, check runs, reviews, review threads, and merge execution. Accordingly, `github-merge-v1` explicitly discloses the following unsupported guarantees:
@@ -50,6 +65,8 @@ GitHub does not provide a single atomic snapshot across pull-request metadata, c
 4. **Refusal of unsupported atomicity profiles:** Any deployment configuration setting `requires_provider_atomicity: true` when `provider_supports_atomicity: false` is unconditionally refused with `RefusalCode::UnsupportedAtomicityProfile`.
 5. **Cross-workflow duplicate check names under one GitHub App (`app_slug`):** GitHub Check Runs identify the producing GitHub App (`app_slug`, which is `"github-actions"` for every GitHub Actions workflow in a repository) and check `name`, without a workflow-file identifier. While `normalize_github_snapshot` fails closed (`CollectionState::Incomplete`) whenever two distinct check-run `id`s report the same `(app_slug, name, run_attempt)`, unequal `run_attempt` values across two distinct workflows that reuse the same job `name` cannot be distinguished from a re-run of one workflow; unique check names per `app_slug` are therefore a mandatory profile precondition.
 
+Any enforcement deployment must tolerate these non-atomic boundaries through conditional merge checks and native repository rulesets.
+
 ## Privilege isolation
 
 `EnforcedGateGuard::evaluate_enforced` enforces four structural privilege boundaries before reading or verifying any receipt:
@@ -59,6 +76,8 @@ GitHub does not provide a single atomic snapshot across pull-request metadata, c
 - **Trusted status publisher:** Acceptance check statuses MUST be published by `StatusPublisher::TrustedApp` with least-privilege credentials isolated from candidate-controlled workflows. Any configuration using `StatusPublisher::CandidateToken` is refused (`RefusalCode::CandidateControlledPublisher`).
 - **No recursive acceptance check:** The Axio check name (`self_check_name`) MUST be non-empty and MUST NOT appear in `required_checks`. Recursive configurations are refused (`RefusalCode::RecursiveRequiredCheck`).
 - **No favorable failure projection:** Every `EnforcedVerdict::Refused(_)` projects to `ProviderCheckStatus::Failure`. Outages, malformed receipts, unsupported versions, subject mismatches, replay verification failures, and negative receipts never map to `success`, `neutral`, or `skipped`.
+
+Enforcing these five privilege boundaries ensures untrusted pull-request code cannot supply its own policy, trust roster, or status check.
 
 ## Fail-closed refusal, operational recovery, and rollback
 
@@ -79,14 +98,18 @@ Silent fallback from `GateMode::Enforced` to legacy admission is forbidden. Reve
 2. Execute the transition from `GateMode::Enforced` to `GateMode::Shadow` and retain the emitted `RollbackAuditRecord` (`silent_fallback: false`, `native_protections_preserved: true`).
 3. Keep native GitHub branch protections and required upstream checks intact throughout and after rollback; any rollback request with `preserve_native_protections: false` is refused (`RollbackError::NativeProtectionsMustBePreserved`).
 
+Requiring an audited human rollback record eliminates silent downgrade paths when enforced evaluation refuses a candidate.
+
 ## Promotion gate
 
 **Production enforcement is NOT authorized by this profile or by M2b conformance tests.**
 
-Promoting `github-merge-v1` from shadow mode to an authoritative required check requires a separate human owner ADR containing all of the following evidence (per [ROADMAP.md](../../ROADMAP.md) and [Founding Design §§10–11, 17](../rfc/founding/Ratified%20Ridition%E2%84%A2.md)):
+Promoting `github-merge-v1` from shadow mode to an authoritative required check requires a separate human owner ADR containing all of the following evidence (per [the delivery roadmap](../../ROADMAP.md) and [Founding Design §§10–11, 17](<../rfc/founding/Ratified Ridition™.md>)):
 
 1. **Separate owner ADR:** Explicit human authorization ratifying the exact enforcement profile, policy authority, and accepted non-atomic limitations.
 2. **Zero unresolved false-positive eligibility:** Any observed false-positive eligibility blocks promotion until investigated, remediated, and re-demonstrated.
 3. **Live shadow pilot evidence:** Retention and classification of real repository shadow-mode decisions against observed outcomes over a live shadow pilot (proposed **30 days**, subject to owner confirmation — not a deadline or proof of correctness).
 4. **Counterfactual policy impact:** At least one concrete acceptance-policy comparison informed by retained evidence bundles (`diff_policy_batch`) preserving original receipts untouched.
 5. **Verified fail-closed refusal and rollback:** Demonstrated refusal on outage, tampering, subject drift, and privilege violations, plus a tested authorized rollback preserving native protections.
+
+Until all five items are ratified in a separate owner ADR, `github-merge-v1` remains an agent-written, offline-tested specification ready for human review.

@@ -1,20 +1,37 @@
-# Post-Merge Review Finding Feedback Loop
+---
+title: Post-merge review finding feedback loop
+summary: Operational workflow and Draft 2020-12 remediation-ledger specification for tracking material post-merge review findings outside axio-core.
+type: how-to
+visibility: public
+authors: [Gemini 3.1 Pro]
+created: 2026-12-14T20:25:00Z
+updated: 2026-12-15T01:15:00-08:00
+related: [flyingrobots/axio#59, ../../experiments/coderabbit/PROTOCOL.md, ../../experiments/coderabbit/FEASIBILITY_REPORT.md]
+---
+
+# Post-merge review finding feedback loop
 
 This document defines the lightweight operational workflow for turning material post-merge review findings into tracked corrective work. It lives strictly outside `crates/axio-core/` and reuses existing repository issue and pull request tracking (including Taskalisk DAG issues where appropriate).
 
 > [!IMPORTANT]
 > **Architectural and authorization boundary.** This workflow operates strictly outside `crates/axio-core/` and does **not** alter `axio.merge.eval/1`, v1 schemas, or deterministic receipt verification. Recording or reconciling a finding never grants automatic merge authority, branch-protection changes, or cross-repo write authority.
 
-## 1. Status Separation
+## 1. Status separation
 
-Per [the documentation index](../README.md), this workflow distinguishes four states:
+Per [the documentation index](../README.md), Table 1.1 separates implemented ledger checks from prospective pilot evidence and deployment authority.
 
-- **Implemented capabilities:** Schema-validated remediation ledger (`remediation-ledger.schema.json`), reconciled feasibility ledger (`remediation-ledger.json`), and offline completeness verification (`tests/post_merge_feedback.rs`).
-- **Demonstrated guarantees:** Offline tests prove every material finding (`genuine_defect` or `correctness_or_reliability_risk`) in [the feasibility adjudication ledger](../../experiments/coderabbit/adjudication.json) has a valid, non-duplicate reconciliation entry with explicit disposition and authorization boundaries.
-- **Outstanding evidence:** Prospective 30-day shadow pilot validation of post-merge finding turnaround times and cross-repo triage cadence.
-- **Authorized deployment:** Offline evaluation and documentation/ledger tracking only; **no production enforcement**, **no live publication**, and **no unauthorized cross-repo writes** are authorized.
+| Status dimension | Current state |
+| --- | --- |
+| Implemented capabilities | Schema-validated remediation ledger (`remediation-ledger.schema.json`), reconciled feasibility ledger (`remediation-ledger.json`), and offline completeness verification (`tests/post_merge_feedback.rs`). |
+| Demonstrated guarantees | Offline tests prove every material finding (`genuine_defect` or `correctness_or_reliability_risk`) in [the feasibility adjudication ledger](../../experiments/coderabbit/adjudication.json) has a valid, non-duplicate reconciliation entry with explicit disposition and authorization boundaries. |
+| Outstanding evidence | Prospective 30-day shadow pilot validation of post-merge finding turnaround times and cross-repo triage cadence. |
+| Authorized deployment | Offline evaluation and documentation/ledger tracking only; **no production enforcement**, **no live publication**, and **no unauthorized cross-repo writes** are authorized. |
 
-## 2. When a Finding Enters the Feedback Loop
+_Table 1.1. Four-state status separation for the post-merge finding feedback loop._
+
+Keeping this loop outside `crates/axio-core/` ensures operational triage never contaminates pure deterministic receipt evaluation.
+
+## 2. When a finding enters the feedback loop
 
 A post-merge review finding enters this workflow when all three conditions hold:
 
@@ -24,9 +41,9 @@ A post-merge review finding enters this workflow when all three conditions hold:
 
 Non-material findings (`documentation_improvement`, `maintainability_improvement`, `style_or_preference`, `duplicate_finding`, `incorrect_or_inapplicable`) and `indeterminate` items remain recorded in the adjudication ledger and do not require mandatory corrective tracking unless an owner promotes them.
 
-## 3. Required Remediation Ledger Fields
+## 3. Required remediation ledger fields
 
-Every material finding is tracked in a Draft 2020-12 JSON Schema–validated ledger ([remediation-ledger.schema.json](../../experiments/coderabbit/remediation-ledger.schema.json)). Table 1 defines every required field on each ledger entry.
+Every material finding is tracked in a Draft 2020-12 JSON Schema–validated ledger ([the remediation ledger JSON Schema](../../experiments/coderabbit/remediation-ledger.schema.json)). Table 3.1 defines every required field on each ledger entry.
 
 | Field | Type / Constraint | Purpose |
 | --- | --- | --- |
@@ -38,15 +55,15 @@ Every material finding is tracked in a Draft 2020-12 JSON Schema–validated led
 | `category` | `genuine_defect` \| `correctness_or_reliability_risk` | Materiality classification matching `adjudication.json` |
 | `severity` | `critical` \| `high` \| `medium` \| `low` | Assessed severity matching `adjudication.json` |
 | `independent_detection_history` | Non-empty array of detection events | Chronological record of every reviewer or CI check that detected the defect, with `detector`, `observed_at`, `reference`, and `timing_relative_to_merge` |
-| `disposition` | Closed enum (Table 2) | Current reconciliation state of the finding |
+| `disposition` | Closed enum (Table 3.2) | Current reconciliation state of the finding |
 | `corrective_task_or_pr` | Non-empty string or `null` | Linked issue or PR (for example `flyingrobots/axio#57`), or `null` when awaiting cross-repo authorization |
 | `verification_evidence` | `{ status, references, summary }` | Concrete test, commit, or check references once verified, or explicit `pending` / `not_applicable` status |
 
-_Table 1. Required fields for every entry in a post-merge remediation ledger._
+_Table 3.1. Required fields for every entry in a post-merge remediation ledger._
 
-### 3.1. Closed Disposition Enum
+### 3.1. Closed disposition enum
 
-Table 2 defines the closed set of allowed `disposition` values enforced by [remediation-ledger.schema.json](../../experiments/coderabbit/remediation-ledger.schema.json).
+Table 3.2 defines the closed set of allowed `disposition` values enforced by [the remediation ledger JSON Schema](../../experiments/coderabbit/remediation-ledger.schema.json).
 
 | Disposition | `corrective_task_or_pr` | Meaning |
 | --- | --- | --- |
@@ -56,21 +73,32 @@ Table 2 defines the closed set of allowed `disposition` values enforced by [reme
 | `superseded` | String or `null` | Underlying code or contract was replaced before remediation was needed |
 | `wont_fix_with_rationale` | String or `null` | Owner explicitly accepted the risk or declined the change with documented rationale in `verification_evidence.summary` or `notes` |
 
-_Table 2. Closed disposition values and schema invariants._
+_Table 3.2. Closed disposition values and schema invariants._
 
-## 4. Operational Triage Procedure
+Requiring `corrective_task_or_pr: null` on `awaiting_cross_repo_authorization` prevents unapproved cross-repository issue creation while keeping every finding visible.
+
+## 4. Operational triage procedure
+
+Follow these five ordered steps whenever an asynchronous review comment arrives after a pull request has merged:
 
 1. **Adjudicate and deduplicate:** Classify the late finding in `adjudication.json` and record all independent detectors (`codex`, `baker_street`, `ci`, `human_reviewer`, etc.) with exact observation timestamps.
-2. **Check repository ownership:**
-   - **In-repo finding (`flyingrobots/axio`):** Link the finding to an existing or newly opened Taskalisk-tracked issue or PR, set `disposition` to `tracked_in_repo`, and record the planned verification scope in `verification_evidence`.
-   - **Cross-repo finding (for example `flyingrobots/taskalisk`):** Record the finding with `disposition: "awaiting_cross_repo_authorization"` and `corrective_task_or_pr: null`. Do **not** push branches, open issues, or modify files in the external repository until the repository owner grants explicit authorization.
-3. **Close with verification evidence:** Once a corrective PR merges and its regression tests pass, update `disposition` to `remediated_in_pr`, set `verification_evidence.status` to `verified`, and record the commit SHA, PR number, and test target in `verification_evidence.references`.
-4. **Verify offline:** Run `cargo test --test post_merge_feedback --locked` to verify Draft 2020-12 schema conformance, 1-to-1 coverage of every material finding in `adjudication.json`, valid local documentation links, and zero machine-local paths.
+2. **Track in-repository findings (`flyingrobots/axio`):** Link the finding to an existing or newly opened Taskalisk-tracked issue or PR, set `disposition` to `tracked_in_repo`, and record the planned verification scope in `verification_evidence`.
+3. **Hold cross-repository findings (for example `flyingrobots/taskalisk`):** Record the finding with `disposition: "awaiting_cross_repo_authorization"` and `corrective_task_or_pr: null`, and do **not** push branches, open issues, or modify files in the external repository until the owner grants explicit authorization.
+4. **Close with verification evidence:** Once a corrective PR merges and its regression tests pass, update `disposition` to `remediated_in_pr`, set `verification_evidence.status` to `verified`, and record the commit SHA, PR number, and test target in `verification_evidence.references`.
+5. **Verify offline:** Run `cargo test --test post_merge_feedback --locked` to verify Draft 2020-12 schema conformance, 1-to-1 coverage of every material finding in `adjudication.json`, valid local documentation links, and zero machine-local paths.
 
-## 5. Feasibility Experiment Reconciliation Summary
+Completing Step 5 confirms that no adjudicated material defect lacks an explicit owner disposition and verification trail.
 
-[The reconciled feasibility ledger](../../experiments/coderabbit/remediation-ledger.json) accounts for all **13 material findings** (`8` `genuine_defect`, `5` `correctness_or_reliability_risk`) documented in [the initial feasibility report](../../experiments/coderabbit/FEASIBILITY_REPORT.md):
+## 5. Feasibility experiment reconciliation summary
 
-- **`flyingrobots/axio#34` (4 findings — 2 exclusive to CodeRabbit, 2 independently caught earlier by Codex):** All 4 are reconciled with `disposition: "remediated_in_pr"` and verified against `flyingrobots/axio#62` (`22dfbe6`: exception golden vector manifest digest, `AppliedException.original_state` enum restriction, trailing-newline SHA-256 regex rejection, and normative v1 obligation registry).
-- **`flyingrobots/taskalisk#431` (5 exclusive findings) and `flyingrobots/taskalisk#525` (4 exclusive findings):** All 9 are reconciled with `disposition: "awaiting_cross_repo_authorization"` and `corrective_task_or_pr: null`, surfacing them for separate owner authorization without touching `flyingrobots/taskalisk`.
-- **Prospective post-feasibility tracking (`flyingrobots/axio#64`, 3 post-merge CodeRabbit test comments arriving 5m17s after merge):** Recorded in `prospective_entries` (`cr-axio-64-4921077111`, `cr-axio-64-4921077123`, `cr-axio-64-4921077133`) and remediated in `flyingrobots/axio#66` (`flyingrobots/axio#65`) while preserving the 1-to-1 baseline bijection between `entries` and the frozen 12-PR `adjudication.json` sample.
+[The reconciled feasibility ledger](../../experiments/coderabbit/remediation-ledger.json) accounts for all **13 material findings** (`8` `genuine_defect`, `5` `correctness_or_reliability_risk`) documented in [the initial feasibility report](../../experiments/coderabbit/FEASIBILITY_REPORT.md), plus prospective post-merge tracking:
+
+| Source pull requests | Finding count | Disposition and verification status |
+| --- | --- | --- |
+| `flyingrobots/axio#34` | `4` (`2` exclusive to CodeRabbit, `2` caught earlier by Codex) | All `4` reconciled with `disposition: "remediated_in_pr"` and verified against `flyingrobots/axio#62` (`22dfbe6`). |
+| `flyingrobots/taskalisk#431` and `flyingrobots/taskalisk#525` | `9` (`5` on `#431`, `4` on `#525`, all exclusive to CodeRabbit) | All `9` reconciled with `disposition: "awaiting_cross_repo_authorization"` and `corrective_task_or_pr: null` pending separate owner authorization. |
+| `flyingrobots/axio#64` (`prospective_entries`) | `3` post-merge test comments (`5m17s` after merge) | Recorded in `prospective_entries` (`cr-axio-64-4921077111`, `cr-axio-64-4921077123`, `cr-axio-64-4921077133`) and remediated in `flyingrobots/axio#66` (`flyingrobots/axio#65`). |
+
+_Table 5.1. Reconciliation summary across retrospective feasibility findings and prospective post-merge comments._
+
+Every material post-merge finding in the repository sample is accounted for without mutating neighboring repositories (this workflow guide is agent-written and ready for human review).

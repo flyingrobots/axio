@@ -3,7 +3,9 @@ title: Cross-architecture canonical conformance (arm64 and x86_64)
 summary: Offline Docker linux/arm64 and linux/amd64 canonical receipt digest parity evidence and reproduction instructions for Axio merge and release evaluation.
 type: reference
 visibility: public
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T19:55:00Z
+updated: 2026-12-15T01:20:00-08:00
 related: [flyingrobots/axio#44, ../../contracts/v1/README.md, ../../examples/release-acceptance/README.md]
 ---
 
@@ -13,7 +15,7 @@ This directory retains offline cross-architecture canonical receipt conformance 
 
 ## Recorded parity results
 
-All three canonical inputs produce byte-identical RFC 8785 (JCS) receipts and in-toto Statement v1 envelopes across `aarch64` and `x86_64`. Machine-readable evidence is retained in [results.json](results.json).
+All three canonical inputs produce byte-identical RFC 8785 (JCS) receipts and in-toto Statement v1 envelopes across `aarch64` and `x86_64`. Machine-readable evidence is retained in [the cross-architecture conformance ledger](results.json).
 
 | Input | Source | Canonical receipt SHA-256 (`arm64` == `x86_64`) | Bytes | in-toto Statement v1 SHA-256 (`arm64` == `x86_64`) |
 | --- | --- | --- | --- | --- |
@@ -23,7 +25,11 @@ All three canonical inputs produce byte-identical RFC 8785 (JCS) receipts and in
 
 _Table 1. Byte-identical canonical receipt and in-toto Statement v1 SHA-256 digests observed across `linux/arm64` (`aarch64`) and `linux/amd64` (`x86_64`) with `--network=none`._
 
+Matching every 64-character SHA-256 digest confirms zero architecture-dependent integer width, endianness, or hash-map ordering drift.
+
 ## Environment metadata
+
+Table 2 records the pinned container images, toolchains, and hermetic execution settings used on both targets.
 
 | Field | `arm64` container | `x86_64` container |
 | --- | --- | --- |
@@ -37,7 +43,11 @@ _Table 1. Byte-identical canonical receipt and in-toto Statement v1 SHA-256 dige
 
 _Table 2. Containerized offline execution environments for the two architectures._
 
+Pinning the exact Bookworm base image digest and `LC_ALL=C` / `TZ=UTC` eliminates ambient OS differences while noting that local `linux/amd64` Docker runs on Apple Silicon use user-mode emulation rather than separate physical x86_64 hardware.
+
 ## Reproduction
+
+Run Listing 1 from the repository root to rebuild both offline containers, verify digest parity, and remove temporary images afterward.
 
 ```bash
 # Build and run offline linux/arm64 conformance
@@ -54,4 +64,4 @@ docker rmi axio-cross-arch:arm64 axio-cross-arch:amd64
 
 _Listing 1. Local Docker reproduction commands for offline `arm64` and `x86_64` canonical conformance._
 
-Continuous integration also enforces native `x86_64` (`ubuntu-latest`) and `arm64` (`macos-latest`) canonical digest parity and the M3 release rehearsal in [.github/workflows/cross-arch-conformance.yml](../../.github/workflows/cross-arch-conformance.yml).
+Continuous integration also enforces native `x86_64` (`ubuntu-latest`) and `arm64` (`macos-latest`) canonical digest parity and the M3 release rehearsal in [.github/workflows/cross-arch-conformance.yml](../../.github/workflows/cross-arch-conformance.yml) (this reference page is agent-written and ready for human review).

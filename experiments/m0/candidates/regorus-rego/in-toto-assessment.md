@@ -3,13 +3,15 @@ title: in-toto Statement v1 representation and verification assessment
 summary: Concrete answers to the four M0.2 in-toto Statement v1 questions, backed by a validated JSON witness and deterministic offline digest check.
 type: explanation
 visibility: public
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T09:45:00-08:00
+updated: 2026-12-15T01:20:00-08:00
 related: [flyingrobots/axio#11, README.md, in-toto-witness.json, src/in_toto.rs]
 ---
 
 # in-toto Statement v1 representation and verification assessment
 
-This assessment evaluates whether the [in-toto Attestation Statement v1](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md) specification can represent both the evidence Axio consumes and the acceptance decisions Axio produces, and draws an explicit boundary between deterministic offline verification and operations that require external trust material or environmental effects. A concrete, unit-tested witness is committed at [in-toto-witness.json](in-toto-witness.json) and verified offline by [src/in_toto.rs](src/in_toto.rs).
+This assessment evaluates whether the [in-toto Attestation Statement v1](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md) specification can represent both the evidence Axio consumes and the acceptance decisions Axio produces, and draws an explicit boundary between deterministic offline verification and operations that require external trust material or environmental effects. A concrete, unit-tested witness is committed at [the validated Statement v1 witness fixture](in-toto-witness.json) and verified offline by [src/in_toto.rs](src/in_toto.rs).
 
 ## 1. Can in-toto Statement v1 represent evidence Axio consumes?
 
@@ -28,7 +30,7 @@ in-toto Statement v1 is therefore suitable as a standardized envelope for indivi
 
 ## 2. Can in-toto Statement v1 represent an Axio decision and its supporting evidence references?
 
-**Yes, directly, while preserving provenance separation outside the canonical decision digest.** The committed witness [in-toto-witness.json](in-toto-witness.json) models the `success` case from `docs/m0/` as a valid `https://in-toto.io/Statement/v1` document:
+**Yes, directly, while preserving provenance separation outside the canonical decision digest.** The committed [Statement v1 witness fixture](in-toto-witness.json) models the `success` case from `docs/m0/` as a valid `https://in-toto.io/Statement/v1` document:
 
 - `subject[0]` binds `axio:subject:example/project/pr/7:B2..H2:I2` to the SHA-256 digest of its RFC 8785 canonical subject descriptor (`67c708b0...`).
 - `predicateType` identifies the experimental Axio decision predicate (`https://axio.example/predicates/m0.2-decision/v1`).
@@ -67,4 +69,4 @@ An offline Statement v1 check cannot by itself establish live supply-chain or fo
 
 _Table 4.1. Verification and execution operations that require external trust material, network access, or provider side effects._
 
-Keeping Table 3.1 inside the pure evaluator/verifier core and isolating Table 4.1 in explicit adapters lets Axio adopt in-toto Statement v1 as an interoperable wire format for both evidence and decisions without compromising deterministic offline replay.
+Keeping Table 3.1 inside the pure evaluator/verifier core and isolating Table 4.1 in explicit adapters lets Axio adopt in-toto Statement v1 as an interoperable wire format for both evidence and decisions without compromising deterministic offline replay (this explanation is agent-written and ready for human review).

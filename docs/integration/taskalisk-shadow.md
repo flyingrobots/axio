@@ -1,8 +1,19 @@
-# Taskalisk Read-Only Inventory and Shadow Integration (M2a)
+---
+title: Taskalisk read-only inventory and shadow integration
+summary: Read-only inventory of Taskalisk gate and admit surfaces and M2a shadow-mode adapter and 8-category comparison contract.
+type: reference
+visibility: public
+authors: [Gemini 3.1 Pro]
+created: 2026-12-14T19:15:00Z
+updated: 2026-12-15T01:15:00-08:00
+related: [flyingrobots/axio#29, flyingrobots/axio#47, ../adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md]
+---
+
+# Taskalisk read-only inventory and shadow integration (M2a)
 
 This document records the read-only observation inventory of Taskalisk's `gate` and `admit` commands and specifies Axio's M2a shadow-mode adapter and comparison consumer. Every structure and field listed below was verified directly against the Taskalisk repository (`flyingrobots/taskalisk`) without modifying Taskalisk. Under M2a shadow mode, legacy Taskalisk admission remains authoritative in every branch and `authorizes_merge` is always `false`.
 
-## Inspection Scope and Read-Only Boundary
+## Inspection scope and read-only boundary
 
 This inventory was produced strictly read-only from four Taskalisk source modules; zero files in the Taskalisk repository were modified, staged, or generated. Keeping Taskalisk untouched preserves the HEXAGON dependency direction established in [ADR: Consume Axio Eligibility Through Replaceable Adapters](../adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) (D3–D7) and [ROADMAP](../../ROADMAP.md) (M2a).
 
@@ -17,7 +28,7 @@ _Table 1. Taskalisk source modules inspected read-only to ground the M2a adapter
 
 All Axio-side integration code lives exclusively inside [`crates/axio-adapters/src/taskalisk.rs`](../../crates/axio-adapters/src/taskalisk.rs) and is tested offline in [`crates/axio-adapters/tests/taskalisk_shadow.rs`](../../crates/axio-adapters/tests/taskalisk_shadow.rs), leaving `axio-core` completely free of Taskalisk knowledge.
 
-## Verified Taskalisk Observation Inventory
+## Verified Taskalisk observation inventory
 
 Taskalisk separates raw GitHub evidence collection (`PullRequestGate` and `taskalisk gate`) from candidate-head admission evaluation (`taskalisk admit`). Both commands read GitHub only, re-read the PR head SHA after all other reads to detect head movement, and never merge or authorize a merge.
 
@@ -57,7 +68,9 @@ _Figure 1. Shadow-mode data flow from shared Taskalisk observations to legacy ad
 
 _Table 2. Verified observation fields in `PullRequestGate` and `HeadCheck`. Every field is read-only evidence scoped to one head commit._
 
-### Review Receipts and Gate Output (`crates/taskalisk/src/gate.rs` and `gate/receipt.rs`)
+Bounded pagination refuses partial reads up front rather than passing truncated check lists downstream.
+
+### Review receipts and gate output (`crates/taskalisk/src/gate.rs` and `gate/receipt.rs`)
 
 `taskalisk gate` parses marker-block comments (`<!-- taskalisk.review_receipt -->`) into `Receipt` values with unique JSON keys, rejecting edited, hidden, malformed, or untrusted-author receipts. Its emitted `taskalisk.merge_gate` 1.0.0 event explicitly hardcodes `"authorizes_merge": false` and reports `review.status` as `"current"`, `"stale"`, `"missing"`, or `"unsettled"` (fail-closed when a trusted reviewer posts a later unreadable receipt).
 
@@ -71,7 +84,9 @@ _Table 2. Verified observation fields in `PullRequestGate` and `HeadCheck`. Ever
 
 _Table 3. Verified review receipt and merge-gate evidence rules in Taskalisk. Neither `gate` nor `admit` ever authorizes a merge._
 
-### Legacy Admission Semantics (`crates/taskalisk/src/admit.rs`)
+Strict marker-block decoding ensures edited or unreadable comments fail closed as `unsettled`.
+
+### Legacy admission semantics (`crates/taskalisk/src/admit.rs`)
 
 `taskalisk admit` evaluates the `PullRequestGate` snapshot against `--head SHA`, optional `--require-reviewer` roster entries, and `--check` exclusions (so an admission check does not gate itself), then re-reads `head_now`. It emits `taskalisk.merge_admission` 1.0.0 with `admitted: refusals.is_empty()` and exits `0` when admitted, `1` when refused, or `2` on read error.
 
@@ -88,7 +103,9 @@ _Table 3. Verified review receipt and merge-gate evidence rules in Taskalisk. Ne
 
 _Table 4. Complete inventory of legacy refusal codes verified in `crates/taskalisk/src/admit.rs`. Every refusal reflects a concrete observation predicate._
 
-## Mapping to Axio `MergeInput` and Shadow Isolation Rules
+Recording each underlying condition rather than a single boolean lets the shadow adapter preserve factual provenance.
+
+## Mapping to Axio `MergeInput` and shadow isolation rules
 
 The Axio adapter (`crates/axio-adapters/src/taskalisk.rs`) translates `TaskaliskObservationSnapshot` into a normative `axio_core::MergeInput` bundle without collapsing raw evidence into the legacy `admitted` boolean. `ShadowConsumer::compare` then classifies the shadow Axio outcome against `LegacyAdmissionOutcome` while enforcing strict shadow isolation.
 
@@ -103,7 +120,9 @@ The Axio adapter (`crates/axio-adapters/src/taskalisk.rs`) translates `Taskalisk
 
 _Table 5. Normative mapping from Taskalisk observations to Axio v1 bundles and shadow comparison classifications. No shadow failure, refusal, malformed receipt, or disagreement can alter legacy authority._
 
-## Exact-Subject Comparison Contract and 8-Category Audit Reporting
+Keeping legacy authority invariant across all shadow outcomes prevents evaluator regressions from blocking or permitting merges during pilot observation.
+
+## Exact-subject comparison contract and 8-category audit reporting
 
 `ShadowConsumer::compare` never counts a comparison toward `ComparableAgreement` unless every comparability invariant holds simultaneously:
 
@@ -129,8 +148,8 @@ _Table 6. All eight shadow comparison classifications and their separate denomin
 
 `ShadowAuditSummary::from_records(&[ShadowComparisonRecord])` preserves all eight category counts, disagreement direction counts (`legacy_eligible_axio_ineligible` and `legacy_ineligible_axio_eligible`), and separate denominators (`total_records == comparable_denominator + non_comparable_count + operational_failure_count`) so non-comparable exclusions and operational failures never dilute or inflate comparable agreement rates.
 
-### Current Taskalisk Base and Integration SHA Gap (Stage C)
+### Current Taskalisk base and integration SHA gap (stage c)
 
 As verified in Table 2, Taskalisk's `PullRequestGate` currently records `head` (`headRefOid`) and `base` (`baseRefName`), but does not yet capture the base commit SHA (`baseRefOid`) or integration candidate commit SHA (`mergeCommit` / merge-group SHA) on `taskalisk.merge_admission` outputs. Until Taskalisk emits those coordinates in Stage C, `LegacySubjectCoordinates` represents each coordinate explicitly as `Option<_>`, and any legacy outcome missing `base_sha` or `integration_sha` is classified fail-closed as `IncompleteOrIncomparable` rather than counted toward `ComparableAgreement`.
 
-Because `normalize_taskalisk_snapshot` emits standard `axio_core::MergeInput` bundles with no Taskalisk-only extensions in `axio-core`, any independently constructed non-Taskalisk `MergeInput` carrying equivalent subject, policy, context, and observations produces byte-identical canonical receipt bytes (HEXAGON Laws III and VI).
+Because `normalize_taskalisk_snapshot` emits standard `axio_core::MergeInput` bundles with no Taskalisk-only extensions in `axio-core`, any independently constructed non-Taskalisk `MergeInput` carrying equivalent subject, policy, context, and observations produces byte-identical canonical receipt bytes (HEXAGON Laws III and VI; agent-written reference, ready for human review).

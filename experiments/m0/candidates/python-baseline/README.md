@@ -3,7 +3,9 @@ title: Candidate 1 — Native protections and Python 3 standard-library baseline
 summary: Architecture, GitHub native-protection assumptions versus script-supplied semantics, zero-dependency RFC 8785 JCS canonicalization, CLI usage, and finite research outcome for M0.2 Candidate 1.
 type: reference
 visibility: public
+authors: [Gemini 3.1 Pro]
 created: 2026-12-14T09:45:00-08:00
+updated: 2026-12-15T01:20:00-08:00
 related: [flyingrobots/axio#10, ../../README.md, ../../../../docs/m0/README.md]
 ---
 
@@ -48,7 +50,7 @@ Making this split explicit shows which M0 requirements native protections can ap
 
 ## 3. Zero-dependency RFC 8785 (JCS) canonicalization
 
-Python's built-in `json.dumps(..., sort_keys=True)` is not RFC 8785 compliant because it sorts object keys by Unicode code point rather than UTF-16 code unit order and does not implement ECMAScript `Number::toString` formatting for IEEE-754 floats. Candidate 1 therefore implements an independent RFC 8785 serializer in [jcs.py](jcs.py) using only the Python 3 standard library.
+Python's built-in `json.dumps(..., sort_keys=True)` is not RFC 8785 compliant because it sorts object keys by Unicode code point rather than UTF-16 code unit order and does not implement ECMAScript `Number::toString` formatting for IEEE-754 floats. Candidate 1 therefore implements an independent RFC 8785 serializer in [the zero-dependency JCS serializer module](jcs.py) using only the Python 3 standard library.
 
 | Component | File | Responsibility |
 | --- | --- | --- |
@@ -75,4 +77,4 @@ cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- grade --
 
 _Listing 4.1. Candidate 1 CLI subcommands, unit test runner, and isolated M0.2 harness grading invocation._
 
-The `evaluate` subcommand writes canonical RFC 8785 JCS bytes to stdout with no trailing newline and exits `0` for a receipt or `1` for an `evaluation_error`, matching the M0.2 experimental contract.
+The `evaluate` subcommand writes canonical RFC 8785 JCS bytes to stdout with no trailing newline and exits `0` for a receipt or `1` for an `evaluation_error`, matching the M0.2 experimental contract (this reference page is agent-written and ready for human review).
