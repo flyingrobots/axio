@@ -733,11 +733,11 @@ pub fn parse_release_receipt(bytes: &[u8]) -> Result<ReleaseReceipt, InputError>
         });
     }
     validate_artifacts_list(&receipt.artifacts, false)?;
-    if receipt.subject_id.trim().is_empty()
-        || receipt.version.trim().is_empty()
-        || receipt.target_registry.trim().is_empty()
-        || receipt.source_commit.trim().is_empty()
-        || receipt.policy_id.trim().is_empty()
+    if receipt.subject_id.is_empty()
+        || receipt.version.is_empty()
+        || receipt.target_registry.is_empty()
+        || receipt.source_commit.is_empty()
+        || receipt.policy_id.is_empty()
     {
         return Err(InputError::Validation {
             message: "release receipt required string fields must not be empty".to_owned(),

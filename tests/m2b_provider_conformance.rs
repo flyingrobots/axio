@@ -1325,10 +1325,90 @@ fn reconcile_events_fails_closed_independently_of_order_on_conflicting_duplicate
     assert!(state_a.requires_full_reconciliation);
     assert!(!state_b.eligibility_valid);
     assert!(state_b.requires_full_reconciliation);
+    assert_eq!(
+        state_a, state_b,
+        "ReconciledState must be completely permutation-invariant on conflicting duplicate event_ids"
+    );
 
     // True idempotent webhook redelivery (identical payload) continues to succeed cleanly.
     let idempotent = reconcile_events(&[pass_ev.clone(), pass_ev]);
     assert!(idempotent.eligibility_valid);
     assert!(!idempotent.requires_full_reconciliation);
     assert_eq!(idempotent.duplicate_event_ids, vec!["ev-collision-1"]);
+}
+
+#[test]
+fn enforced_guard_and_shadow_consumer_reject_omitted_exception_field_upfront() {
+    use axio_adapters::{
+        LegacyAdmissionOutcome, LegacySubjectCoordinates, ShadowAxioResult, ShadowComparisonClass,
+        ShadowComparisonExpectations, ShadowConsumer,
+    };
+
+    let input = normalize_github_snapshot(
+        &green_snapshot(),
+        baseline_policy(),
+        baseline_context(),
+        None,
+    )
+    .unwrap();
+    let (input_bytes, receipt_bytes, _) = evaluate_to_canonical_bytes(&input);
+    let receipt_str = std::str::from_utf8(&receipt_bytes).unwrap();
+    let without_exception = receipt_str.replacen(",\"exception\":null", "", 1);
+    assert_ne!(without_exception, receipt_str);
+
+    let auth = authoritative_for(&input);
+    let decision = EnforcedGateGuard::evaluate_enforced(
+        &trusted_profile_config(),
+        &input.subject,
+        &auth,
+        &input_bytes,
+        Some(without_exception.as_bytes()),
+    );
+    assert_eq!(
+        decision.verdict,
+        EnforcedVerdict::Refused(RefusalCode::InvalidOrMalformedReceipt)
+    );
+
+    let legacy = LegacyAdmissionOutcome {
+        pull_request: format!(
+            "{}#{}",
+            input.subject.repository, input.subject.pull_request
+        ),
+        expected_head: input.subject.head.clone(),
+        eligible: true,
+        subject: LegacySubjectCoordinates {
+            repository: Some(input.subject.repository.clone()),
+            pull_request: Some(input.subject.pull_request),
+            target: Some(input.subject.target.clone()),
+            base_sha: Some(input.subject.base.clone()),
+            head_sha: Some(input.subject.head.clone()),
+            integration_sha: Some(input.subject.integration.clone()),
+        },
+        collection_complete: true,
+        refusals: Vec::new(),
+    };
+    let expectations = ShadowComparisonExpectations {
+        expected_policy_id: input.policy.id.clone(),
+        expected_policy_digest: auth.expected_policy_digest,
+        expected_trusted_producers: auth.expected_trusted_producers,
+    };
+    let shadow_rec = ShadowConsumer::compare(
+        &legacy,
+        &expectations,
+        &input_bytes,
+        ShadowAxioResult::ReceiptBytes(without_exception.into_bytes()),
+    );
+    assert_eq!(
+        shadow_rec.classification,
+        ShadowComparisonClass::MalformedReceipt
+    );
+    assert!(
+        shadow_rec
+            .detail
+            .as_deref()
+            .unwrap_or_default()
+            .contains("exception"),
+        "expected upfront missing-exception detail, got {:?}",
+        shadow_rec.detail
+    );
 }

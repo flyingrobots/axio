@@ -1258,3 +1258,426 @@ fn verify_release_independent_rejects_malformed_bundles_and_undeclared_artifacts
         rel_rec_v2.evaluation_input_digest
     );
 }
+
+#[test]
+fn adapter_check_collisions_fail_closed_across_reruns_taskalisk_and_slash_delimiters() {
+    let seed = ci_input();
+    let pr = GitHubPullRequestSnapshot {
+        repository: seed.subject.repository.clone(),
+        number: seed.subject.pull_request,
+        base_ref: seed.subject.target.clone(),
+        base_sha: seed.subject.base.clone(),
+        head_sha: seed.subject.head.clone(),
+        merge_commit_sha: seed.subject.integration.clone(),
+        captured_tick: 100,
+    };
+
+    // (a) Multi-attempt rerun after same-attempt collision MUST fail closed on qualified ci:runner/unit.
+    let snap_rerun = GitHubSnapshot {
+        pull_request: pr.clone(),
+        check_runs: GitHubCheckRunPage {
+            runs: vec![
+                check("wf1-100", "unit", 1, "failure"),
+                check("wf2-200", "unit", 1, "failure"),
+                check("wf2-300", "unit", 2, "success"),
+            ],
+            total_count: 3,
+            page: 1,
+            pages_total: 1,
+            truncated: false,
+        },
+        reviews: GitHubReviewPage {
+            reviews: vec![],
+            truncated: false,
+        },
+        threads: GitHubThreadPage {
+            unresolved_count: 0,
+            truncated: false,
+            observed_tick: 98,
+            producer: "threads".to_owned(),
+        },
+    };
+    let mut q_pol = seed.policy.clone();
+    q_pol.required = vec!["ci:runner/unit".to_owned()];
+    q_pol.nonwaivable = vec!["ci:runner/unit".to_owned()];
+    q_pol.obligation_specs = Some(BTreeMap::from([(
+        "ci:runner/unit".to_owned(),
+        ObligationSpec {
+            positive_outcomes: vec!["success".to_owned()],
+            adverse_outcomes: vec!["failure".to_owned()],
+        },
+    )]));
+    let mut q_ctx = seed.context.clone();
+    q_ctx
+        .trusted_producers
+        .insert("ci:runner/unit".to_owned(), vec!["runner".to_owned()]);
+    let q_input = normalize_github_snapshot(&snap_rerun, q_pol.clone(), q_ctx.clone(), None)
+        .expect("normalize multi-attempt collision");
+    assert!(
+        !confirms(&q_input),
+        "qualified ci:runner/unit must remain unestablished when workflow collision occurred at attempt 1"
+    );
+
+    // (b) Slash delimiter aliasing: ("team", "ci/unit", 1, "failure") vs ("team/ci", "unit", 2, "success")
+    let mut r_slash_a = check("s-1", "ci/unit", 1, "failure");
+    r_slash_a.app_slug = "team".to_owned();
+    let mut r_slash_b = check("s-2", "unit", 2, "success");
+    r_slash_b.app_slug = "team/ci".to_owned();
+    let snap_slash = GitHubSnapshot {
+        pull_request: pr,
+        check_runs: GitHubCheckRunPage {
+            runs: vec![r_slash_a, r_slash_b],
+            total_count: 2,
+            page: 1,
+            pages_total: 1,
+            truncated: false,
+        },
+        reviews: GitHubReviewPage {
+            reviews: vec![],
+            truncated: false,
+        },
+        threads: GitHubThreadPage {
+            unresolved_count: 0,
+            truncated: false,
+            observed_tick: 98,
+            producer: "threads".to_owned(),
+        },
+    };
+    let mut slash_pol = seed.policy.clone();
+    slash_pol.required = vec!["ci:team/ci/unit".to_owned()];
+    slash_pol.nonwaivable = vec!["ci:team/ci/unit".to_owned()];
+    slash_pol.obligation_specs = Some(BTreeMap::from([(
+        "ci:team/ci/unit".to_owned(),
+        ObligationSpec {
+            positive_outcomes: vec!["success".to_owned()],
+            adverse_outcomes: vec!["failure".to_owned()],
+        },
+    )]));
+    let mut slash_ctx = seed.context.clone();
+    slash_ctx.trusted_producers.insert(
+        "ci:team/ci/unit".to_owned(),
+        vec!["team".to_owned(), "team/ci".to_owned()],
+    );
+    let slash_gh_in =
+        normalize_github_snapshot(&snap_slash, slash_pol.clone(), slash_ctx.clone(), None)
+            .expect("normalize slash collision");
+    assert!(!confirms(&slash_gh_in));
+}
+
+#[test]
+fn taskalisk_same_attempt_check_id_collisions_fail_closed_across_all_modes() {
+    let seed = ci_input();
+    let mut q_pol = seed.policy.clone();
+    q_pol.required = vec!["ci:runner/unit".to_owned()];
+    q_pol.nonwaivable = vec!["ci:runner/unit".to_owned()];
+    q_pol.obligation_specs = Some(BTreeMap::from([(
+        "ci:runner/unit".to_owned(),
+        ObligationSpec {
+            positive_outcomes: vec!["success".to_owned()],
+            adverse_outcomes: vec!["failure".to_owned()],
+        },
+    )]));
+    let mut q_ctx = seed.context.clone();
+    q_ctx
+        .trusted_producers
+        .insert("ci:runner/unit".to_owned(), vec!["runner".to_owned()]);
+
+    let tk_snap = TaskaliskObservationSnapshot {
+        repository: seed.subject.repository.clone(),
+        pull_request: seed.subject.pull_request,
+        base_ref: seed.subject.target.clone(),
+        base_sha: seed.subject.base.clone(),
+        head_now_sha: seed.subject.head.clone(),
+        head_sha: seed.subject.head.clone(),
+        integration_sha: seed.subject.integration.clone(),
+        cross_repository: false,
+        collection_complete: true,
+        captured_tick: 100,
+        checks: vec![
+            taskalisk_run("tk-100", "unit", TaskaliskCheckState::Passed, 1),
+            taskalisk_run("tk-200", "unit", TaskaliskCheckState::Passed, 1),
+        ],
+        review_receipts: vec![],
+        threads: TaskaliskThreadSummary {
+            unresolved_count: 0,
+            open_review_requests: 0,
+            observed_tick: 98,
+            producer: "threads".to_owned(),
+            complete: true,
+        },
+    };
+    let tk_agg =
+        normalize_taskalisk_snapshot(&tk_snap, seed.policy.clone(), seed.context.clone(), None)
+            .unwrap();
+    assert!(!confirms(&tk_agg));
+    let tk_qual = normalize_taskalisk_snapshot(&tk_snap, q_pol, q_ctx, None).unwrap();
+    assert!(!confirms(&tk_qual));
+
+    let mut unq_pol = seed.policy;
+    unq_pol.required = vec!["ci/unit".to_owned()];
+    unq_pol.nonwaivable = vec!["ci/unit".to_owned()];
+    unq_pol.obligation_specs = Some(BTreeMap::from([(
+        "ci/unit".to_owned(),
+        ObligationSpec {
+            positive_outcomes: vec!["success".to_owned()],
+            adverse_outcomes: vec!["failure".to_owned()],
+        },
+    )]));
+    let mut unq_ctx = seed.context;
+    unq_ctx
+        .trusted_producers
+        .insert("ci/unit".to_owned(), vec!["runner".to_owned()]);
+    let tk_unq = normalize_taskalisk_snapshot(&tk_snap, unq_pol, unq_ctx, None).unwrap();
+    assert!(!confirms(&tk_unq));
+}
+
+#[test]
+fn python_and_rust_agree_on_empty_grant_intervals_baseline_release_semantics_and_malformed_specs() {
+    use std::fs;
+    use std::process::Command;
+
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+
+    // 1. Merge bundle with grant.first_tick > grant.last_tick produces a valid MergeReceipt (exception: None) in BOTH Rust and Python.
+    let mut inv_merge = positive_merge();
+    inv_merge.grant = Some(ExceptionGrant {
+        issuer: "owner".to_owned(),
+        policy: "standard".to_owned(),
+        subject: "S-pos-1".to_owned(),
+        obligation: "review".to_owned(),
+        first_tick: 99,
+        last_tick: 90,
+        reason: "empty-interval".to_owned(),
+        remediation: "none".to_owned(),
+    });
+    let EvaluationOutcome::Receipt(rust_inv_rec) = evaluate(&inv_merge) else {
+        panic!("Rust must return MergeReceipt on empty grant interval first_tick > last_tick");
+    };
+    assert!(rust_inv_rec.exception.is_none());
+    let inv_merge_path = tmp.path().join("inv-merge.json");
+    fs::write(&inv_merge_path, serde_json::to_vec(&inv_merge).unwrap()).unwrap();
+    let py_inv = Command::new("python3")
+        .args([
+            "-c",
+            "import json, sys; from pathlib import Path; sys.path.insert(0, 'contracts/v1'); \
+             import validate_independent as m; \
+             reg = json.loads(Path('contracts/v1/obligation-registry.json').read_text()); \
+             builtins = reg['evaluator_semantics']['axio.merge.eval/1']['builtin_obligations']; \
+             doc = json.loads(Path(sys.argv[1]).read_text()); \
+             res = m._evaluate_merge_input_independent(doc, builtins); \
+             assert res['result_kind'] == 'receipt' and res['exception'] is None, res; \
+             res_null_spec = m._evaluate_merge_input_independent(dict(doc, policy=dict(doc['policy'], obligation_specs=None)), builtins); \
+             assert res_null_spec['reason'] == 'input.validation_failed', res_null_spec; \
+             bad_spec = dict(doc, policy=dict(doc['policy'], obligation_specs={'ci': {'positive_outcomes': [{}], 'adverse_outcomes': ['fail']}})); \
+             res_bad_spec = m._evaluate_merge_input_independent(bad_spec, builtins); \
+             assert res_bad_spec['reason'] == 'input.validation_failed', res_bad_spec",
+            inv_merge_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        py_inv.status.success(),
+        "Python merge parity failed:\n{}",
+        String::from_utf8_lossy(&py_inv.stderr)
+    );
+
+    // 2. Release bundle with policy.semantics == "baseline" and grant.first_tick > grant.last_tick passes BOTH Rust and Python --bundle!
+    let mut base_rel: ReleaseInput = parse_and_validate_release_input(
+        &fs::read("examples/release-acceptance/release-input.json").unwrap(),
+    )
+    .unwrap();
+    base_rel.policy.semantics = "baseline".to_owned();
+    base_rel.grant = Some(ExceptionGrant {
+        issuer: "release-lead".to_owned(),
+        policy: base_rel.policy.id.clone(),
+        subject: base_rel.subject.id.clone(),
+        obligation: "security_scan".to_owned(),
+        first_tick: 1200,
+        last_tick: 1100,
+        reason: "empty-interval".to_owned(),
+        remediation: "none".to_owned(),
+    });
+    let base_rel_path = tmp.path().join("baseline-rel.json");
+    let base_rel_rec = tmp.path().join("baseline-rel-rec.json");
+    fs::write(&base_rel_path, serde_json::to_vec(&base_rel).unwrap()).unwrap();
+    let eval_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "evaluate-release",
+            "--bundle",
+            base_rel_path.to_str().unwrap(),
+            "--out",
+            base_rel_rec.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(eval_out.status.code(), Some(0));
+    let py_ver = run_py_release_verifier(
+        &base_rel_rec,
+        Some(&base_rel_path),
+        std::path::Path::new("examples/release-acceptance/artifacts"),
+    );
+    assert!(
+        py_ver.status.success(),
+        "verify_release_independent.py --bundle must accept baseline semantics & empty grant interval:\n{}",
+        String::from_utf8_lossy(&py_ver.stderr)
+    );
+}
+
+#[test]
+fn release_verifiers_enforce_non_null_provenance_raw_jcs_bytes_whitespace_strings_and_huge_ints() {
+    use std::fs;
+    use std::process::Command;
+
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let valid_bundle_path = std::path::Path::new("examples/release-acceptance/release-input.json");
+    let valid_art_dir = std::path::Path::new("examples/release-acceptance/artifacts");
+    let valid_rec_path = tmp.path().join("valid-rec.json");
+    let eval_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "evaluate-release",
+            "--bundle",
+            valid_bundle_path.to_str().unwrap(),
+            "--out",
+            valid_rec_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(eval_out.status.code(), Some(0));
+
+    // 1. Explicit null on attestation_uri MUST be rejected by verify_release_independent.py (Codex PRRT_kwDOWTHGrc7EMAAw & F-16).
+    let mut null_att_bundle: Value =
+        serde_json::from_slice(&fs::read(valid_bundle_path).unwrap()).unwrap();
+    null_att_bundle["observations"][0]["attestation_uri"] = Value::Null;
+    let null_att_path = tmp.path().join("null-att.json");
+    fs::write(
+        &null_att_path,
+        serde_json::to_vec(&null_att_bundle).unwrap(),
+    )
+    .unwrap();
+    let py_null_att = Command::new("python3")
+        .args([
+            "-c",
+            r#"
+import json, sys
+from pathlib import Path
+sys.path.insert(0, "contracts/v1")
+import verify_release_independent as m
+doc = json.loads(Path(sys.argv[1]).read_text())
+try:
+    m._evaluate_release_input_independent(doc)
+    raise SystemExit("FAILED: accepted null attestation_uri")
+except m.ReleaseVerificationError:
+    pass
+"#,
+            null_att_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        py_null_att.status.success(),
+        "null attestation_uri must raise ReleaseVerificationError:\n{}",
+        String::from_utf8_lossy(&py_null_att.stderr)
+    );
+
+    // 2. Pretty-printed standalone release-receipt.json MUST be rejected under --bundle (non-canonical raw bytes).
+    let parsed_rec: Value = serde_json::from_slice(&fs::read(&valid_rec_path).unwrap()).unwrap();
+    let pretty_rec_path = tmp.path().join("pretty-rec.json");
+    fs::write(
+        &pretty_rec_path,
+        serde_json::to_vec_pretty(&parsed_rec).unwrap(),
+    )
+    .unwrap();
+    assert!(
+        !run_py_release_verifier(&pretty_rec_path, Some(valid_bundle_path), valid_art_dir)
+            .status
+            .success()
+    );
+}
+
+#[test]
+fn release_verifiers_roundtrip_whitespace_strings_and_reject_huge_int_cleanly() {
+    use std::fs;
+    use std::process::Command;
+
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let valid_bundle_path = std::path::Path::new("examples/release-acceptance/release-input.json");
+    let valid_art_dir = std::path::Path::new("examples/release-acceptance/artifacts");
+    let valid_rec_path = tmp.path().join("valid-rec.json");
+    assert_eq!(
+        Command::new(env!("CARGO_BIN_EXE_axio"))
+            .args([
+                "evaluate-release",
+                "--bundle",
+                valid_bundle_path.to_str().unwrap(),
+                "--out",
+                valid_rec_path.to_str().unwrap(),
+            ])
+            .output()
+            .unwrap()
+            .status
+            .code(),
+        Some(0)
+    );
+
+    // 3. Whitespace-only non-empty string (" ", minLength: 1) round-trips consistently across evaluate-release, verify-release, and Python.
+    let mut ws_rel: Value = serde_json::from_slice(&fs::read(valid_bundle_path).unwrap()).unwrap();
+    ws_rel["subject"]["version"] = serde_json::json!(" ");
+    for obs in ws_rel["observations"].as_array_mut().unwrap() {
+        obs["version"] = serde_json::json!(" ");
+    }
+    let ws_bundle_path = tmp.path().join("ws-bundle.json");
+    let ws_rec_path = tmp.path().join("ws-rec.json");
+    fs::write(&ws_bundle_path, serde_json::to_vec(&ws_rel).unwrap()).unwrap();
+    assert_eq!(
+        Command::new(env!("CARGO_BIN_EXE_axio"))
+            .args([
+                "evaluate-release",
+                "--bundle",
+                ws_bundle_path.to_str().unwrap(),
+                "--out",
+                ws_rec_path.to_str().unwrap(),
+            ])
+            .output()
+            .unwrap()
+            .status
+            .code(),
+        Some(0)
+    );
+    assert_eq!(
+        Command::new(env!("CARGO_BIN_EXE_axio"))
+            .args([
+                "verify-release",
+                "--bundle",
+                ws_bundle_path.to_str().unwrap(),
+                "--receipt",
+                ws_rec_path.to_str().unwrap(),
+                "--artifacts-dir",
+                valid_art_dir.to_str().unwrap(),
+            ])
+            .output()
+            .unwrap()
+            .status
+            .code(),
+        Some(0)
+    );
+    assert!(
+        run_py_release_verifier(&ws_rec_path, Some(&ws_bundle_path), valid_art_dir)
+            .status
+            .success()
+    );
+
+    // 4. 5,000-digit integer token under --json emits valid JSON without Python int_max_str_digits traceback.
+    let huge_digits = "9".repeat(5000);
+    let huge_bundle = fs::read_to_string(valid_bundle_path).unwrap().replacen(
+        "\"evaluation_tick\": 1000",
+        &format!("\"evaluation_tick\": {huge_digits}"),
+        1,
+    );
+    let huge_path = tmp.path().join("huge-int.json");
+    fs::write(&huge_path, huge_bundle).unwrap();
+    let huge_out = run_py_release_verifier(&valid_rec_path, Some(&huge_path), valid_art_dir);
+    assert!(!huge_out.status.success());
+    let huge_err: Value = serde_json::from_slice(&huge_out.stderr)
+        .expect("5000-digit int under --json must emit structured JSON without raw traceback");
+    assert_eq!(huge_err["verified"], serde_json::json!(false));
+}

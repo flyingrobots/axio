@@ -70,6 +70,9 @@ def _reject_float_token(token: str) -> object:
 
 
 def _parse_safe_int_token(token: str) -> int:
+    digits = token[1:] if token.startswith("-") else token
+    if len(digits) > 20:
+        raise ReleaseVerificationError("integer token outside IEEE-754 safe bounds")
     val = int(token)
     if val < JCS_MIN_SAFE_INT or val > JCS_MAX_SAFE_INT:
         raise ReleaseVerificationError(
@@ -78,7 +81,7 @@ def _parse_safe_int_token(token: str) -> int:
     return val
 
 
-def _load_strict_json(path: Path) -> object:
+def _load_strict_json_with_bytes(path: Path) -> tuple[object, bytes]:
     with path.open("rb") as handle:
         raw_bytes = handle.read(MAX_INPUT_BYTES + 1)
     if len(raw_bytes) > MAX_INPUT_BYTES:
@@ -86,13 +89,19 @@ def _load_strict_json(path: Path) -> object:
             f"{path.name} exceeds MAX_INPUT_BYTES (>{MAX_INPUT_BYTES} bytes)"
         )
     text = raw_bytes.decode("utf-8")
-    return json.loads(
+    parsed = json.loads(
         text,
         object_pairs_hook=_reject_duplicate_keys,
         parse_constant=_reject_non_finite_constant,
         parse_float=_reject_float_token,
         parse_int=_parse_safe_int_token,
     )
+    return parsed, raw_bytes
+
+
+def _load_strict_json(path: Path) -> object:
+    parsed, _ = _load_strict_json_with_bytes(path)
+    return parsed
 
 
 def _escape_jcs_string(value: str) -> str:
@@ -287,7 +296,7 @@ EXCEPTION_REQUIRED_KEYS = frozenset(
 
 def _require_non_empty_str(obj: dict[str, object], key: str) -> str:
     val = obj.get(key)
-    if not isinstance(val, str) or not val.strip():
+    if not isinstance(val, str) or not val:
         raise ReleaseVerificationError(f"receipt.{key} must be a non-empty string")
     return val
 
@@ -681,10 +690,10 @@ def _validate_release_bundle_structure(bundle: dict[str, object]) -> None:
             raise ReleaseVerificationError(f"observations[{idx}].attempt must be >= 0")
         _require_safe_int_field(obs, "tick", f"observations[{idx}]")
         for opt_k in ("attestation_uri", "predicate_type"):
-            if opt_k in obs and obs[opt_k] is not None:
+            if opt_k in obs:
                 if not isinstance(obs[opt_k], str) or not obs[opt_k]:
                     raise ReleaseVerificationError(
-                        f"observations[{idx}].{opt_k} must be non-empty string or null"
+                        f"observations[{idx}].{opt_k} must be a non-empty string when present"
                     )
         obs_id = str(obs["identity"])
         obs_canon = canonicalize_jcs(obs)
@@ -700,10 +709,8 @@ def _validate_release_bundle_structure(bundle: dict[str, object]) -> None:
             raise ReleaseVerificationError("release input grant has invalid keys")
         for gk in ("issuer", "policy", "subject", "obligation", "reason", "remediation"):
             _require_field_non_empty_str(grant, gk, "grant")
-        first_t = _require_safe_int_field(grant, "first_tick", "grant")
-        last_t = _require_safe_int_field(grant, "last_tick", "grant")
-        if first_t > last_t:
-            raise ReleaseVerificationError("grant.first_tick must be <= grant.last_tick")
+        _require_safe_int_field(grant, "first_tick", "grant")
+        _require_safe_int_field(grant, "last_tick", "grant")
 
 
 def compute_release_evaluation_input_digest(bundle: dict[str, object]) -> str:
@@ -848,7 +855,7 @@ def _evaluate_release_input_independent(bundle: dict[str, object]) -> dict[str, 
     ):
         raise ReleaseVerificationError("invalid release input structure")
 
-    if policy.get("semantics") != RELEASE_EVALUATOR_SEMANTICS:
+    if policy.get("semantics") not in (RELEASE_EVALUATOR_SEMANTICS, "baseline"):
         raise ReleaseVerificationError(
             f"unsupported release policy semantics: {policy.get('semantics')!r}"
         )
@@ -1040,14 +1047,28 @@ def _evaluate_release_input_independent(bundle: dict[str, object]) -> dict[str, 
     }
 
 
-def _verify_bundle_commitment(receipt: dict[str, object], bundle_path: Path) -> None:
+def _verify_bundle_commitment(
+    receipt: dict[str, object],
+    bundle_path: Path,
+    envelope_kind: str = "release-receipt-v1",
+    raw_receipt_bytes: bytes | None = None,
+) -> None:
     bundle = _load_strict_json(bundle_path)
     if not isinstance(bundle, dict):
         raise ReleaseVerificationError("release input bundle must decode to a JSON object")
     expected_receipt = _evaluate_release_input_independent(bundle)
-    if canonicalize_jcs(receipt) != canonicalize_jcs(expected_receipt):
+    expected_jcs = canonicalize_jcs(expected_receipt)
+    if canonicalize_jcs(receipt) != expected_jcs:
         raise ReleaseVerificationError(
             "release receipt does not reproduce byte-for-byte from supplied --bundle under axio.release.eval/1"
+        )
+    if (
+        envelope_kind == "release-receipt-v1"
+        and raw_receipt_bytes is not None
+        and raw_receipt_bytes != expected_jcs.encode("utf-8")
+    ):
+        raise ReleaseVerificationError(
+            "standalone release receipt file is not encoded in canonical RFC 8785 JCS bytes"
         )
 
 
@@ -1076,11 +1097,16 @@ def verify_release(
             f"artifacts directory does not exist: {artifacts_dir}"
         )
 
-    doc = _load_strict_json(receipt_path)
+    doc, raw_receipt_bytes = _load_strict_json_with_bytes(receipt_path)
     receipt, envelope_kind = _extract_receipt(doc)
     artifacts = _validate_receipt_structure(receipt)
     if bundle_path is not None:
-        _verify_bundle_commitment(receipt, bundle_path)
+        _verify_bundle_commitment(
+            receipt,
+            bundle_path,
+            envelope_kind=envelope_kind,
+            raw_receipt_bytes=raw_receipt_bytes,
+        )
 
     effective_eligibility = receipt.get("effective_eligibility")
     if not isinstance(effective_eligibility, bool):
@@ -1198,7 +1224,14 @@ def main(argv: list[str] | None = None) -> int:
             allow_ineligible=args.allow_ineligible,
             bundle_path=args.bundle,
         )
-    except (ReleaseVerificationError, OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
+    except (
+        ReleaseVerificationError,
+        OSError,
+        UnicodeDecodeError,
+        json.JSONDecodeError,
+        ValueError,
+        RecursionError,
+    ) as err:
         if args.emit_json:
             print(
                 json.dumps({"verified": False, "error": str(err)}, sort_keys=True),

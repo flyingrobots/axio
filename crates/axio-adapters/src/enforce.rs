@@ -235,6 +235,13 @@ fn parse_and_check_receipt_version(
             "receipt schema, profile, or evaluator semantics version is unsupported",
         ));
     }
+    if !obj.contains_key("exception") {
+        return Err(refused(
+            RefusalCode::InvalidOrMalformedReceipt,
+            None,
+            "receipt payload is missing required nullable field 'exception'",
+        ));
+    }
 
     let receipt: MergeReceipt = serde_json::from_value(value).map_err(|_| {
         refused(
@@ -243,6 +250,18 @@ fn parse_and_check_receipt_version(
             "receipt payload does not match normative MergeReceipt schema",
         )
     })?;
+    if let Some(exc) = &receipt.exception
+        && !matches!(
+            exc.original_state,
+            axio_core::ObligationState::Failed | axio_core::ObligationState::Unknown
+        )
+    {
+        return Err(refused(
+            RefusalCode::InvalidOrMalformedReceipt,
+            None,
+            "receipt exception.original_state must be failed or unknown",
+        ));
+    }
     if receipt.result_kind != RESULT_KIND_RECEIPT {
         return Err(refused(
             RefusalCode::InvalidOrMalformedReceipt,
@@ -575,22 +594,27 @@ pub fn reconcile_events(events: &[ProviderEvent]) -> ReconciledState {
         || mixed_subjects
         || has_negative_attempt
         || has_conflicting_duplicate_id;
-    let invalidated =
-        winning.is_some_and(|ev| matches!(ev.kind, ProviderEventKind::Invalidated { .. }));
+    let invalidated = !has_conflicting_duplicate_id
+        && winning.is_some_and(|ev| matches!(ev.kind, ProviderEventKind::Invalidated { .. }));
     let eligibility_valid = !requires_full_reconciliation && !invalidated && winning.is_some();
+    let clear_diagnostics = mixed_subjects || has_conflicting_duplicate_id;
 
     ReconciledState {
-        subject_id: if mixed_subjects {
+        subject_id: if clear_diagnostics {
             None
         } else {
             winning.map(|ev| ev.subject_id.clone())
         },
-        current_attempt: if mixed_subjects {
+        current_attempt: if clear_diagnostics {
             None
         } else {
             winning.map(|ev| ev.attempt)
         },
-        latest_tick: winning.map(|ev| ev.logical_tick),
+        latest_tick: if has_conflicting_duplicate_id {
+            None
+        } else {
+            winning.map(|ev| ev.logical_tick)
+        },
         eligibility_valid,
         invalidated,
         duplicate_event_ids,

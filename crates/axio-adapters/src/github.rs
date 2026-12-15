@@ -163,7 +163,12 @@ pub struct GitHubCheckRunPage {
 /// (`"APPROVED"`, `"CHANGES_REQUESTED"`, `"COMMENTED"`, `"DISMISSED"`). Consequently,
 /// a newer `"COMMENTED"` or `"DISMISSED"` review on `head_sha` supersedes that author's
 /// prior `"APPROVED"` review and maps to an unrecognized outcome (`unknown` under
-/// Decision 5) until a new `"APPROVED"` review is submitted.
+/// Decision 5) until a new `"APPROVED"` review is submitted. Under aggregate `"review"`,
+/// all permitted reviewers in `context.trusted_producers["review"]` project their latest
+/// review onto shared `attempt: 1`, so any permitted reviewer whose latest review on
+/// `head_sha` is `"COMMENTED"` or `"DISMISSED"` also causes aggregate `"review"` to
+/// evaluate to `unknown`; teams wanting independent per-reviewer streams should declare
+/// per-member `review:<login>` obligations in `Policy::required`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GitHubReview {
     /// Provider review identifier.
@@ -516,99 +521,151 @@ fn emit_per_member_github_checks(
     page_collection: CollectionState,
     out: &mut Vec<Observation>,
 ) -> Result<(), AdapterError> {
-    let base_identity = format!("github:check_run:{}:attempt:{}", run.id, run.run_attempt);
     let qualified_ob = format!("ci:{}/{}", run.app_slug, run.name);
     if policy_refs.contains(qualified_ob.as_str()) {
-        let has_qualified_collision = page.runs.iter().any(|other| {
-            other.id != run.id
-                && other.app_slug == run.app_slug
-                && other.name == run.name
-                && other.run_attempt == run.run_attempt
-                && other.head_sha == pr.head_sha
-                && other.integration_sha == pr.merge_commit_sha
-                && producer_trusted_for(context, &qualified_ob, &other.app_slug)
-                && tick_in_window(context, other.completed_tick)
-        });
-        let q_collection =
-            if page_collection == CollectionState::Complete && !has_qualified_collision {
-                CollectionState::Complete
-            } else {
-                CollectionState::Incomplete
-            };
-        push_bounded(
-            out,
-            Observation {
-                identity: format!("{base_identity}:ob:{qualified_ob}"),
-                obligation: qualified_ob,
-                producer: run.app_slug.clone(),
-                repository: pr.repository.clone(),
-                pull_request: pr.number,
-                target: pr.base_ref.clone(),
-                base: pr.base_sha.clone(),
-                head: run.head_sha.clone(),
-                integration: run.integration_sha.clone(),
-                attempt: run.run_attempt,
-                tick: run.completed_tick,
-                occurrence_tick: OptionalField::Absent,
-                collection: q_collection,
-                outcome: run.conclusion.clone(),
-            },
-        )?;
+        emit_qualified_github_check(pr, page, context, run, &qualified_ob, page_collection, out)?;
     }
-
     let unqualified_ob = format!("ci/{}", run.name);
     if policy_refs.contains(unqualified_ob.as_str()) {
-        let mut producers_for_name = BTreeSet::new();
-        let mut seen_attempts: BTreeMap<(&str, i64), &str> = BTreeMap::new();
-        let mut has_attempt_collision = false;
-        for other in &page.runs {
-            if other.name == run.name
-                && other.head_sha == pr.head_sha
-                && other.integration_sha == pr.merge_commit_sha
-                && producer_trusted_for(context, &unqualified_ob, &other.app_slug)
-                && tick_in_window(context, other.completed_tick)
-            {
-                producers_for_name.insert(other.app_slug.as_str());
-                if let Some(&prev_id) =
-                    seen_attempts.get(&(other.app_slug.as_str(), other.run_attempt))
-                {
-                    if prev_id != other.id.as_str() {
-                        has_attempt_collision = true;
-                    }
-                } else {
-                    seen_attempts.insert((other.app_slug.as_str(), other.run_attempt), &other.id);
-                }
-            }
-        }
-        let ob_collection = if page_collection == CollectionState::Complete
-            && producers_for_name.len() <= 1
-            && !has_attempt_collision
-        {
-            CollectionState::Complete
-        } else {
-            CollectionState::Incomplete
-        };
-        push_bounded(
+        emit_unqualified_github_check(
+            pr,
+            page,
+            context,
+            run,
+            &unqualified_ob,
+            page_collection,
             out,
-            Observation {
-                identity: format!("{base_identity}:ob:{unqualified_ob}"),
-                obligation: unqualified_ob,
-                producer: run.app_slug.clone(),
-                repository: pr.repository.clone(),
-                pull_request: pr.number,
-                target: pr.base_ref.clone(),
-                base: pr.base_sha.clone(),
-                head: run.head_sha.clone(),
-                integration: run.integration_sha.clone(),
-                attempt: run.run_attempt,
-                tick: run.completed_tick,
-                occurrence_tick: OptionalField::Absent,
-                collection: ob_collection,
-                outcome: run.conclusion.clone(),
-            },
         )?;
     }
     Ok(())
+}
+
+fn emit_qualified_github_check(
+    pr: &GitHubPullRequestSnapshot,
+    page: &GitHubCheckRunPage,
+    context: &EvaluationContext,
+    run: &GitHubCheckRun,
+    qualified_ob: &str,
+    page_collection: CollectionState,
+    out: &mut Vec<Observation>,
+) -> Result<(), AdapterError> {
+    let mut distinct_pairs: BTreeSet<(&str, &str)> = BTreeSet::new();
+    let mut seen_q_attempts: BTreeMap<(&str, &str, i64), &str> = BTreeMap::new();
+    let mut has_qualified_collision = false;
+    for other in &page.runs {
+        if other.head_sha == pr.head_sha
+            && other.integration_sha == pr.merge_commit_sha
+            && producer_trusted_for(context, qualified_ob, &other.app_slug)
+            && tick_in_window(context, other.completed_tick)
+            && format!("ci:{}/{}", other.app_slug, other.name) == qualified_ob
+        {
+            distinct_pairs.insert((other.app_slug.as_str(), other.name.as_str()));
+            let key = (
+                other.app_slug.as_str(),
+                other.name.as_str(),
+                other.run_attempt,
+            );
+            if let Some(&prev_id) = seen_q_attempts.get(&key) {
+                if prev_id != other.id.as_str() {
+                    has_qualified_collision = true;
+                }
+            } else {
+                seen_q_attempts.insert(key, &other.id);
+            }
+        }
+    }
+    let q_collection = if page_collection == CollectionState::Complete
+        && distinct_pairs.len() <= 1
+        && !has_qualified_collision
+    {
+        CollectionState::Complete
+    } else {
+        CollectionState::Incomplete
+    };
+    push_bounded(
+        out,
+        Observation {
+            identity: format!(
+                "github:check_run:{}:attempt:{}:ob:{qualified_ob}",
+                run.id, run.run_attempt
+            ),
+            obligation: qualified_ob.to_owned(),
+            producer: run.app_slug.clone(),
+            repository: pr.repository.clone(),
+            pull_request: pr.number,
+            target: pr.base_ref.clone(),
+            base: pr.base_sha.clone(),
+            head: run.head_sha.clone(),
+            integration: run.integration_sha.clone(),
+            attempt: run.run_attempt,
+            tick: run.completed_tick,
+            occurrence_tick: OptionalField::Absent,
+            collection: q_collection,
+            outcome: run.conclusion.clone(),
+        },
+    )
+}
+
+fn emit_unqualified_github_check(
+    pr: &GitHubPullRequestSnapshot,
+    page: &GitHubCheckRunPage,
+    context: &EvaluationContext,
+    run: &GitHubCheckRun,
+    unqualified_ob: &str,
+    page_collection: CollectionState,
+    out: &mut Vec<Observation>,
+) -> Result<(), AdapterError> {
+    let mut producers_for_name = BTreeSet::new();
+    let mut seen_attempts: BTreeMap<(&str, i64), &str> = BTreeMap::new();
+    let mut has_attempt_collision = false;
+    for other in &page.runs {
+        if other.name == run.name
+            && other.head_sha == pr.head_sha
+            && other.integration_sha == pr.merge_commit_sha
+            && producer_trusted_for(context, unqualified_ob, &other.app_slug)
+            && tick_in_window(context, other.completed_tick)
+        {
+            producers_for_name.insert(other.app_slug.as_str());
+            if let Some(&prev_id) = seen_attempts.get(&(other.app_slug.as_str(), other.run_attempt))
+            {
+                if prev_id != other.id.as_str() {
+                    has_attempt_collision = true;
+                }
+            } else {
+                seen_attempts.insert((other.app_slug.as_str(), other.run_attempt), &other.id);
+            }
+        }
+    }
+    let ob_collection = if page_collection == CollectionState::Complete
+        && producers_for_name.len() <= 1
+        && !has_attempt_collision
+    {
+        CollectionState::Complete
+    } else {
+        CollectionState::Incomplete
+    };
+    push_bounded(
+        out,
+        Observation {
+            identity: format!(
+                "github:check_run:{}:attempt:{}:ob:{unqualified_ob}",
+                run.id, run.run_attempt
+            ),
+            obligation: unqualified_ob.to_owned(),
+            producer: run.app_slug.clone(),
+            repository: pr.repository.clone(),
+            pull_request: pr.number,
+            target: pr.base_ref.clone(),
+            base: pr.base_sha.clone(),
+            head: run.head_sha.clone(),
+            integration: run.integration_sha.clone(),
+            attempt: run.run_attempt,
+            tick: run.completed_tick,
+            occurrence_tick: OptionalField::Absent,
+            collection: ob_collection,
+            outcome: run.conclusion.clone(),
+        },
+    )
 }
 
 fn map_review_state(state: &str) -> String {

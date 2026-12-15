@@ -744,14 +744,12 @@ def _validate_merge_input_structural_fields(
         for gk in ("issuer", "policy", "subject", "obligation", "reason", "remediation"):
             if not isinstance(grant.get(gk), str) or not grant.get(gk):
                 return ("invalid-input", "input.validation_failed")
-        ok_ft, safe_ft, ft = _check_merge_int(grant.get("first_tick"))
-        ok_lt, safe_lt, lt = _check_merge_int(grant.get("last_tick"))
+        ok_ft, safe_ft, _ = _check_merge_int(grant.get("first_tick"))
+        ok_lt, safe_lt, _ = _check_merge_int(grant.get("last_tick"))
         if not (ok_ft and ok_lt):
             return ("invalid-input", "input.validation_failed")
         if not (safe_ft and safe_lt):
             return ("invalid-input", "input.unsafe_integer")
-        if ft > lt:
-            return ("invalid-input", "input.validation_failed")
 
     return None
 
@@ -815,6 +813,8 @@ def _evaluate_merge_input_independent(
         )
 
     specs: dict[str, dict[str, list[str]]] = {k: v for k, v in builtin_merge_specs.items()}
+    if "obligation_specs" in policy and policy["obligation_specs"] is None:
+        return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
     declared_specs = policy.get("obligation_specs")
     if declared_specs is not None:
         if not isinstance(declared_specs, dict):
@@ -824,13 +824,26 @@ def _evaluate_merge_input_independent(
                 merge_input, "resource-limit-exceeded", "policy.obligations_limit_exceeded"
             )
         for k, v in declared_specs.items():
-            if not isinstance(k, str) or not k or not isinstance(v, dict):
+            if (
+                not isinstance(k, str)
+                or not isinstance(v, dict)
+                or set(v.keys()) != {"positive_outcomes", "adverse_outcomes"}
+            ):
                 return _make_merge_eval_error(
-                    merge_input, "invalid-policy", "policy.invalid_obligation_spec"
+                    merge_input, "invalid-input", "input.validation_failed"
                 )
-            pos_out = v.get("positive_outcomes", [])
-            adv_out = v.get("adverse_outcomes", [])
-            if not isinstance(pos_out, list) or not isinstance(adv_out, list) or not pos_out:
+            pos_out = v["positive_outcomes"]
+            adv_out = v["adverse_outcomes"]
+            if (
+                not isinstance(pos_out, list)
+                or not isinstance(adv_out, list)
+                or not all(isinstance(x, str) for x in pos_out)
+                or not all(isinstance(x, str) for x in adv_out)
+            ):
+                return _make_merge_eval_error(
+                    merge_input, "invalid-input", "input.validation_failed"
+                )
+            if not k or not pos_out:
                 return _make_merge_eval_error(
                     merge_input, "invalid-policy", "policy.invalid_obligation_spec"
                 )
@@ -845,26 +858,36 @@ def _evaluate_merge_input_independent(
             specs[str(k)] = v  # type: ignore[assignment]
 
     for req_ob in req_list:
-        if not isinstance(req_ob, str) or req_ob not in specs:
+        if not isinstance(req_ob, str):
+            return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
+        if req_ob not in specs:
             return _make_merge_eval_error(
                 merge_input, "unsupported-semantics", "policy.unsupported_obligation"
             )
     for dep_from, dep_targets in deps.items():
-        if not isinstance(dep_from, str) or dep_from not in specs or not isinstance(dep_targets, list):
+        if (
+            not isinstance(dep_from, str)
+            or not isinstance(dep_targets, list)
+            or not all(isinstance(t, str) for t in dep_targets)
+        ):
+            return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
+        if dep_from not in specs:
             return _make_merge_eval_error(
                 merge_input, "invalid-policy", "policy.unknown_dependency"
             )
-        if len(dep_targets) > 64:
-            return _make_merge_eval_error(
-                merge_input, "resource-limit-exceeded", "input.resource_limit_exceeded"
-            )
         for dep_to in dep_targets:
-            if not isinstance(dep_to, str) or dep_to not in specs:
+            if dep_to not in specs:
                 return _make_merge_eval_error(
                     merge_input, "invalid-policy", "policy.unknown_dependency"
                 )
+        if len(dep_targets) > 64:
+            return _make_merge_eval_error(
+                merge_input, "resource-limit-exceeded", "policy.obligations_limit_exceeded"
+            )
     for nw_ob in nonwaivable_list:
-        if not isinstance(nw_ob, str) or nw_ob not in specs:
+        if not isinstance(nw_ob, str):
+            return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
+        if nw_ob not in specs:
             return _make_merge_eval_error(
                 merge_input, "invalid-policy", "policy.unknown_nonwaivable"
             )
@@ -1185,6 +1208,28 @@ def _validate_negative_conformance_cases(
     mut_unsafe_tick = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
     mut_unsafe_tick["context"]["evaluation_tick"] = JCS_MAX_SAFE_INT + 1
 
+    mut_null_specs = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_null_specs["policy"]["obligation_specs"] = None
+
+    mut_dict_pos_out = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_dict_pos_out["policy"]["obligation_specs"] = {
+        "ci": {"positive_outcomes": [{}], "adverse_outcomes": ["fail"]}
+    }
+
+    mut_int_adv_out = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_int_adv_out["policy"]["obligation_specs"] = {
+        "ci": {"positive_outcomes": ["pass"], "adverse_outcomes": [123]}
+    }
+
+    mut_deps_65 = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_deps_65["policy"]["obligation_specs"] = {
+        f"dep_{i:02d}": {"positive_outcomes": ["pass"], "adverse_outcomes": ["fail"]}
+        for i in range(64)
+    }
+    mut_deps_65["policy"]["dependencies"] = {
+        "ci": ["review"] + [f"dep_{i:02d}" for i in range(64)]
+    }
+
     for label, err_input, exp_cat, exp_reason in (
         ("cycle", mut_cycle, "invalid-policy", "policy.dependency_cycle"),
         ("unsupported_semantics", mut_sem, "unsupported-semantics", "policy.unsupported_semantics"),
@@ -1196,6 +1241,10 @@ def _validate_negative_conformance_cases(
         ("empty_repo", mut_empty_repo, "invalid-input", "input.validation_failed"),
         ("pr_zero", mut_pr_zero, "invalid-input", "input.validation_failed"),
         ("unsafe_tick", mut_unsafe_tick, "invalid-input", "input.unsafe_integer"),
+        ("null_specs", mut_null_specs, "invalid-input", "input.validation_failed"),
+        ("dict_pos_out", mut_dict_pos_out, "invalid-input", "input.validation_failed"),
+        ("int_adv_out", mut_int_adv_out, "invalid-input", "input.validation_failed"),
+        ("deps_targets_65", mut_deps_65, "resource-limit-exceeded", "policy.obligations_limit_exceeded"),
     ):
         err_out = _evaluate_merge_input_independent(err_input, merge_builtins)
         _validate_against_schema(err_out, eval_error_schema, eval_error_schema, f"neg-eval-{label}")
@@ -1207,6 +1256,24 @@ def _validate_negative_conformance_cases(
             raise ContractValidationError(
                 f"independent Python evaluator failed error check for {label}: got {err_out!r}"
             )
+
+    # Empty grant interval (first_tick > last_tick) remains structurally valid and yields a MergeReceipt (exception: None)
+    mut_empty_grant = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_empty_grant["grant"] = {
+        "issuer": "owner",
+        "policy": "standard",
+        "subject": "S-pos-1",
+        "obligation": "review",
+        "first_tick": 99,
+        "last_tick": 90,
+        "reason": "empty-interval",
+        "remediation": "none",
+    }
+    empty_grant_rec = _evaluate_merge_input_independent(mut_empty_grant, merge_builtins)
+    if empty_grant_rec.get("result_kind") != "receipt" or empty_grant_rec.get("exception") is not None:
+        raise ContractValidationError(
+            f"empty grant interval (first_tick > last_tick) must produce MergeReceipt with exception=None, got {empty_grant_rec!r}"
+        )
 
     # Retained permutation & evaluation_input_digest sensitivity conformance matrix (Decision 4)
     import itertools

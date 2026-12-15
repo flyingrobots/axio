@@ -101,6 +101,15 @@ pub enum TaskaliskReviewScope {
 }
 
 /// Captured Taskalisk review receipt observation bound to an exact commit SHA.
+///
+/// Under aggregate `"review"`, every permitted reviewer in
+/// `context.trusted_producers["review"]` who emits a receipt on `snapshot.head_sha`
+/// projects their latest receipt onto shared `attempt: 1`, so any permitted reviewer
+/// whose latest receipt is `Delta`, `Undeclared`, or has open findings causes aggregate
+/// `"review"` to fail closed (`unknown` or `failed`) even if another permitted reviewer
+/// emitted `READY` + `Full` + `open_findings == Some(0)`; declare per-member
+/// `review:<reviewer>` obligations in `Policy::required` when independent per-reviewer
+/// streams are desired.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaskaliskReviewReceipt {
     /// Stable comment or receipt identifier.
@@ -630,8 +639,24 @@ fn decode_normative_receipt(bytes: &[u8]) -> Result<MergeReceipt, String> {
     }
     let value = parse_strict_json_value(bytes)
         .map_err(|err| format!("receipt JSON decode failed: {err}"))?;
+    let Some(obj) = value.as_object() else {
+        return Err("receipt JSON payload must be an object".to_owned());
+    };
+    if !obj.contains_key("exception") {
+        return Err(
+            "receipt JSON payload is missing required nullable field 'exception'".to_owned(),
+        );
+    }
     let receipt: MergeReceipt = serde_json::from_value(value)
         .map_err(|err| format!("receipt JSON decode failed: {err}"))?;
+    if let Some(exc) = &receipt.exception
+        && !matches!(
+            exc.original_state,
+            axio_core::ObligationState::Failed | axio_core::ObligationState::Unknown
+        )
+    {
+        return Err("receipt exception.original_state must be failed or unknown".to_owned());
+    }
     if receipt.schema != RECEIPT_SCHEMA
         || receipt.profile != MERGE_PROFILE
         || receipt.evaluator_semantics != EVALUATOR_SEMANTICS
@@ -1005,10 +1030,21 @@ fn normalize_checks(
 
     let mut max_attempt_by_key: BTreeMap<(String, TaskaliskCheckKind, String), i64> =
         BTreeMap::new();
+    let mut seen_ci_attempts: BTreeMap<(String, TaskaliskCheckKind, String, i64), &str> =
+        BTreeMap::new();
+    let mut ambiguous_ci_keys: BTreeSet<(String, TaskaliskCheckKind, String)> = BTreeSet::new();
     for check in &snapshot.checks {
         let eff_producer = effective_check_producer(snapshot, &check.producer);
         if is_ci_applicable(check, &eff_producer) {
-            let key = (eff_producer, check.kind, check.name.clone());
+            let key = (eff_producer.clone(), check.kind, check.name.clone());
+            let att_key = (eff_producer, check.kind, check.name.clone(), check.attempt);
+            if let Some(&prev_id) = seen_ci_attempts.get(&att_key) {
+                if prev_id != check.id.as_str() {
+                    ambiguous_ci_keys.insert(key.clone());
+                }
+            } else {
+                seen_ci_attempts.insert(att_key, &check.id);
+            }
             max_attempt_by_key
                 .entry(key)
                 .and_modify(|max_att| {
@@ -1056,7 +1092,10 @@ fn normalize_checks(
                     .get(&key)
                     .copied()
                     .unwrap_or(check.attempt);
-                let agg_complete = base_complete && all_latest_complete && members_accounted;
+                let agg_complete = base_complete
+                    && all_latest_complete
+                    && members_accounted
+                    && ambiguous_ci_keys.is_empty();
                 if multi_check {
                     let gen_attempt = i64::from(check.attempt == max_att);
                     let kind_tag = match check.kind {
@@ -1106,87 +1145,125 @@ fn normalize_checks(
             )?;
         }
 
-        let qualified_ob = format!("ci:{producer}/{}", check.name);
-        if policy_refs.contains(qualified_ob.as_str()) {
-            let matching_kinds = snapshot
-                .checks
-                .iter()
-                .filter(|other| {
-                    let other_prod = effective_check_producer(snapshot, &other.producer);
-                    other_prod == producer
-                        && other.name == check.name
-                        && other.head_sha == snapshot.head_sha
-                        && other.integration_sha == snapshot.integration_sha
-                        && producer_trusted_for(context, &qualified_ob, &other_prod)
-                        && tick_in_window(context, other.observed_tick)
-                })
-                .map(|other| other.kind)
-                .collect::<BTreeSet<_>>()
-                .len();
-            let member_complete = base_complete && matching_kinds <= 1;
-            push_bounded(
-                out,
-                Observation {
-                    identity: format!("{base_identity}:ob:{qualified_ob}"),
-                    obligation: qualified_ob,
-                    producer: producer.clone(),
-                    repository: snapshot.repository.clone(),
-                    pull_request: snapshot.pull_request,
-                    target: snapshot.base_ref.clone(),
-                    base: snapshot.base_sha.clone(),
-                    head: check.head_sha.clone(),
-                    integration: check.integration_sha.clone(),
-                    attempt: check.attempt,
-                    tick: check.observed_tick,
-                    occurrence_tick: OptionalField::Absent,
-                    collection: effective_collection(member_complete, check.complete),
-                    outcome: outcome.to_owned(),
-                },
-            )?;
-        }
+        emit_per_member_taskalisk_checks(
+            snapshot,
+            policy_refs,
+            context,
+            check,
+            base_complete,
+            out,
+        )?;
+    }
+    Ok(())
+}
 
-        let unqualified_ob = format!("ci/{}", check.name);
-        if policy_refs.contains(unqualified_ob.as_str()) {
-            let distinct_sources = snapshot
-                .checks
-                .iter()
-                .filter(|other| {
-                    let other_prod = effective_check_producer(snapshot, &other.producer);
-                    other.name == check.name
-                        && other.head_sha == snapshot.head_sha
-                        && other.integration_sha == snapshot.integration_sha
-                        && producer_trusted_for(context, &unqualified_ob, &other_prod)
-                        && tick_in_window(context, other.observed_tick)
-                })
-                .map(|other| {
-                    (
-                        effective_check_producer(snapshot, &other.producer),
-                        other.kind,
-                    )
-                })
-                .collect::<BTreeSet<_>>()
-                .len();
-            let member_complete = base_complete && distinct_sources <= 1;
-            push_bounded(
-                out,
-                Observation {
-                    identity: format!("{base_identity}:ob:{unqualified_ob}"),
-                    obligation: unqualified_ob,
-                    producer,
-                    repository: snapshot.repository.clone(),
-                    pull_request: snapshot.pull_request,
-                    target: snapshot.base_ref.clone(),
-                    base: snapshot.base_sha.clone(),
-                    head: check.head_sha.clone(),
-                    integration: check.integration_sha.clone(),
-                    attempt: check.attempt,
-                    tick: check.observed_tick,
-                    occurrence_tick: OptionalField::Absent,
-                    collection: effective_collection(member_complete, check.complete),
-                    outcome: outcome.to_owned(),
-                },
-            )?;
+fn emit_per_member_taskalisk_checks(
+    snapshot: &TaskaliskObservationSnapshot,
+    policy_refs: &BTreeSet<&str>,
+    context: &EvaluationContext,
+    check: &TaskaliskHeadCheck,
+    base_complete: bool,
+    out: &mut Vec<Observation>,
+) -> Result<(), AdapterError> {
+    let producer = effective_check_producer(snapshot, &check.producer);
+    let outcome = match check.state {
+        TaskaliskCheckState::Passed => "success",
+        TaskaliskCheckState::Failed => "failure",
+        TaskaliskCheckState::Pending => "pending",
+    };
+    let base_identity = format!("taskalisk:check:{}:attempt:{}", check.id, check.attempt);
+
+    let qualified_ob = format!("ci:{producer}/{}", check.name);
+    if policy_refs.contains(qualified_ob.as_str()) {
+        let mut distinct_sources: BTreeSet<(String, TaskaliskCheckKind, &str)> = BTreeSet::new();
+        let mut seen_attempts: BTreeMap<(String, TaskaliskCheckKind, &str, i64), &str> =
+            BTreeMap::new();
+        let mut has_collision = false;
+        for other in &snapshot.checks {
+            let other_prod = effective_check_producer(snapshot, &other.producer);
+            if other.head_sha == snapshot.head_sha
+                && other.integration_sha == snapshot.integration_sha
+                && producer_trusted_for(context, &qualified_ob, &other_prod)
+                && tick_in_window(context, other.observed_tick)
+                && format!("ci:{other_prod}/{}", other.name) == qualified_ob
+            {
+                distinct_sources.insert((other_prod.clone(), other.kind, other.name.as_str()));
+                let att_key = (other_prod, other.kind, other.name.as_str(), other.attempt);
+                if let Some(&prev_id) = seen_attempts.get(&att_key) {
+                    if prev_id != other.id.as_str() {
+                        has_collision = true;
+                    }
+                } else {
+                    seen_attempts.insert(att_key, &other.id);
+                }
+            }
         }
+        let member_complete = base_complete && distinct_sources.len() <= 1 && !has_collision;
+        push_bounded(
+            out,
+            Observation {
+                identity: format!("{base_identity}:ob:{qualified_ob}"),
+                obligation: qualified_ob,
+                producer: producer.clone(),
+                repository: snapshot.repository.clone(),
+                pull_request: snapshot.pull_request,
+                target: snapshot.base_ref.clone(),
+                base: snapshot.base_sha.clone(),
+                head: check.head_sha.clone(),
+                integration: check.integration_sha.clone(),
+                attempt: check.attempt,
+                tick: check.observed_tick,
+                occurrence_tick: OptionalField::Absent,
+                collection: effective_collection(member_complete, check.complete),
+                outcome: outcome.to_owned(),
+            },
+        )?;
+    }
+
+    let unqualified_ob = format!("ci/{}", check.name);
+    if policy_refs.contains(unqualified_ob.as_str()) {
+        let mut distinct_sources: BTreeSet<(String, TaskaliskCheckKind)> = BTreeSet::new();
+        let mut seen_attempts: BTreeMap<(String, TaskaliskCheckKind, i64), &str> = BTreeMap::new();
+        let mut has_collision = false;
+        for other in &snapshot.checks {
+            let other_prod = effective_check_producer(snapshot, &other.producer);
+            if other.name == check.name
+                && other.head_sha == snapshot.head_sha
+                && other.integration_sha == snapshot.integration_sha
+                && producer_trusted_for(context, &unqualified_ob, &other_prod)
+                && tick_in_window(context, other.observed_tick)
+            {
+                distinct_sources.insert((other_prod.clone(), other.kind));
+                let att_key = (other_prod, other.kind, other.attempt);
+                if let Some(&prev_id) = seen_attempts.get(&att_key) {
+                    if prev_id != other.id.as_str() {
+                        has_collision = true;
+                    }
+                } else {
+                    seen_attempts.insert(att_key, &other.id);
+                }
+            }
+        }
+        let member_complete = base_complete && distinct_sources.len() <= 1 && !has_collision;
+        push_bounded(
+            out,
+            Observation {
+                identity: format!("{base_identity}:ob:{unqualified_ob}"),
+                obligation: unqualified_ob,
+                producer,
+                repository: snapshot.repository.clone(),
+                pull_request: snapshot.pull_request,
+                target: snapshot.base_ref.clone(),
+                base: snapshot.base_sha.clone(),
+                head: check.head_sha.clone(),
+                integration: check.integration_sha.clone(),
+                attempt: check.attempt,
+                tick: check.observed_tick,
+                occurrence_tick: OptionalField::Absent,
+                collection: effective_collection(member_complete, check.complete),
+                outcome: outcome.to_owned(),
+            },
+        )?;
     }
     Ok(())
 }
