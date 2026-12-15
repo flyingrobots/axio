@@ -1327,3 +1327,98 @@ fn classify_body_blocks_advances_on_non_table_pipe_and_malformed_table_lines() {
         Some((BlockKind::Paragraph, 2))
     );
 }
+
+#[test]
+fn frontmatter_datetime_validator_rejects_out_of_range_calendar_clock_and_offsets() {
+    assert!(is_iso8601_with_offset("2026-12-15T10:30:00Z"));
+    assert!(is_iso8601_with_offset("2026-12-15T10:30:00-08:00"));
+    assert!(is_iso8601_with_offset("2024-02-29T23:59:59+05:30"));
+
+    assert!(!is_iso8601_with_offset("2026-99-99T99:99:99Z"));
+    assert!(!is_iso8601_with_offset("2026-00-15T10:30:00Z"));
+    assert!(!is_iso8601_with_offset("2026-13-15T10:30:00Z"));
+    assert!(!is_iso8601_with_offset("2026-02-29T10:30:00Z"));
+    assert!(!is_iso8601_with_offset("2026-04-31T10:30:00Z"));
+    assert!(!is_iso8601_with_offset("2026-12-15T24:00:00Z"));
+    assert!(!is_iso8601_with_offset("2026-12-15T10:60:00Z"));
+    assert!(!is_iso8601_with_offset("2026-12-15T10:30:61Z"));
+    assert!(!is_iso8601_with_offset("2026-12-15T10:30:00+99:99"));
+    assert!(!is_iso8601_with_offset("2026-12-15T10:30:00-24:00"));
+    assert!(!is_iso8601_with_offset("2026-12-15T10:30:00+05:60"));
+}
+
+#[test]
+fn fence_and_inline_code_scanners_follow_commonmark_delimiter_rules() {
+    assert_eq!(
+        strip_inline_code("Use ``[example](missing-example.md)`` inline."),
+        "Use  inline."
+    );
+    assert_eq!(strip_inline_code("Use `single` span."), "Use  span.");
+
+    let longer_closer = [
+        "```json",
+        "{\"ok\": true}",
+        "````",
+        "",
+        "_Listing 1. Closed by a four-backtick fence._",
+    ];
+    let blocks = classify_body_blocks(&longer_closer, 0);
+    assert_eq!(blocks.len(), 2);
+    assert_eq!(blocks.first().map(|b| b.kind), Some(BlockKind::Fence));
+    assert_eq!(blocks.get(1).map(|b| b.kind), Some(BlockKind::Caption));
+
+    let mixed_fence = [
+        "---",
+        "title: t",
+        "---",
+        "```markdown",
+        "~~~",
+        "[example](does-not-exist.md)",
+        "```",
+    ];
+    let mut link_errors = Vec::new();
+    validate_links_dates_and_paths(
+        "docs/README.md",
+        &mixed_fence,
+        3,
+        &BTreeSet::new(),
+        &mut link_errors,
+    );
+    assert!(
+        link_errors.is_empty(),
+        "tilde line inside backtick fence must not close fence: {link_errors:?}"
+    );
+
+    let quoted_shell = vec![
+        "```bash".to_owned(),
+        "printf '%s\\n' '$SCHEMA'".to_owned(),
+        "printf \"%s\\n\" \"\\$SCHEMA\"".to_owned(),
+        "```".to_owned(),
+    ];
+    let mut shell_errors = Vec::new();
+    validate_shell_fence("docs/quickstart.md", 1, &quoted_shell, &mut shell_errors);
+    assert!(
+        shell_errors.is_empty(),
+        "single-quoted and escaped literal dollars must not report unguarded variables: {shell_errors:?}"
+    );
+
+    let unguarded_shell = vec![
+        "```bash".to_owned(),
+        "printf \"%s\\n\" \"$SCHEMA\"".to_owned(),
+        "```".to_owned(),
+    ];
+    validate_shell_fence("docs/quickstart.md", 1, &unguarded_shell, &mut shell_errors);
+    assert_eq!(shell_errors.len(), 1);
+}
+
+#[test]
+fn contracts_v1_readme_documents_same_attempt_contradiction_rule() -> Result<(), String> {
+    let contracts_readme = read_doc("contracts/v1/README.md")?;
+    if !contracts_readme.contains("evidence.contradiction") {
+        return Err(
+            "contracts/v1/README.md Table 2.3 must document same-attempt opposing outcomes (`evidence.contradiction`)"
+                .to_owned(),
+        );
+    }
+    Ok(())
+}

@@ -382,6 +382,34 @@ fn remediation_ledger_reconciles_all_material_adjudication_findings() -> Result<
             ));
         }
     }
+    for entry in prospective {
+        let Some(fid) = entry.get("finding_id").and_then(Value::as_str) else {
+            continue;
+        };
+        if expected_pr64.contains(&fid) {
+            let disp = entry.get("disposition").and_then(Value::as_str);
+            if disp != Some("remediated_in_pr") {
+                return Err(format!(
+                    "{fid} must transition to remediated_in_pr after PR #66 merged, found {disp:?}"
+                ));
+            }
+            let refs = entry
+                .get("verification_evidence")
+                .and_then(|v| v.get("references"))
+                .and_then(Value::as_array);
+            let has_merge_commit = refs.is_some_and(|arr| {
+                arr.iter().any(|item| {
+                    item.as_str()
+                        == Some("commit:flyingrobots/axio@4545313ea71ec8d5b424e60d5bd64bbe1ce96734")
+                })
+            });
+            if !has_merge_commit {
+                return Err(format!(
+                    "{fid} verification_evidence.references must cite merged commit 4545313ea71ec8d5b424e60d5bd64bbe1ce96734"
+                ));
+            }
+        }
+    }
 
     Ok(())
 }
