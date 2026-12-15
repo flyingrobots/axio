@@ -36,7 +36,7 @@ The `github-merge-v1` adapter operates strictly over captured or one-shot reconc
 
 _Table 1. GitHub provider operations and current preconditions for `github-merge-v1`._
 
-Any provider observation failing its completeness or identity precondition maps to `incomplete` (`unknown`) rather than a positive outcome.
+Malformed empty identity fields or negative attempt numbers fail closed with an explicit `AdapterError`, whereas any observation failing pagination or participant completeness maps to `incomplete` (`unknown`) rather than a positive outcome.
 
 ## Supported events and reconciliation
 
@@ -53,7 +53,7 @@ Evaluation triggers on explicit state changes and one-shot reconciliation (never
 
 _Table 2. Supported events and deterministic reconciliation rules in `crates/axio-adapters/src/enforce.rs`._
 
-Reconciling state through explicit events and full snapshot recapture prevents missed webhooks from leaving stale receipts active.
+Reconciling state through sequence-checked events catches mid-stream delivery gaps, while pre-merge or periodic full snapshot recapture closes the remaining window where a trailing invalidation event was dropped with no subsequent sequence number.
 
 ## Unsupported atomic guarantees and TOCTOU disclosure
 

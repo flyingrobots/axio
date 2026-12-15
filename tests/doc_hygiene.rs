@@ -188,6 +188,19 @@ fn parse_frontmatter(lines: &[&str]) -> Result<(BTreeMap<String, String>, usize)
     Err("unterminated YAML frontmatter (`---` closing marker missing)".to_owned())
 }
 
+fn days_in_month(year: u32, month: u32) -> u32 {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            let is_leap =
+                (year.is_multiple_of(4) && !year.is_multiple_of(100)) || year.is_multiple_of(400);
+            if is_leap { 29 } else { 28 }
+        }
+        _ => 0,
+    }
+}
+
 fn is_iso8601_with_offset(value: &str) -> bool {
     let trimmed = value.trim_matches(|ch| ch == '"' || ch == '\'');
     let bytes = trimmed.as_bytes();
@@ -208,6 +221,34 @@ fn is_iso8601_with_offset(value: &str) -> bool {
     if !punctuation_ok {
         return false;
     }
+    let Some(year) = trimmed.get(0..4).and_then(|s| s.parse::<u32>().ok()) else {
+        return false;
+    };
+    let Some(month) = trimmed.get(5..7).and_then(|s| s.parse::<u32>().ok()) else {
+        return false;
+    };
+    let Some(day) = trimmed.get(8..10).and_then(|s| s.parse::<u32>().ok()) else {
+        return false;
+    };
+    let Some(hour) = trimmed.get(11..13).and_then(|s| s.parse::<u32>().ok()) else {
+        return false;
+    };
+    let Some(minute) = trimmed.get(14..16).and_then(|s| s.parse::<u32>().ok()) else {
+        return false;
+    };
+    let Some(second) = trimmed.get(17..19).and_then(|s| s.parse::<u32>().ok()) else {
+        return false;
+    };
+    let max_day = days_in_month(year, month);
+    if !(1..=12).contains(&month)
+        || day == 0
+        || day > max_day
+        || hour > 23
+        || minute > 59
+        || second > 60
+    {
+        return false;
+    }
     if bytes.len() == 20 {
         return bytes.get(19) == Some(&b'Z');
     }
@@ -215,7 +256,16 @@ fn is_iso8601_with_offset(value: &str) -> bool {
     let tz_digits = [20, 21, 23, 24]
         .into_iter()
         .all(|pos| bytes.get(pos).is_some_and(u8::is_ascii_digit));
-    sign_ok && bytes.get(22) == Some(&b':') && tz_digits
+    if !(sign_ok && bytes.get(22) == Some(&b':') && tz_digits) {
+        return false;
+    }
+    let Some(tz_hour) = trimmed.get(20..22).and_then(|s| s.parse::<u32>().ok()) else {
+        return false;
+    };
+    let Some(tz_min) = trimmed.get(23..25).and_then(|s| s.parse::<u32>().ok()) else {
+        return false;
+    };
+    tz_hour <= 23 && tz_min <= 59
 }
 
 fn validate_frontmatter(doc: &str, fm: &BTreeMap<String, String>, errors: &mut Vec<String>) {
@@ -319,6 +369,17 @@ fn is_caption_line(trimmed: &str) -> bool {
         .any(|prefix| inner.starts_with(prefix))
 }
 
+fn is_fence_closer(trimmed: &str, open_delim: &str) -> bool {
+    let Some(&fence_byte) = open_delim.as_bytes().first() else {
+        return false;
+    };
+    let count = trimmed.bytes().take_while(|&b| b == fence_byte).count();
+    count >= open_delim.len()
+        && trimmed
+            .get(count..)
+            .is_some_and(|rest| rest.trim().is_empty())
+}
+
 fn try_consume_delimited_block(
     lines: &[&str],
     idx: usize,
@@ -333,7 +394,7 @@ fn try_consume_delimited_block(
             let cur = lines.get(cur_idx).copied().unwrap_or("");
             buf.push(cur.to_owned());
             cur_idx = cur_idx.saturating_add(1);
-            if cur.trim() == delim {
+            if is_fence_closer(cur.trim(), delim) {
                 break;
             }
         }
@@ -551,13 +612,47 @@ fn classify_body_blocks(lines: &[&str], body_offset: usize) -> Vec<DocBlock> {
 }
 
 fn strip_inline_code(input: &str) -> String {
+    let bytes = input.as_bytes();
     let mut out = String::new();
-    let mut in_code = false;
-    for ch in input.chars() {
-        if ch == '`' {
-            in_code = !in_code;
-        } else if !in_code {
+    let mut idx = 0usize;
+    while idx < bytes.len() {
+        if bytes.get(idx) == Some(&b'`') {
+            let run_len = bytes
+                .get(idx..)
+                .map_or(0, |s| s.iter().take_while(|&&b| b == b'`').count());
+            let mut search = idx.saturating_add(run_len);
+            let mut found_end: Option<usize> = None;
+            while search < bytes.len() {
+                if bytes.get(search) == Some(&b'`') {
+                    let close_len = bytes
+                        .get(search..)
+                        .map_or(0, |s| s.iter().take_while(|&&b| b == b'`').count());
+                    if close_len == run_len {
+                        found_end = Some(search.saturating_add(close_len));
+                        break;
+                    }
+                    search = search.saturating_add(close_len);
+                } else {
+                    let ch_len = input
+                        .get(search..)
+                        .and_then(|s| s.chars().next())
+                        .map_or(1, char::len_utf8);
+                    search = search.saturating_add(ch_len);
+                }
+            }
+            if let Some(end_pos) = found_end {
+                idx = end_pos;
+            } else {
+                if let Some(ticks) = input.get(idx..idx.saturating_add(run_len)) {
+                    out.push_str(ticks);
+                }
+                idx = idx.saturating_add(run_len);
+            }
+        } else if let Some(ch) = input.get(idx..).and_then(|s| s.chars().next()) {
             out.push(ch);
+            idx = idx.saturating_add(ch.len_utf8());
+        } else {
+            break;
         }
     }
     out
@@ -733,6 +828,38 @@ fn validate_headings_and_wrapping(
     (anchors, has_numbered_h2)
 }
 
+fn strip_unexpanded_shell_segments(line: &str) -> String {
+    let mut out = String::new();
+    let mut chars = line.chars();
+    let mut in_single = false;
+    let mut in_double = false;
+    while let Some(ch) = chars.next() {
+        if in_single {
+            if ch == '\'' {
+                in_single = false;
+            }
+            continue;
+        }
+        if ch == '#' && !in_double {
+            break;
+        }
+        if ch == '\\' {
+            let _ = chars.next();
+            continue;
+        }
+        if ch == '\'' && !in_double {
+            in_single = true;
+            continue;
+        }
+        if ch == '"' {
+            in_double = !in_double;
+            out.push(ch);
+            continue;
+        }
+        out.push(ch);
+    }
+    out
+}
 fn validate_shell_fence(doc: &str, line_no: usize, lines: &[String], errors: &mut Vec<String>) {
     let mut defined_vars = BTreeSet::new();
     let body_end = lines.len().saturating_sub(1);
@@ -769,7 +896,8 @@ fn validate_shell_fence(doc: &str, line_no: usize, lines: &[String], errors: &mu
                 "{doc}:{cur_line}: copyable shell block contains `<{inside}>` redirection hazard"
             ));
         }
-        let mut rest = trimmed;
+        let scannable = strip_unexpanded_shell_segments(trimmed);
+        let mut rest = scannable.as_str();
         while let Some(dollar_idx) = rest.find('$') {
             let after_dollar = rest.get(dollar_idx.saturating_add(1)..).unwrap_or("");
             if let Some(brace_body) = after_dollar.strip_prefix('{') {
@@ -1059,7 +1187,7 @@ fn validate_links_dates_and_paths(
     errors: &mut Vec<String>,
 ) {
     let doc_path = Path::new(doc);
-    let mut in_fence = false;
+    let mut active_fence: Option<String> = None;
     for (idx, &line) in lines.iter().enumerate() {
         let line_no = idx.saturating_add(1);
         for forbidden in ["/Users/", "/home/", "C:\\Users\\"] {
@@ -1070,14 +1198,21 @@ fn validate_links_dates_and_paths(
             }
         }
         let trimmed = line.trim();
-        if is_fence_opener(trimmed).is_some() {
-            in_fence = !in_fence;
+        if let Some(open_delim) = active_fence.as_deref() {
+            if is_fence_closer(trimmed, open_delim) {
+                active_fence = None;
+            }
             continue;
         }
-        if in_fence || idx < body_offset {
+        if let Some((delim, _)) = is_fence_opener(trimmed) {
+            active_fence = Some(delim.to_owned());
             continue;
         }
-        let scrubbed_lower = strip_inline_code(line).to_ascii_lowercase();
+        if idx < body_offset {
+            continue;
+        }
+        let scrubbed = strip_inline_code(line);
+        let scrubbed_lower = scrubbed.to_ascii_lowercase();
         for rel_word in [
             " yesterday",
             " tomorrow",
@@ -1092,7 +1227,7 @@ fn validate_links_dates_and_paths(
             }
         }
         let is_table_row = trimmed.starts_with('|');
-        for (is_img, label, target) in extract_markdown_links(line) {
+        for (is_img, label, target) in extract_markdown_links(&scrubbed) {
             if target.is_empty() {
                 continue;
             }
@@ -1253,6 +1388,19 @@ fn maintained_markdown_conforms_to_markdown_and_documentation_standards() -> Res
         let body_offset = match parse_frontmatter(&lines) {
             Ok((fm, offset)) => {
                 validate_frontmatter(doc, &fm, &mut errors);
+                if fm
+                    .get("authors")
+                    .is_some_and(|a| a.contains("Gemini") || a.contains("Antigravity"))
+                {
+                    let lower = content.to_ascii_lowercase();
+                    if !lower.contains("ready for human")
+                        && !lower.contains("not yet human-reviewed")
+                    {
+                        errors.push(format!(
+                            "{doc}: agent-authored page must disclose pending human review (`ready for human review` / `not yet human-reviewed`)"
+                        ));
+                    }
+                }
                 offset
             }
             Err(err) => {
@@ -1269,6 +1417,7 @@ fn maintained_markdown_conforms_to_markdown_and_documentation_standards() -> Res
     }
 
     let docs_spine = read_doc("docs/README.md")?;
+    let spine_targets = collect_prose_link_targets(&docs_spine);
     for required_route in [
         "m0/README.md",
         "quickstart.md",
@@ -1289,9 +1438,9 @@ fn maintained_markdown_conforms_to_markdown_and_documentation_standards() -> Res
         "../experiments/coderabbit/FEASIBILITY_REPORT.md",
         "../ROADMAP.md",
     ] {
-        if !docs_spine.contains(required_route) {
+        if !spine_targets.contains(required_route) {
             errors.push(format!(
-                "docs/README.md spine is missing route to `{required_route}`"
+                "docs/README.md spine is missing exact link target `{required_route}`"
             ));
         }
     }
@@ -1420,5 +1569,38 @@ fn contracts_v1_readme_documents_same_attempt_contradiction_rule() -> Result<(),
                 .to_owned(),
         );
     }
+    let sample_spine = "| [Experiment](../experiments/m0/README.md) | Job |\n";
+    let parsed_targets = collect_prose_link_targets(sample_spine);
+    assert!(parsed_targets.contains("../experiments/m0/README.md"));
+    assert!(
+        !parsed_targets.contains("m0/README.md"),
+        "substring link target must not satisfy distinct route `m0/README.md`"
+    );
     Ok(())
+}
+
+fn collect_prose_link_targets(markdown: &str) -> BTreeSet<String> {
+    let mut targets = BTreeSet::new();
+    let mut active_fence: Option<String> = None;
+    for line in markdown.lines() {
+        let trimmed = line.trim();
+        if let Some(open_delim) = active_fence.as_deref() {
+            if is_fence_closer(trimmed, open_delim) {
+                active_fence = None;
+            }
+            continue;
+        }
+        if let Some((delim, _)) = is_fence_opener(trimmed) {
+            active_fence = Some(delim.to_owned());
+            continue;
+        }
+        let scrubbed = strip_inline_code(line);
+        for (_, _, target) in extract_markdown_links(&scrubbed) {
+            let without_frag = target.split('#').next().unwrap_or("").trim();
+            if !without_frag.is_empty() {
+                targets.insert(without_frag.to_owned());
+            }
+        }
+    }
+    targets
 }

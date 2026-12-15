@@ -25,7 +25,7 @@ All three canonical inputs produce byte-identical RFC 8785 (JCS) receipts and in
 
 _Table 1. Byte-identical canonical receipt and in-toto Statement v1 SHA-256 digests observed across `linux/arm64` (`aarch64`) and `linux/amd64` (`x86_64`) with `--network=none`._
 
-Matching every 64-character SHA-256 digest confirms zero architecture-dependent integer width, endianness, or hash-map ordering drift.
+Matching every 64-character SHA-256 digest across these three tested merge and release inputs confirms zero architecture-dependent integer width, endianness, or hash-map ordering drift on the exercised code paths.
 
 ## Environment metadata
 
@@ -43,20 +43,23 @@ Table 2 records the pinned container images, toolchains, and hermetic execution 
 
 _Table 2. Containerized offline execution environments for the two architectures._
 
-Pinning the exact Bookworm base image digest and `LC_ALL=C` / `TZ=UTC` eliminates ambient OS differences while noting that local `linux/amd64` Docker runs on Apple Silicon use user-mode emulation rather than separate physical x86_64 hardware.
+Pinning the exact Bookworm base image digest and `LC_ALL=C` / `TZ=UTC` reduces userspace and locale variance across containers, while noting that host kernel or build-time `apt` package revisions can still vary and that local `linux/amd64` Docker runs on Apple Silicon use user-mode emulation rather than separate physical `x86_64` hardware (which is exercised independently by native GitHub Actions runners).
 
 ## Reproduction
 
-Run Listing 1 from the repository root to rebuild both offline containers, verify digest parity, and remove temporary images afterward.
+Run Listing 1 from the repository root to rebuild both offline containers, diff their emitted SHA-256 outputs for exact parity, and remove temporary images afterward.
 
 ```bash
 # Build and run offline linux/arm64 conformance
 docker build --platform linux/arm64 -f experiments/cross-arch/Dockerfile -t axio-cross-arch:arm64 .
-docker run --rm --network=none --platform linux/arm64 axio-cross-arch:arm64 --platform linux/arm64
+docker run --rm --network=none --platform linux/arm64 axio-cross-arch:arm64 --platform linux/arm64 > /tmp/axio-cross-arch-arm64.json
 
 # Build and run offline linux/amd64 conformance
 docker build --platform linux/amd64 -f experiments/cross-arch/Dockerfile -t axio-cross-arch:amd64 .
-docker run --rm --network=none --platform linux/amd64 axio-cross-arch:amd64 --platform linux/amd64
+docker run --rm --network=none --platform linux/amd64 axio-cross-arch:amd64 --platform linux/amd64 > /tmp/axio-cross-arch-amd64.json
+
+# Compare canonical receipt and in-toto Statement SHA-256 maps across architectures
+python3 -c 'import json; a=json.load(open("/tmp/axio-cross-arch-arm64.json"))["digests"]; b=json.load(open("/tmp/axio-cross-arch-amd64.json"))["digests"]; assert a == b, (a, b)'
 
 # Clean up temporary images when finished
 docker rmi axio-cross-arch:arm64 axio-cross-arch:amd64

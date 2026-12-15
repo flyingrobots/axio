@@ -382,6 +382,15 @@ fn remediation_ledger_reconciles_all_material_adjudication_findings() -> Result<
             ));
         }
     }
+    verify_pr64_prospective_remediated(prospective, &expected_pr64)?;
+
+    Ok(())
+}
+
+fn verify_pr64_prospective_remediated(
+    prospective: &[Value],
+    expected_pr64: &[&str],
+) -> Result<(), String> {
     for entry in prospective {
         let Some(fid) = entry.get("finding_id").and_then(Value::as_str) else {
             continue;
@@ -410,7 +419,6 @@ fn remediation_ledger_reconciles_all_material_adjudication_findings() -> Result<
             }
         }
     }
-
     Ok(())
 }
 

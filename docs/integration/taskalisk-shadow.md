@@ -84,7 +84,7 @@ Bounded pagination refuses partial reads up front rather than passing truncated 
 
 _Table 3. Verified review receipt and merge-gate evidence rules in Taskalisk. Neither `gate` nor `admit` ever authorizes a merge._
 
-Strict marker-block decoding ensures edited or unreadable comments fail closed as `unsettled`.
+Strict marker-block decoding ensures edited or unreadable marker comments from trusted reviewers fail closed as `unsettled` (while untrusted comments remain ignored).
 
 ### Legacy admission semantics (`crates/taskalisk/src/admit.rs`)
 

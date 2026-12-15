@@ -84,12 +84,12 @@ The separate `docs/m0/provider.json` scenario stays excluded from the 18-case ca
 
 ```sh
 cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- provider-demo .
-cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- grade --repo . --out /tmp/m0-grade --candidate "python-baseline=python3 $(pwd)/experiments/m0/candidates/python-baseline/evaluator.py"
+cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- grade --repo . --out /tmp/m0-grade --candidate "python-baseline=python3 experiments/m0/candidates/python-baseline/evaluator.py"
 ```
 
 _Listing 6.1. Harness entrypoints for the separate provider-boundary demo and isolated candidate grading._
 
-Passing additional `--candidate` flags grades all three candidates side by side without exposing expected outcomes to any candidate process.
+Passing additional `--candidate` flags grades all three candidates side by side without exposing expected outcomes to any candidate process (note that `--candidate` splits command tokens on ASCII whitespace, so invoke from the repository root with relative paths or a checkout path free of spaces).
 
 ## 7. Portability and execution-phase measurements
 

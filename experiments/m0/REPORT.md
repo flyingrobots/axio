@@ -122,10 +122,10 @@ Table 7.1 summarizes the authorship, formatting checks, and pending human review
 | Field | Detail |
 | --- | --- |
 | Date | 2026-12-15 |
-| Authors | Gemini 3.1 Pro (delegated M0.2 comparison agent under James Ross's M0.2 charter) |
+| Authors | Antigravity (Gemini 4 Neon, original M0.2 comparison author under James Ross's M0.2 charter); Gemini 3.1 Pro (documentation standards editor) |
 | Checks applied | `wide-md --check`, `tests/doc_hygiene.rs`, `tests/m0_report.rs`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, and `git diff --check` |
 | Human review status | Agent-written and ready for human review (not yet human-reviewed) |
 
 _Table 7.1. Authorship, automated verification checks, and human editorial review status for the M0.2 comparative evaluation report._
 
-All retained comparison JSON outputs under `experiments/m0/results/` remain reproducible offline from the pinned five-file M0 corpus.
+All decision outcomes, oracle grades, and canonical JCS receipt digests under `experiments/m0/results/` remain reproducible offline from the pinned five-file M0 corpus, whereas recorded wall-clock durations, peak RSS figures, and host/container environment descriptors reflect the specific benchmark runs captured during M0.2.
