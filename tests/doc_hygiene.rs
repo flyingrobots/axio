@@ -416,17 +416,21 @@ fn try_consume_delimited_block(
     None
 }
 
+fn is_table_start(lines: &[&str], idx: usize) -> bool {
+    let trimmed = lines.get(idx).copied().unwrap_or("").trim();
+    trimmed.starts_with('|')
+        && lines
+            .get(idx.saturating_add(1))
+            .is_some_and(|nxt| is_table_separator(nxt.trim()))
+}
+
 fn try_consume_compound_block(
     lines: &[&str],
     idx: usize,
     line_no: usize,
 ) -> Option<(DocBlock, usize)> {
     let trimmed = lines.get(idx).copied().unwrap_or("").trim();
-    if trimmed.starts_with('|')
-        && lines
-            .get(idx.saturating_add(1))
-            .is_some_and(|nxt| is_table_separator(nxt.trim()))
-    {
+    if is_table_start(lines, idx) {
         let mut buf = Vec::new();
         let mut cur_idx = idx;
         while let Some(&cur) = lines.get(cur_idx) {
@@ -512,16 +516,19 @@ fn classify_body_blocks(lines: &[&str], body_offset: usize) -> Vec<DocBlock> {
         while let Some(&cur) = lines.get(idx) {
             let ct = cur.trim();
             if ct.is_empty()
-                || is_fence_opener(ct).is_some()
-                || heading_level_and_title(ct).is_some()
-                || ct.starts_with('|')
-                || ct.starts_with('>')
-                || is_list_item_start(ct)
-                || ct == "---"
-                || ct.starts_with("<!--")
-                || ct.starts_with("<details")
-                || ct.starts_with("</details")
-                || ct.starts_with("<summary")
+                || (!buf.is_empty()
+                    && (is_fence_opener(ct).is_some()
+                        || heading_level_and_title(ct).is_some()
+                        || is_table_start(lines, idx)
+                        || ct.starts_with('>')
+                        || is_list_item_start(ct)
+                        || matches!(ct, "---" | "***" | "___")
+                        || ct.starts_with("<!--")
+                        || ct.starts_with("<details")
+                        || ct.starts_with("</details")
+                        || ct.starts_with("<summary")
+                        || ct.starts_with("</summary")
+                        || (ct.starts_with("[^") && ct.contains("]:"))))
             {
                 break;
             }
@@ -1299,4 +1306,24 @@ fn maintained_markdown_conforms_to_markdown_and_documentation_standards() -> Res
     }
 
     Ok(())
+}
+
+#[test]
+fn classify_body_blocks_advances_on_non_table_pipe_and_malformed_table_lines() {
+    let single_pipe = ["| ordinary pipe-prefixed paragraph"];
+    let blocks = classify_body_blocks(&single_pipe, 0);
+    assert_eq!(blocks.len(), 1);
+    assert_eq!(blocks.first().map(|b| b.kind), Some(BlockKind::Paragraph));
+    assert_eq!(
+        blocks.first().map(|b| b.lines.as_slice()),
+        Some(["| ordinary pipe-prefixed paragraph".to_owned()].as_slice())
+    );
+
+    let malformed_table = ["| col1 | col2 |", "| not-a-separator |", "", "Next line."];
+    let malformed_blocks = classify_body_blocks(&malformed_table, 0);
+    assert_eq!(malformed_blocks.len(), 2);
+    assert_eq!(
+        malformed_blocks.first().map(|b| (b.kind, b.lines.len())),
+        Some((BlockKind::Paragraph, 2))
+    );
 }
