@@ -809,6 +809,88 @@ fn verify_release_cli_and_python_refuse_symlink_escape_outside_artifacts_dir() {
 }
 
 #[test]
+#[cfg(unix)]
+fn verify_release_cli_refuses_intra_dir_symlink_alias_dangling_symlink_and_symlink_cycle() {
+    use std::os::unix::fs::symlink;
+
+    let tmp = TempDir::new().unwrap();
+    let receipt_path = tmp.path().join("receipt.json");
+    let eval_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "evaluate-release",
+            "--bundle",
+            "examples/release-acceptance/release-input.json",
+            "--out",
+            receipt_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(eval_out.status.code(), Some(0));
+
+    let populate_clean_dir = |dir: &std::path::Path| {
+        fs::create_dir_all(dir).unwrap();
+        for entry in fs::read_dir("examples/release-acceptance/artifacts").unwrap() {
+            let entry = entry.unwrap();
+            fs::copy(entry.path(), dir.join(entry.file_name())).unwrap();
+        }
+    };
+
+    // (a) Undeclared intra-directory symlink pointing to a declared artifact
+    let alias_dir = tmp.path().join("arts-alias");
+    populate_clean_dir(&alias_dir);
+    symlink(
+        alias_dir.join("sbom.cdx.json"),
+        alias_dir.join("undeclared-alias.bin"),
+    )
+    .unwrap();
+
+    // (b) Subdirectory symlink cycle (sub/loop -> .)
+    let cycle_dir = tmp.path().join("arts-cycle");
+    populate_clean_dir(&cycle_dir);
+    fs::create_dir_all(cycle_dir.join("sub")).unwrap();
+    symlink(Path::new("."), cycle_dir.join("sub").join("loop")).unwrap();
+
+    // (c) Broken intra-directory symlink
+    let dangling_dir = tmp.path().join("arts-dangling");
+    populate_clean_dir(&dangling_dir);
+    symlink(
+        Path::new("missing-target"),
+        dangling_dir.join("dangling.bin"),
+    )
+    .unwrap();
+
+    for (label, dir) in [
+        ("intra-dir-alias", &alias_dir),
+        ("subdir-cycle", &cycle_dir),
+        ("dangling-symlink", &dangling_dir),
+    ] {
+        let cli_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+            .args([
+                "verify-release",
+                "--bundle",
+                "examples/release-acceptance/release-input.json",
+                "--receipt",
+                receipt_path.to_str().unwrap(),
+                "--artifacts-dir",
+                dir.to_str().unwrap(),
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(
+            cli_out.status.code(),
+            Some(2),
+            "{label}: expected exit 2 (artifact.path_escape), got code={:?} stderr={}",
+            cli_out.status.code(),
+            String::from_utf8_lossy(&cli_out.stderr)
+        );
+        assert!(
+            String::from_utf8_lossy(&cli_out.stderr).contains("artifact.path_escape"),
+            "{label}: expected artifact.path_escape in stderr"
+        );
+    }
+}
+
+#[test]
 fn source_commit_change_invalidates_observations_and_cli_catches_undeclared_artifacts_and_partial_receipts()
  {
     use axio_core::{ReleaseEvaluationOutcome, evaluate_release, parse_and_validate_release_input};

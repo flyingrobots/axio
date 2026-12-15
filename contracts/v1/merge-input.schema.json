@@ -126,6 +126,7 @@
         },
         "trusted_grant_issuers": {
           "type": "array",
+          "maxItems": 64,
           "items": {
             "$ref": "#/$defs/non_empty_string"
           },

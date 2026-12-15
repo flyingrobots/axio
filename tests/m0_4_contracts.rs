@@ -6,6 +6,8 @@
     reason = "test code fails loudly"
 )]
 
+mod common;
+
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{cmp::Ordering, fmt::Write as _, fs, path::Path, process::Command};
@@ -114,13 +116,7 @@ fn adr_records_all_eleven_m0_3_decisions_with_valid_ratification_status() {
     let md = fs::read_to_string(ADR_PATH).expect("ADR 0001 must exist");
     assert_no_machine_paths(ADR_PATH, &md);
 
-    let is_proposed = md.contains("status: draft")
-        && md.contains("**Status:** `proposed — awaiting owner sign-off`");
-    let is_accepted = md.contains("status: accepted") && md.contains("**Status:** `accepted`");
-    assert!(
-        is_proposed ^ is_accepted,
-        "{ADR_PATH} must have a consistent ratification status (either draft/proposed or accepted)"
-    );
+    common::assert_valid_adr_ratification_status(&md);
 
     let required_phrases = [
         "experiments/m0/REPORT.md",

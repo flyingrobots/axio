@@ -898,3 +898,49 @@ fn hexagon_core_has_zero_adapter_cli_network_fs_or_clock_dependencies() {
     }
     assert!(inspected >= 8, "expected at least 8 core source files");
 }
+
+#[test]
+fn parser_handles_negative_zero_and_reserved_key_values_independently_of_feature_unification() {
+    let base = baseline_input(vec![obs("c1", "ci", "runner", 1, 95, "success")]);
+    let raw = String::from_utf8(serde_json::to_vec(&base).expect("serialize")).expect("utf8");
+
+    // 1. RFC 8259 integer -0 normalizes to 0 identically in standalone axio-core, CLI, and Python.
+    let neg_zero = raw.replacen("\"attempt\":1", "\"attempt\":-0", 1);
+    assert_ne!(neg_zero, raw);
+    let parsed = parse_and_validate_input(neg_zero.as_bytes())
+        .expect("standalone axio-core must accept RFC 8259 integer -0 as 0");
+    assert_eq!(parsed.observations[0].attempt, 0);
+
+    // 2. Float tokens (-0.0, 0.0, 1e0) remain forbidden.
+    for float_token in ["-0.0", "0.0", "1e0"] {
+        let with_float = raw.replacen("\"attempt\":1", &format!("\"attempt\":{float_token}"), 1);
+        assert!(
+            matches!(
+                parse_and_validate_input(with_float.as_bytes()),
+                Err(InputError::NonIntegerFloat)
+            ),
+            "float token {float_token} must be rejected as NonIntegerFloat"
+        );
+    }
+
+    // 3. Legitimate string VALUES containing "$serde_json::private::Number" (including followed by ':')
+    // must NOT be falsely rejected as reserved object keys.
+    let mut value_control = base.clone();
+    value_control.subject.id = "$serde_json::private::Number".to_owned();
+    value_control.subject.target = "$serde_json::private::Number:not-a-key".to_owned();
+    let value_bytes = serde_json::to_vec(&value_control).expect("serialize value control");
+    let parsed_val = parse_and_validate_input(&value_bytes)
+        .expect("reserved string used as a string value must be accepted");
+    assert_eq!(parsed_val.subject.id, "$serde_json::private::Number");
+
+    // 4. Unicode-escaped duplicate object keys (\u0073chema == "schema") must be rejected.
+    let unicode_dup = raw.replacen(
+        "\"schema\":\"axio.merge.input/1\"",
+        "\"schema\":\"axio.merge.input/1\",\"\\u0073chema\":\"axio.merge.input/1\"",
+        1,
+    );
+    assert!(matches!(
+        parse_and_validate_input(unicode_dup.as_bytes()),
+        Err(InputError::DuplicateKey { ref key }) if key == "schema"
+    ));
+}

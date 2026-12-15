@@ -15,8 +15,12 @@ use crate::{
         ExceptionGrant, ObligationOutcome, ObligationSpec, ObligationState, Policy,
         ResourceDescriptor, ValidityInterval,
     },
+    eval::CanonicalEvaluationContext,
     jcs::{JcsError, cmp_utf16, encode_canonical_jcs, sha256_hex},
-    parse::{InputError, parse_strict_json_value},
+    parse::{
+        InputError, parse_strict_json_value, require_non_empty, require_safe_int,
+        validate_evaluation_context, validate_exception_grant, validate_policy_structure,
+    },
     registry::{OutcomePolarity, RegistryError},
 };
 use serde::{Deserialize, Serialize};
@@ -37,6 +41,8 @@ pub const RELEASE_ERROR_SCHEMA: &str = "axio.release.error/1";
 pub const RELEASE_PROFILE: &str = "release/1";
 /// Normative v1 release evaluator semantics identifier.
 pub const RELEASE_EVALUATOR_SEMANTICS: &str = "axio.release.eval/1";
+/// Normative domain separator for canonical release evaluation-input digests.
+pub const RELEASE_EVALUATION_INPUT_DOMAIN: &str = "axio.release.evaluation_input/1";
 /// Normative v1 release publication authorization schema identifier.
 pub const RELEASE_AUTHORIZATION_SCHEMA: &str = "axio.release.authorization/1";
 /// Normative v1 observed target publication schema identifier.
@@ -172,6 +178,8 @@ pub struct ReleaseReceipt {
     pub policy_digest: String,
     /// Lowercase SHA-256 hex digest of the canonical evidence manifest.
     pub evidence_manifest_digest: String,
+    /// Lowercase SHA-256 hex digest of the domain-separated canonical release evaluation input.
+    pub evaluation_input_digest: String,
     /// Whether ordinary eligibility holds without exceptions.
     pub ordinary_eligibility: bool,
     /// Whether effective eligibility holds (including any valid applied exception).
@@ -467,6 +475,7 @@ fn validate_artifact_entry(artifact: &ReleaseArtifact) -> Result<(), InputError>
             ),
         });
     }
+    require_safe_int(artifact.size_bytes, "artifact.size_bytes")?;
     if artifact.size_bytes < 0 {
         return Err(InputError::Validation {
             message: format!("artifact.size_bytes for {:?} must be >= 0", artifact.name),
@@ -490,28 +499,6 @@ pub fn compute_artifact_manifest_digest(artifacts: &[ReleaseArtifact]) -> Result
     let sorted = sort_artifacts(artifacts);
     let bytes = encode_canonical_jcs(&sorted)?;
     Ok(sha256_hex(&bytes))
-}
-
-fn require_non_empty(value: &str, field: &str) -> Result<(), InputError> {
-    if value.is_empty() {
-        return Err(InputError::Validation {
-            message: format!("{field} must be non-empty"),
-        });
-    }
-    Ok(())
-}
-
-fn require_unique_non_empty(items: &[String], field: &str) -> Result<(), InputError> {
-    let mut seen = BTreeSet::new();
-    for item in items {
-        require_non_empty(item, field)?;
-        if !seen.insert(item.as_str()) {
-            return Err(InputError::Validation {
-                message: format!("{field} contains duplicate entry {item:?}"),
-            });
-        }
-    }
-    Ok(())
 }
 
 fn validate_artifacts_list(
@@ -542,80 +529,22 @@ fn validate_artifacts_list(
     Ok(())
 }
 
-fn validate_release_policy_structure(policy: &Policy) -> Result<(), InputError> {
-    require_non_empty(&policy.id, "policy.id")?;
-    require_non_empty(&policy.semantics, "policy.semantics")?;
-    if policy.required.len() > MAX_OBLIGATIONS {
-        return Err(InputError::ResourceLimitExceeded {
-            resource: "obligations",
-            actual: policy.required.len(),
-            limit: MAX_OBLIGATIONS,
+/// Validate structural invariants, IEEE-754 safe-integer bounds, resource limits,
+/// and as-of temporal ordering on a typed [`ReleaseInput`].
+///
+/// Shared by both [`parse_and_validate_release_input`] and [`evaluate_release`] so
+/// public typed and wire entry points enforce identical structural constraints.
+///
+/// # Errors
+///
+/// Returns [`InputError`] if any structural, domain, temporal, or resource constraint is violated.
+pub fn validate_release_input_structure(input: &ReleaseInput) -> Result<(), InputError> {
+    if input.schema != RELEASE_INPUT_SCHEMA {
+        return Err(InputError::UnsupportedSchema {
+            found: input.schema.clone(),
+            expected: RELEASE_INPUT_SCHEMA,
         });
     }
-    if policy.dependencies.len() > MAX_OBLIGATIONS {
-        return Err(InputError::ResourceLimitExceeded {
-            resource: "obligations",
-            actual: policy.dependencies.len(),
-            limit: MAX_OBLIGATIONS,
-        });
-    }
-    if policy.nonwaivable.len() > MAX_OBLIGATIONS {
-        return Err(InputError::ResourceLimitExceeded {
-            resource: "obligations",
-            actual: policy.nonwaivable.len(),
-            limit: MAX_OBLIGATIONS,
-        });
-    }
-    require_unique_non_empty(&policy.required, "policy.required")?;
-    require_unique_non_empty(&policy.nonwaivable, "policy.nonwaivable")?;
-    for (from, targets) in &policy.dependencies {
-        require_non_empty(from, "policy.dependencies key")?;
-        if targets.len() > MAX_OBLIGATIONS {
-            return Err(InputError::ResourceLimitExceeded {
-                resource: "obligations",
-                actual: targets.len(),
-                limit: MAX_OBLIGATIONS,
-            });
-        }
-        require_unique_non_empty(targets, "policy.dependencies targets")?;
-    }
-    if let Some(specs) = &policy.obligation_specs {
-        if specs.len() > MAX_OBLIGATIONS {
-            return Err(InputError::ResourceLimitExceeded {
-                resource: "obligations",
-                actual: specs.len(),
-                limit: MAX_OBLIGATIONS,
-            });
-        }
-        for (name, spec) in specs {
-            require_non_empty(name, "policy.obligation_specs key")?;
-            if spec.positive_outcomes.is_empty() {
-                return Err(InputError::Validation {
-                    message: format!("obligation_specs.{name}.positive_outcomes must be non-empty"),
-                });
-            }
-            if spec.positive_outcomes.len() > MAX_OBLIGATIONS {
-                return Err(InputError::ResourceLimitExceeded {
-                    resource: "obligations",
-                    actual: spec.positive_outcomes.len(),
-                    limit: MAX_OBLIGATIONS,
-                });
-            }
-            if spec.adverse_outcomes.len() > MAX_OBLIGATIONS {
-                return Err(InputError::ResourceLimitExceeded {
-                    resource: "obligations",
-                    actual: spec.adverse_outcomes.len(),
-                    limit: MAX_OBLIGATIONS,
-                });
-            }
-            require_unique_non_empty(&spec.positive_outcomes, "obligation_spec.positive_outcomes")?;
-            require_unique_non_empty(&spec.adverse_outcomes, "obligation_spec.adverse_outcomes")?;
-        }
-    }
-    Ok(())
-}
-
-fn validate_release_input_structure(input: &ReleaseInput) -> Result<(), InputError> {
     require_non_empty(&input.subject.id, "subject.id")?;
     require_non_empty(&input.subject.repository, "subject.repository")?;
     require_non_empty(&input.subject.version, "subject.version")?;
@@ -623,30 +552,8 @@ fn validate_release_input_structure(input: &ReleaseInput) -> Result<(), InputErr
     require_non_empty(&input.subject.target_registry, "subject.target_registry")?;
     validate_artifacts_list(&input.subject.artifacts, false)?;
 
-    if input.context.trusted_producers.len() > MAX_OBLIGATIONS {
-        return Err(InputError::ResourceLimitExceeded {
-            resource: "trusted_producers",
-            actual: input.context.trusted_producers.len(),
-            limit: MAX_OBLIGATIONS,
-        });
-    }
-    for (ob, producers) in &input.context.trusted_producers {
-        require_non_empty(ob, "context.trusted_producers key")?;
-        if producers.len() > MAX_OBLIGATIONS {
-            return Err(InputError::ResourceLimitExceeded {
-                resource: "trusted_producers",
-                actual: producers.len(),
-                limit: MAX_OBLIGATIONS,
-            });
-        }
-        require_unique_non_empty(producers, "context.trusted_producers")?;
-    }
-    require_unique_non_empty(
-        &input.context.trusted_grant_issuers,
-        "context.trusted_grant_issuers",
-    )?;
-
-    validate_release_policy_structure(&input.policy)?;
+    validate_evaluation_context(&input.context)?;
+    validate_policy_structure(&input.policy)?;
 
     if input.observations.len() > MAX_OBSERVATIONS {
         return Err(InputError::ResourceLimitExceeded {
@@ -670,11 +577,13 @@ fn validate_release_input_structure(input: &ReleaseInput) -> Result<(), InputErr
                     .to_owned(),
             });
         }
+        require_safe_int(obs.attempt, "observation.attempt")?;
         if obs.attempt < 0 {
             return Err(InputError::Validation {
                 message: "observation.attempt must be >= 0".to_owned(),
             });
         }
+        require_safe_int(obs.tick, "observation.tick")?;
         require_non_empty(&obs.outcome, "observation.outcome")?;
         if let Some(uri) = &obs.attestation_uri {
             require_non_empty(uri, "observation.attestation_uri")?;
@@ -685,25 +594,20 @@ fn validate_release_input_structure(input: &ReleaseInput) -> Result<(), InputErr
     }
 
     if let Some(grant) = &input.grant {
-        require_non_empty(&grant.issuer, "grant.issuer")?;
-        require_non_empty(&grant.policy, "grant.policy")?;
-        require_non_empty(&grant.subject, "grant.subject")?;
-        require_non_empty(&grant.obligation, "grant.obligation")?;
-        require_non_empty(&grant.reason, "grant.reason")?;
-        require_non_empty(&grant.remediation, "grant.remediation")?;
+        validate_exception_grant(grant)?;
     }
     Ok(())
 }
 
-/// Parse and strictly validate a raw UTF-8 JSON v1 release input bundle.
+/// Strictly decode raw UTF-8 JSON bytes into a [`ReleaseInput`] struct without running
+/// post-deserialization structural or domain validation, allowing
+/// [`crate::evaluate_release`] to project domain/context/resource errors with populated
+/// `subject_id` and `policy_id`.
 ///
 /// # Errors
 ///
-/// Returns [`InputError`] if the payload exceeds resource limits, contains invalid
-/// UTF-8 or JSON, repeats a key, uses an unsafe integer or float, declares an
-/// unsupported schema, introduces a receipt/manifest digest cycle, uses path
-/// traversal, or fails structural validation.
-pub fn parse_and_validate_release_input(bytes: &[u8]) -> Result<ReleaseInput, InputError> {
+/// Returns [`InputError`] on any pre-deserialization wire or schema-type violation.
+pub fn parse_wire_release_input(bytes: &[u8]) -> Result<ReleaseInput, InputError> {
     let value = parse_strict_json_value(bytes)?;
     let Some(obj) = value.as_object() else {
         return Err(InputError::Validation {
@@ -726,10 +630,21 @@ pub fn parse_and_validate_release_input(bytes: &[u8]) -> Result<ReleaseInput, In
             message: "missing required field \"grant\"".to_owned(),
         });
     }
-    let input: ReleaseInput =
-        serde_json::from_value(value).map_err(|err| InputError::Validation {
-            message: err.to_string(),
-        })?;
+    serde_json::from_value(value).map_err(|err| InputError::Validation {
+        message: err.to_string(),
+    })
+}
+
+/// Parse and strictly validate a raw UTF-8 JSON v1 release input bundle.
+///
+/// # Errors
+///
+/// Returns [`InputError`] if the payload exceeds resource limits, contains invalid
+/// UTF-8 or JSON, repeats a key, uses an unsafe integer or float, declares an
+/// unsupported schema, introduces a receipt/manifest digest cycle, uses path
+/// traversal, or fails structural validation.
+pub fn parse_and_validate_release_input(bytes: &[u8]) -> Result<ReleaseInput, InputError> {
+    let input = parse_wire_release_input(bytes)?;
     validate_release_input_structure(&input)?;
     Ok(input)
 }
@@ -818,11 +733,11 @@ pub fn parse_release_receipt(bytes: &[u8]) -> Result<ReleaseReceipt, InputError>
         });
     }
     validate_artifacts_list(&receipt.artifacts, false)?;
-    if receipt.subject_id.trim().is_empty()
-        || receipt.version.trim().is_empty()
-        || receipt.target_registry.trim().is_empty()
-        || receipt.source_commit.trim().is_empty()
-        || receipt.policy_id.trim().is_empty()
+    if receipt.subject_id.is_empty()
+        || receipt.version.is_empty()
+        || receipt.target_registry.is_empty()
+        || receipt.source_commit.is_empty()
+        || receipt.policy_id.is_empty()
     {
         return Err(InputError::Validation {
             message: "release receipt required string fields must not be empty".to_owned(),
@@ -831,6 +746,7 @@ pub fn parse_release_receipt(bytes: &[u8]) -> Result<ReleaseReceipt, InputError>
     if !is_valid_sha256_hex(&receipt.artifact_manifest_digest)
         || !is_valid_sha256_hex(&receipt.policy_digest)
         || !is_valid_sha256_hex(&receipt.evidence_manifest_digest)
+        || !is_valid_sha256_hex(&receipt.evaluation_input_digest)
     {
         return Err(InputError::Validation {
             message: "release receipt digest fields must be 64 lowercase hex characters".to_owned(),
@@ -884,6 +800,7 @@ pub fn parse_publication_authorization(
     require_non_empty(&auth.subject_id, "authorization.subject_id")?;
     require_non_empty(&auth.target_registry, "authorization.target_registry")?;
     require_non_empty(&auth.authorizer, "authorization.authorizer")?;
+    require_safe_int(auth.tick, "authorization.tick")?;
     if !is_valid_sha256_hex(&auth.receipt_digest) {
         return Err(InputError::Validation {
             message: "authorization.receipt_digest must be 64 lowercase hex characters".to_owned(),
@@ -926,6 +843,7 @@ pub fn parse_observed_publication(bytes: &[u8]) -> Result<ObservedPublication, I
     require_non_empty(&pub_rec.target_registry, "publication.target_registry")?;
     require_non_empty(&pub_rec.version, "publication.version")?;
     require_non_empty(&pub_rec.observer, "publication.observer")?;
+    require_safe_int(pub_rec.observed_tick, "publication.observed_tick")?;
     validate_artifacts_list(&pub_rec.observed_artifacts, true)?;
     if let Some(detail) = &pub_rec.detail {
         require_non_empty(detail, "publication.detail")?;
@@ -1083,6 +1001,15 @@ fn collection_str(state: CollectionState) -> &'static str {
     }
 }
 
+fn compare_opt_utf16(left: Option<&str>, right: Option<&str>) -> Ordering {
+    match (left, right) {
+        (None, None) => Ordering::Equal,
+        (None, Some(_)) => Ordering::Less,
+        (Some(_), None) => Ordering::Greater,
+        (Some(l), Some(r)) => cmp_utf16(l, r),
+    }
+}
+
 fn compare_release_observations(left: &ReleaseObservation, right: &ReleaseObservation) -> Ordering {
     cmp_utf16(&left.identity, &right.identity)
         .then_with(|| cmp_utf16(&left.obligation, &right.obligation))
@@ -1090,7 +1017,9 @@ fn compare_release_observations(left: &ReleaseObservation, right: &ReleaseObserv
         .then_with(|| left.attempt.cmp(&right.attempt))
         .then_with(|| left.tick.cmp(&right.tick))
         .then_with(|| cmp_utf16(&left.subject_id, &right.subject_id))
+        .then_with(|| cmp_utf16(&left.repository, &right.repository))
         .then_with(|| cmp_utf16(&left.version, &right.version))
+        .then_with(|| cmp_utf16(&left.source_commit, &right.source_commit))
         .then_with(|| cmp_utf16(&left.target_registry, &right.target_registry))
         .then_with(|| {
             cmp_utf16(
@@ -1105,6 +1034,72 @@ fn compare_release_observations(left: &ReleaseObservation, right: &ReleaseObserv
             )
         })
         .then_with(|| cmp_utf16(&left.outcome, &right.outcome))
+        .then_with(|| {
+            compare_opt_utf16(
+                left.attestation_uri.as_deref(),
+                right.attestation_uri.as_deref(),
+            )
+        })
+        .then_with(|| {
+            compare_opt_utf16(
+                left.predicate_type.as_deref(),
+                right.predicate_type.as_deref(),
+            )
+        })
+}
+
+#[derive(Serialize)]
+struct CanonicalReleaseSubject<'a> {
+    id: &'a str,
+    repository: &'a str,
+    version: &'a str,
+    source_commit: &'a str,
+    target_registry: &'a str,
+    artifacts: Vec<ReleaseArtifact>,
+}
+
+#[derive(Serialize)]
+struct ReleaseEvaluationInputPreimage<'a> {
+    domain: &'static str,
+    schema: &'a str,
+    subject: CanonicalReleaseSubject<'a>,
+    context: CanonicalEvaluationContext<'a>,
+    policy: &'a Policy,
+    observations: Vec<&'a ReleaseObservation>,
+    grant: Option<&'a ExceptionGrant>,
+}
+
+/// Compute the normative domain-separated SHA-256 hex digest of a [`ReleaseInput`].
+///
+/// The canonical preimage uses `"domain": "axio.release.evaluation_input/1"`, sorts
+/// `subject.artifacts` by UTF-16 `name`, sorts `context.trusted_producers[k]` and
+/// `context.trusted_grant_issuers` by UTF-16 code-unit order, and sorts `observations`
+/// by the normative release-observation comparison order.
+///
+/// # Errors
+///
+/// Returns [`JcsError`] if canonical RFC 8785 serialization fails.
+pub fn compute_release_evaluation_input_digest(input: &ReleaseInput) -> Result<String, JcsError> {
+    let mut sorted_observations: Vec<&ReleaseObservation> = input.observations.iter().collect();
+    sorted_observations.sort_by(|left, right| compare_release_observations(left, right));
+    let preimage = ReleaseEvaluationInputPreimage {
+        domain: RELEASE_EVALUATION_INPUT_DOMAIN,
+        schema: &input.schema,
+        subject: CanonicalReleaseSubject {
+            id: &input.subject.id,
+            repository: &input.subject.repository,
+            version: &input.subject.version,
+            source_commit: &input.subject.source_commit,
+            target_registry: &input.subject.target_registry,
+            artifacts: sort_artifacts(&input.subject.artifacts),
+        },
+        context: CanonicalEvaluationContext::from_context(&input.context),
+        policy: &input.policy,
+        observations: sorted_observations,
+        grant: input.grant.as_ref(),
+    };
+    let bytes = encode_canonical_jcs(&preimage)?;
+    Ok(sha256_hex(&bytes))
 }
 
 fn build_release_error(
@@ -1116,8 +1111,8 @@ fn build_release_error(
         schema: RELEASE_ERROR_SCHEMA.to_owned(),
         evaluator_semantics: RELEASE_EVALUATOR_SEMANTICS.to_owned(),
         result_kind: RESULT_KIND_ERROR.to_owned(),
-        subject_id: Some(input.subject.id.clone()),
-        policy_id: Some(input.policy.id.clone()),
+        subject_id: (!input.subject.id.is_empty()).then(|| input.subject.id.clone()),
+        policy_id: (!input.policy.id.is_empty()).then(|| input.policy.id.clone()),
         error_category: error_category.to_owned(),
         reason: reason.to_owned(),
     })
@@ -1457,6 +1452,17 @@ fn evaluate_release_exception(
 
 /// Evaluate a v1 release acceptance input bundle deterministically without I/O,
 /// clocks, or ambient state.
+///
+/// Enforces all typed structural, domain, temporal (`window_start_tick <= window_end_tick <= evaluation_tick`),
+/// IEEE-754 safe-integer, artifact-manifest, and resource-limit invariants internally via
+/// [`crate::validate_release_input_structure`], returning [`ReleaseEvaluationOutcome::Error`]
+/// with non-empty `subject_id` and `policy_id` preserved (`""` maps to `None`).
+///
+/// Untrusted raw UTF-8 JSON bytes MUST first enter through
+/// [`crate::parse_and_validate_release_input`] or [`crate::parse_wire_release_input`] so
+/// wire-only lexical hazards (`MAX_INPUT_BYTES`, invalid UTF-8, duplicate object keys,
+/// float tokens, and `$serde_json::private::Number` pseudo-maps) are rejected before
+/// typed deserialization.
 pub fn evaluate_release(input: &ReleaseInput) -> ReleaseEvaluationOutcome {
     if input.schema != RELEASE_INPUT_SCHEMA {
         return build_release_error(input, "unsupported-schema", "input.unsupported_schema");
@@ -1482,6 +1488,11 @@ pub fn evaluate_release(input: &ReleaseInput) -> ReleaseEvaluationOutcome {
         return build_release_error(input, category, reason);
     }
 
+    if let Err(err) = validate_release_input_structure(input) {
+        let eval_err = err.to_evaluation_error();
+        return build_release_error(input, &eval_err.error_category, &eval_err.reason);
+    }
+
     let sorted_artifacts = sort_artifacts(&input.subject.artifacts);
     let Ok(artifact_manifest_bytes) = encode_canonical_jcs(&sorted_artifacts) else {
         return build_release_error(input, "invalid-input", "artifacts.canonical_encode_failed");
@@ -1502,6 +1513,10 @@ pub fn evaluate_release(input: &ReleaseInput) -> ReleaseEvaluationOutcome {
         return build_release_error(input, "invalid-input", "evidence.canonical_encode_failed");
     };
     let evidence_manifest_digest = sha256_hex(&manifest_bytes);
+
+    let Ok(evaluation_input_digest) = compute_release_evaluation_input_digest(input) else {
+        return build_release_error(input, "invalid-input", "input.canonical_encode_failed");
+    };
 
     let obligations: Vec<ObligationOutcome> = required
         .iter()
@@ -1533,6 +1548,7 @@ pub fn evaluate_release(input: &ReleaseInput) -> ReleaseEvaluationOutcome {
         policy_id: input.policy.id.clone(),
         policy_digest,
         evidence_manifest_digest,
+        evaluation_input_digest,
         ordinary_eligibility,
         effective_eligibility,
         obligations,

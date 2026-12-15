@@ -95,18 +95,21 @@ pub struct Subject {
 }
 
 /// Explicit injected trust and freshness evaluation context.
+///
+/// Enforces explicit as-of evaluation semantics:
+/// `window_start_tick <= window_end_tick <= evaluation_tick`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EvaluationContext {
-    /// Logical evaluation tick for exception validity checks.
+    /// Logical as-of evaluation tick (`>= window_end_tick`) and exception validity clock.
     pub evaluation_tick: i64,
     /// Inclusive lower bound of the observation freshness window.
     pub window_start_tick: i64,
-    /// Inclusive upper bound of the observation freshness window.
+    /// Inclusive upper bound of the observation freshness window (`<= evaluation_tick`).
     pub window_end_tick: i64,
-    /// Authorized observation producers scoped by obligation identifier.
+    /// Permitted observation producers scoped by obligation identifier.
     pub trusted_producers: BTreeMap<String, Vec<String>>,
-    /// Authorized exception grant issuers.
+    /// Permitted exception grant issuers (capped at `64` entries).
     pub trusted_grant_issuers: Vec<String>,
 }
 
@@ -318,6 +321,8 @@ pub struct MergeReceipt {
     pub policy_digest: String,
     /// Lowercase SHA-256 hex digest of the canonical evidence manifest.
     pub evidence_manifest_digest: String,
+    /// Lowercase SHA-256 hex digest of the domain-separated canonical evaluation input.
+    pub evaluation_input_digest: String,
     /// Whether ordinary eligibility holds without exceptions.
     pub ordinary_eligibility: bool,
     /// Whether effective eligibility holds (including any valid applied exception).

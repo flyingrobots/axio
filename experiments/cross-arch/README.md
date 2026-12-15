@@ -17,9 +17,9 @@ All three canonical inputs produce byte-identical RFC 8785 (JCS) receipts and in
 
 | Input | Source | Canonical receipt SHA-256 (`arm64` == `x86_64`) | Bytes | in-toto Statement v1 SHA-256 (`arm64` == `x86_64`) |
 | --- | --- | --- | --- | --- |
-| `merge_ci_for_ci` | `examples/ci-for-ci-policy/bundle.json` | `25596e49b1fb6f31f6ed79a6f02cd815e027f42e20adbe5afb34175af925feeb` | 526 | `e504f5f7d3f3db230129914701503ed98051ba14a7c1f5e06992a460e7bbae24` |
-| `merge_golden_valid` | `contracts/v1/golden-vectors.json#merge-input-valid` | `1f927ec9c2edcb7b1008ebd2daaa0c2d8c03378f4b5e1a88925cda1eef5aa809` | 584 | `3c7a511cf2d860c5acf223dd41e0d2e054ee4dd6e61d71aa0373b6edeb5ca0d8` |
-| `release_acceptance` | `examples/release-acceptance/release-input.json` | `9c462d507bc29177e2abc1613c0b38cafb2c483240c8fd3edd9afb514bf448db` | 1470 | `c19981330b25d17cc35cbd4c32088181c8dc08b69ff6f940352f4365978b1962` |
+| `merge_ci_for_ci` | `examples/ci-for-ci-policy/bundle.json` | `6d963d6f26195169ea52a27cb3407cc9c63d62924912d2da4cab675ca2532858` | 619 | `342f77c3cd438aba885aec81abee0c92f307edc503f3e40e3a1dd43be84d0090` |
+| `merge_golden_valid` | `contracts/v1/golden-vectors.json#merge-input-valid` | `54505274099c16ae2613a712ffe8f75cdd0f9a4cf17c789dd02f62c56d54fc6d` | 677 | `ce510235b84a4d2cdac1181aef0745d3afd965e0a8d5228a0e60344d906837dc` |
+| `release_acceptance` | `examples/release-acceptance/release-input.json` | `7a5d54c0265b7b6a37c978b9db2ebde65f0ac105a8d1de9f5527ecbcd4bf9d28` | 1563 | `f71ba0884354442f3af5ff41381db7097698d30133abf5803099942e62ce3ee7` |
 
 _Table 1. Byte-identical canonical receipt and in-toto Statement v1 SHA-256 digests observed across `linux/arm64` (`aarch64`) and `linux/amd64` (`x86_64`) with `--network=none`._
 

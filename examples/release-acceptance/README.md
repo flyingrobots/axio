@@ -38,8 +38,9 @@ cargo run --locked -- verify-release \
   --receipt /tmp/release-receipt.json \
   --artifacts-dir examples/release-acceptance/artifacts
 
-# 3. Verify exact artifact bytes independently with Python 3 stdlib only (no Axio/Rust required)
+# 3. Independently replay release evaluation and verify exact artifact bytes with Python 3 stdlib only (no Axio/Rust required)
 python3 contracts/v1/verify_release_independent.py \
+  --bundle examples/release-acceptance/release-input.json \
   --receipt /tmp/release-receipt.intoto.json \
   --artifacts-dir examples/release-acceptance/artifacts
 

@@ -11,9 +11,9 @@ use axio_core::{
     ReleaseEvaluationOutcome, ReleaseReceipt, ReleaseVerificationError, ReleaseVerificationReport,
     VerificationError, VerificationReport, build_in_toto_decision_statement,
     build_in_toto_release_statement, diff_policy, diff_policy_batch, encode_canonical_jcs,
-    evaluate, evaluate_release, explain_receipt, parse_and_validate_input,
-    parse_and_validate_policy, parse_and_validate_release_input, parse_observed_publication,
-    parse_publication_authorization, parse_release_receipt, parse_strict_json_value,
+    evaluate, evaluate_release, explain_receipt, parse_and_validate_policy,
+    parse_observed_publication, parse_publication_authorization, parse_release_receipt,
+    parse_strict_json_value, parse_wire_merge_input, parse_wire_release_input,
     reconcile_publication, sha256_hex, validate_artifact_name, verify_receipt,
     verify_release_digests,
 };
@@ -358,7 +358,7 @@ fn run_evaluate(args: &[OsString]) -> ExitCode {
         Ok(bytes) => bytes,
         Err(err) => return emit_read_error(&err, &parsed.bundle, parsed.human),
     };
-    let input = match parse_and_validate_input(&bytes) {
+    let input = match parse_wire_merge_input(&bytes) {
         Ok(input) => input,
         Err(err) => return emit_eval_error(&err.to_evaluation_error(), parsed.human),
     };
@@ -676,6 +676,7 @@ fn parse_receipt_bytes(bytes: &[u8]) -> Result<MergeReceipt, (&'static str, &'st
     }
     if !axio_core::is_valid_sha256_hex(&receipt.policy_digest)
         || !axio_core::is_valid_sha256_hex(&receipt.evidence_manifest_digest)
+        || !axio_core::is_valid_sha256_hex(&receipt.evaluation_input_digest)
     {
         return Err(("invalid-input", "receipt.invalid_digest"));
     }
@@ -940,7 +941,7 @@ fn run_diff_policy_single(bundle_path: &Path, to_policy: &Policy, human: bool) -
         Ok(bytes) => bytes,
         Err(err) => return emit_read_error(&err, bundle_path, human),
     };
-    let input = match parse_and_validate_input(&bytes) {
+    let input = match parse_wire_merge_input(&bytes) {
         Ok(input) => input,
         Err(err) => return emit_eval_error(&err.to_evaluation_error(), human),
     };
@@ -1000,7 +1001,7 @@ fn run_diff_policy_batch(dir_path: &Path, to_policy: &Policy, human: bool) -> Ex
             Ok(bytes) => bytes,
             Err(err) => return emit_read_error(&err, path, human),
         };
-        match parse_and_validate_input(&bytes) {
+        match parse_wire_merge_input(&bytes) {
             Ok(input) => bundles.push(input),
             Err(err) => return emit_eval_error(&err.to_evaluation_error(), human),
         }
@@ -1098,7 +1099,7 @@ fn run_evaluate_release(args: &[OsString]) -> ExitCode {
         Ok(bytes) => bytes,
         Err(err) => return emit_release_read_error(&err, &parsed.bundle, parsed.human),
     };
-    let input = match parse_and_validate_release_input(&bytes) {
+    let input = match parse_wire_release_input(&bytes) {
         Ok(input) => input,
         Err(err) => return emit_eval_error(&input_error_to_release_eval(&err), parsed.human),
     };
@@ -1333,24 +1334,30 @@ fn collect_undeclared_artifacts(
             )
         })?;
         let path = entry.path();
-        let resolved = fs::canonicalize(&path).map_err(|io_err| {
+        let meta = fs::symlink_metadata(&path).map_err(|io_err| {
             emit_cli_error(
                 "cli.io",
-                &format!("failed to resolve {}: {io_err}", path.display()),
+                &format!("failed to inspect {}: {io_err}", path.display()),
                 human,
                 EXIT_IO,
             )
         })?;
-        if !resolved.starts_with(canonical_root) || resolved == canonical_root {
+        if meta.file_type().is_symlink() || (!meta.is_dir() && !meta.is_file()) {
             return Err(emit_eval_error(
                 &make_release_eval_error("invalid-input", "artifact.path_escape"),
                 human,
             ));
         }
-        if resolved.is_dir() {
-            collect_undeclared_artifacts(canonical_root, &resolved, digests, human)?;
-        } else if resolved.is_file() {
-            let rel = resolved
+        if !path.starts_with(canonical_root) || path == canonical_root {
+            return Err(emit_eval_error(
+                &make_release_eval_error("invalid-input", "artifact.path_escape"),
+                human,
+            ));
+        }
+        if meta.is_dir() {
+            collect_undeclared_artifacts(canonical_root, &path, digests, human)?;
+        } else {
+            let rel = path
                 .strip_prefix(canonical_root)
                 .map_err(|_| {
                     emit_eval_error(
@@ -1361,10 +1368,10 @@ fn collect_undeclared_artifacts(
                 .to_string_lossy()
                 .replace('\\', "/");
             if let std::collections::btree_map::Entry::Vacant(slot) = digests.entry(rel) {
-                let hashed = hash_file_streaming(&resolved).map_err(|io_err| {
+                let hashed = hash_file_streaming(&path).map_err(|io_err| {
                     emit_cli_error(
                         "cli.io",
-                        &format!("failed to hash {}: {io_err}", resolved.display()),
+                        &format!("failed to hash {}: {io_err}", path.display()),
                         human,
                         EXIT_IO,
                     )
@@ -1398,26 +1405,48 @@ fn load_confined_artifact_digests(
         if let Err(err) = validate_artifact_name(&artifact.name) {
             return Err(emit_eval_error(&input_error_to_release_eval(&err), human));
         }
-        let path = artifacts_dir.join(&artifact.name);
-        let resolved = match fs::canonicalize(&path) {
-            Ok(resolved) => resolved,
-            Err(io_err) if io_err.kind() == ErrorKind::NotFound => continue,
-            Err(io_err) => {
-                return Err(emit_cli_error(
-                    "cli.io",
-                    &format!("failed to resolve {}: {io_err}", path.display()),
-                    human,
-                    EXIT_IO,
-                ));
+        let mut cur = canonical_artifacts_dir.clone();
+        let mut missing_on_disk = false;
+        let mut leaf_is_file = false;
+        for segment in artifact.name.split('/') {
+            cur.push(segment);
+            match fs::symlink_metadata(&cur) {
+                Ok(meta) => {
+                    if meta.file_type().is_symlink() {
+                        return Err(emit_eval_error(
+                            &make_release_eval_error("invalid-input", "artifact.path_escape"),
+                            human,
+                        ));
+                    }
+                    leaf_is_file = meta.is_file();
+                }
+                Err(io_err) if io_err.kind() == ErrorKind::NotFound => {
+                    missing_on_disk = true;
+                    break;
+                }
+                Err(io_err) => {
+                    return Err(emit_cli_error(
+                        "cli.io",
+                        &format!("failed to inspect {}: {io_err}", cur.display()),
+                        human,
+                        EXIT_IO,
+                    ));
+                }
             }
-        };
-        if !resolved.starts_with(&canonical_artifacts_dir) || resolved == canonical_artifacts_dir {
+        }
+        if missing_on_disk {
+            continue;
+        }
+        if !leaf_is_file
+            || !cur.starts_with(&canonical_artifacts_dir)
+            || cur == canonical_artifacts_dir
+        {
             return Err(emit_eval_error(
                 &make_release_eval_error("invalid-input", "artifact.path_escape"),
                 human,
             ));
         }
-        match hash_file_streaming(&resolved) {
+        match hash_file_streaming(&cur) {
             Ok(hashed) => {
                 artifact_digests.insert(artifact.name.clone(), hashed);
             }
@@ -1425,7 +1454,7 @@ fn load_confined_artifact_digests(
             Err(io_err) => {
                 return Err(emit_cli_error(
                     "cli.io",
-                    &format!("failed to hash {}: {io_err}", resolved.display()),
+                    &format!("failed to hash {}: {io_err}", cur.display()),
                     human,
                     EXIT_IO,
                 ));

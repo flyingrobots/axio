@@ -67,7 +67,7 @@ target/debug/axio evaluate \
 
 _Listing 2. Evaluate the `pr-538` baseline bundle (exits `0`, `effective_eligibility: true`)._
 
-The output matches [pr-538/receipt-baseline.json](pr-538/receipt-baseline.json) byte-for-byte (canonical digest `4249ac8bce86201738645f0fd30c7ef9f1b7675ad705019fe8ed65e6c425a73e`).
+The output matches [pr-538/receipt-baseline.json](pr-538/receipt-baseline.json) byte-for-byte (canonical digest `e1e304d7e0f6a097b72adb8b2f465759fb03610e84db50967a4d4b7d957a1591`).
 
 ### Step 4: Verify the canonical receipt offline
 

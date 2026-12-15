@@ -37,7 +37,7 @@ Breaking structural or semantic changes require incrementing the major version s
 
 ## 2. Canonical encoding and ordering rules
 
-Canonical digests (`policy_digest`, `evidence_manifest_digest`, and receipt `decision_digest.sha256`) are computed as lowercase 64-character hexadecimal SHA-256 over the UTF-8 bytes of the document's RFC 8785 (JCS) canonical JSON serialization with no trailing newline.
+Canonical digests (`policy_digest`, `evidence_manifest_digest`, `evaluation_input_digest`, `artifact_manifest_digest`, and receipt `decision_digest.sha256` / `receipt_digest.sha256`) are computed as lowercase 64-character hexadecimal SHA-256 over the UTF-8 bytes of the document's RFC 8785 (JCS) canonical JSON serialization with no trailing newline.
 
 | Rule | Normative requirement |
 | --- | --- |
@@ -47,8 +47,10 @@ Canonical digests (`policy_digest`, `evidence_manifest_digest`, and receipt `dec
 | `obligations` array ordering | Sorted ascending by UTF-16 code-unit order of `obligation.id` |
 | `evidence` array ordering | Sorted ascending by UTF-16 code-unit order of observation `identity` |
 | Digest encoding | Exact 64-character lowercase hexadecimal SHA-256 (`minLength: 64`, `maxLength: 64`, `\A[0-9a-f]{64}\Z`; trailing newlines and extra characters rejected) |
-| `policy_digest` preimage | `SHA-256(JCS(input.policy))` over the exact decoded `policy` object from `MergeInput` |
-| `evidence_manifest_digest` preimage | `SHA-256(JCS({"observations": input.observations_sorted}))` where `observations_sorted` contains every observation in `input.observations` (including rejected or inapplicable observations so the manifest commits to the entire supplied evidence set), sorted lexicographically by `(identity, obligation, producer, attempt, tick, head, integration, collection, outcome)` |
+| `policy_digest` preimage | `SHA-256(JCS(input.policy))` over the exact decoded `policy` object from `MergeInput` or `ReleaseInput` |
+| `evidence_manifest_digest` preimage | `SHA-256(JCS({"observations": input.observations_sorted}))` where `observations_sorted` contains every observation in `input.observations` (including rejected or inapplicable observations so the manifest commits to the entire supplied evidence set), sorted lexicographically by `(identity, obligation, producer, attempt, tick, head, integration, collection, outcome, ...)` |
+| `evaluation_input_digest` preimage | `SHA-256(JCS({"domain": DOMAIN, "schema": input.schema, "subject": canonical_subject, "context": canonical_context, "policy": input.policy, "observations": input.observations_sorted, "grant": input.grant}))`, where `DOMAIN` is `"axio.merge.evaluation_input/1"` (merge) or `"axio.release.evaluation_input/1"` (release), `canonical_context` sorts each `trusted_producers[obligation]` list and `trusted_grant_issuers` ascending by UTF-16 code-unit order, `observations_sorted` uses the exact `evidence_manifest_digest` observation sort order (preserving 3-state `occurrence_tick` and observation arrival-order invariance), and `canonical_subject` on release inputs sorts `subject.artifacts` ascending by UTF-16 code-unit order of `name` |
+| As-of temporal ordering | `context.window_start_tick <= context.window_end_tick <= context.evaluation_tick` is required across merge and release inputs; violations fail closed with `EvaluationError` (`error_category: "invalid-context"`, `reason: "context.invalid_window"`), while observation time (`tick`) and occurrence time (`occurrence_tick`) remain distinct |
 
 _Table 2.1. Normative RFC 8785 (JCS), array-ordering, and digest-preimage rules for v1 canonical identity._
 
@@ -61,7 +63,7 @@ Every optional or nullable wire field across the merge and release contracts fol
 | Contract type | Field | JSON Schema rule | Decoding & JCS behavior |
 | --- | --- | --- | --- |
 | `Observation` | `occurrence_tick` | Optional, nullable (`oneOf: [null, safe_int]`) | 3-state (`OptionalField<i64>`): omitted (`ea6612386599…`), explicit `null` (`e0f92dc936ac…`), and safe integer (`fbbecac0c3b2…`) remain strictly distinct |
-| `MergeInput`, `ReleaseInput` | `grant` | Required, nullable (`oneOf: [null, exception_grant]`) | Omission rejected; `null` serialized as `"grant":null` |
+| `MergeInput`, `ReleaseInput` | `grant` | Required, nullable (`oneOf: [null, exception_grant]`) | Omission rejected; `null` serialized as `"grant":null`; `first_tick > last_tick` is structurally valid (empty grant interval -> `exception: null` receipt, never `EvaluationError`) |
 | `MergeReceipt`, `ReleaseReceipt` | `exception` | Required, nullable (`oneOf: [null, applied_exception]`) | Omission rejected; `null` serialized as `"exception":null` |
 | `EvaluationError` | `subject_id`, `policy_id` | Required, nullable (`oneOf: [null, non_empty_string]`) | Omission rejected; `null` serialized explicitly |
 | `Policy` | `obligation_specs` | Optional, non-nullable (`object`) | Omission preserved; explicit `null` rejected |
@@ -78,8 +80,9 @@ _Table 2.2. Complete optional-field and nullability audit across v1 merge and re
 
 - **`axio.merge.eval/1` built-ins:** `ci` (`success`/`pass` vs `failure`/`fail`), `review` (`approved` vs `changes_requested`), `conversations_resolved` (`resolved` vs `unresolved`), and `attestation_present` (`verified` vs `missing`/`invalid`).
 - **`axio.release.eval/1` built-ins:** `slsa_provenance` (`verified`/`passed`/`valid` vs `failed`/`invalid`/`missing`/`tampered`), `build_reproducible` (`reproducible`/`verified`/`matched` vs `mismatch`/`non_reproducible`/`failed`), `security_scan` (`clean`/`passed`/`pass`/`no_critical_findings` vs `vulnerable`/`failed`/`fail`/`critical_findings`), and `release_approval` (`approved` vs `rejected`/`changes_requested`/`revoked`).
-- **Omitted `obligation_specs`:** Uses the exact built-in map bound to `evaluator_semantics`.
+- **Omitted `obligation_specs` and `"baseline"` compatibility alias:** Uses the exact built-in map bound to `evaluator_semantics`. Both `axio.merge.input/1` and `axio.release.input/1` also accept `policy.semantics: "baseline"` as an M0 compatibility alias resolving to the built-in vocabulary of `"axio.merge.eval/1"` (merge) or `"axio.release.eval/1"` (release), while emitted receipts always record canonical `evaluator_semantics` (`"axio.merge.eval/1"` or `"axio.release.eval/1"`).
 - **Override and extension precedence:** Supplied `policy.obligation_specs` entries extend the registry for new IDs and replace the built-in entry for any colliding ID (subject to `MAX_OBLIGATIONS = 64`, non-empty `positive_outcomes`, and disjoint `positive_outcomes` / `adverse_outcomes`).
+- **Supersession identity and required participants:** One obligation ID represents one logically comparable ordered sequence of attempts; `context.trusted_producers` lists *permitted* evidence authorities rather than mandatory participants. Policies requiring independent checks, mandatory reviewer rosters, or distinct release jobs declare distinct per-member obligation IDs (`ci:<producer>/<name>`, `review:<participant>`) or supply an explicit expected member set to the provider adapter, leaving missing or ambiguous mappings unestablished (`unknown`).
 - **Supersession before completeness:** Applicability checks exact obligation, exact subject binding, trusted producer, and freshness window `[window_start_tick, window_end_tick]` *before* collection completeness or outcome polarity. The evaluator computes `max_attempt` across all applicable observations (including `collection: "incomplete"` and unrecognized outcomes). If any applicable observation at `max_attempt` has `collection: "incomplete"`, the obligation MUST evaluate to `state: "unknown"`, `reason: "evidence.missing"`, `evidence: []` and MUST NEVER fall back to an older attempt or establish `met`.
 - **Unrecognized outcomes:** Applicable observations with unrecognized outcome strings are retained when computing `max_attempt` for supersession; any complete observation with an unrecognized outcome at `max_attempt` (without an incomplete observation or contradiction) evaluates to `state: "unknown"`, `reason: "evidence.missing"`, `evidence: []`.
 - **Unsupported obligations:** A `policy.required` obligation absent from the merged registry fails closed with an `EvaluationError` (`error_category: "unsupported-semantics"`, `reason: "policy.unsupported_obligation"`).
@@ -92,8 +95,10 @@ Conforming evaluators and validators MUST enforce the following pre-allocation l
 | Constant | Value | Meaning |
 | --- | --- | --- |
 | `MAX_INPUT_BYTES` | `16777216` (`16 MiB`) | Maximum raw UTF-8 byte length of any input payload |
-| `MAX_OBLIGATIONS` | `64` | Maximum required obligations or `obligation_specs` entries in a policy |
-| `MAX_OBSERVATIONS` | `4096` | Maximum observation entries in a merge input bundle |
+| `MAX_OBLIGATIONS` | `64` | Maximum required obligations (including transitive closure), dependency entries, nonwaivable entries, or `obligation_specs` entries in a policy |
+| `MAX_TRUSTED_PRODUCERS` | `64` | Maximum obligation keys in `context.trusted_producers` and maximum producer entries per obligation |
+| `MAX_TRUSTED_GRANT_ISSUERS` | `64` | Maximum authorized grant issuer entries in `context.trusted_grant_issuers` across merge and release inputs |
+| `MAX_OBSERVATIONS` | `4096` | Maximum observation entries in a merge or release input bundle |
 | `MAX_DEPENDENCY_DEPTH` | `32` | Maximum acyclic dependency depth across obligations (cycles forbidden) |
 | `MAX_ARTIFACTS` | `256` | Maximum artifact entries in a release subject or observed publication record |
 
@@ -113,12 +118,15 @@ _Listing 4.1. Command to verify all v1 JSON Schemas and RFC 8785 golden vectors 
 
 The validator exits `0` only when all schemas parse cleanly without duplicate keys and every golden vector in [golden-vectors.json](golden-vectors.json) matches its canonical JSON bytes and SHA-256 digest byte-for-byte.
 
-To verify exact release artifact bytes downstream against a canonical `axio.release.receipt/1` or in-toto Statement v1 envelope (`predicateType: https://axio.dev/release-receipt/v1`) without Axio or Rust installed, run:
+To verify exact release artifact bytes and replay `axio.release.eval/1` downstream against a canonical `axio.release.receipt/1` or in-toto Statement v1 envelope (`predicateType: https://axio.dev/release-receipt/v1`) without Axio or Rust installed, run:
 
 ```bash
 python3 contracts/v1/verify_release_independent.py \
+  --bundle examples/release-acceptance/release-input.json \
   --receipt release-receipt.json \
   --artifacts-dir examples/release-acceptance/artifacts
 ```
 
-_Listing 4.2. Standalone Python 3 stdlib verification of exact artifact bytes against a release receipt or in-toto Statement v1 envelope._
+_Listing 4.2. Standalone Python 3 stdlib replay and exact-byte verification against a release receipt or in-toto Statement v1 envelope._
+
+Pass `--bundle <release-input.json>` to replay `axio.release.eval/1`, verify `evaluation_input_digest`, `policy_digest`, and `evidence_manifest_digest`, and bind all receipt fields to the canonical evaluation input (ADR 0001 Decision 4); omitting `--bundle` checks only structural receipt schema validity and exact `--artifacts-dir` file hashes (rejecting symlinks and undeclared extra files) against the receipt's declared manifest.

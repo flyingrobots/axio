@@ -7,13 +7,15 @@
 
 use crate::{
     ERROR_SCHEMA, EVALUATOR_SEMANTICS, INPUT_SCHEMA, MAX_DEPENDENCY_DEPTH, MAX_OBLIGATIONS,
-    MAX_OBSERVATIONS, MERGE_PROFILE, RECEIPT_SCHEMA, RESULT_KIND_ERROR, RESULT_KIND_RECEIPT,
+    MAX_OBSERVATIONS, MERGE_EVALUATION_INPUT_DOMAIN, MERGE_PROFILE, RECEIPT_SCHEMA,
+    RESULT_KIND_ERROR, RESULT_KIND_RECEIPT,
     contract::{
         AppliedException, CollectionState, EvaluationContext, EvaluationError, EvaluationOutcome,
-        MergeInput, MergeReceipt, ObligationOutcome, ObligationState, Observation, Policy, Subject,
-        ValidityInterval,
+        ExceptionGrant, MergeInput, MergeReceipt, ObligationOutcome, ObligationState, Observation,
+        Policy, Subject, ValidityInterval,
     },
-    jcs::{cmp_utf16, encode_canonical_jcs, sha256_hex},
+    jcs::{JcsError, cmp_utf16, encode_canonical_jcs, sha256_hex},
+    parse::validate_merge_input_structure,
     registry::{ObligationRegistry, OutcomePolarity, RegistryError},
 };
 use serde::Serialize;
@@ -31,6 +33,76 @@ enum VisitState {
 #[derive(Serialize)]
 struct EvidenceManifest<'a> {
     observations: Vec<&'a Observation>,
+}
+
+#[derive(Serialize)]
+pub(crate) struct CanonicalEvaluationContext<'a> {
+    evaluation_tick: i64,
+    window_start_tick: i64,
+    window_end_tick: i64,
+    trusted_producers: BTreeMap<&'a str, Vec<&'a str>>,
+    trusted_grant_issuers: Vec<&'a str>,
+}
+
+impl<'a> CanonicalEvaluationContext<'a> {
+    pub(crate) fn from_context(context: &'a EvaluationContext) -> Self {
+        let mut trusted_producers = BTreeMap::new();
+        for (obligation, producers) in &context.trusted_producers {
+            let mut sorted_producers: Vec<&'a str> = producers.iter().map(String::as_str).collect();
+            sorted_producers.sort_by(|left, right| cmp_utf16(left, right));
+            trusted_producers.insert(obligation.as_str(), sorted_producers);
+        }
+        let mut trusted_grant_issuers: Vec<&'a str> = context
+            .trusted_grant_issuers
+            .iter()
+            .map(String::as_str)
+            .collect();
+        trusted_grant_issuers.sort_by(|left, right| cmp_utf16(left, right));
+        Self {
+            evaluation_tick: context.evaluation_tick,
+            window_start_tick: context.window_start_tick,
+            window_end_tick: context.window_end_tick,
+            trusted_producers,
+            trusted_grant_issuers,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct MergeEvaluationInputPreimage<'a> {
+    domain: &'static str,
+    schema: &'a str,
+    subject: &'a Subject,
+    context: CanonicalEvaluationContext<'a>,
+    policy: &'a Policy,
+    observations: Vec<&'a Observation>,
+    grant: Option<&'a ExceptionGrant>,
+}
+
+/// Compute the normative domain-separated SHA-256 hex digest of a [`MergeInput`].
+///
+/// The canonical preimage uses `"domain": "axio.merge.evaluation_input/1"`, sorts
+/// `context.trusted_producers[k]` and `context.trusted_grant_issuers` by UTF-16
+/// code-unit order, and sorts `observations` by the normative observation comparison
+/// order (preserving 3-state `occurrence_tick` and observation arrival-order invariance).
+///
+/// # Errors
+///
+/// Returns [`JcsError`] if canonical RFC 8785 serialization fails.
+pub fn compute_merge_evaluation_input_digest(input: &MergeInput) -> Result<String, JcsError> {
+    let mut sorted_observations: Vec<&Observation> = input.observations.iter().collect();
+    sorted_observations.sort_by(|left, right| compare_observations(left, right));
+    let preimage = MergeEvaluationInputPreimage {
+        domain: MERGE_EVALUATION_INPUT_DOMAIN,
+        schema: &input.schema,
+        subject: &input.subject,
+        context: CanonicalEvaluationContext::from_context(&input.context),
+        policy: &input.policy,
+        observations: sorted_observations,
+        grant: input.grant.as_ref(),
+    };
+    let bytes = encode_canonical_jcs(&preimage)?;
+    Ok(sha256_hex(&bytes))
 }
 
 fn collection_str(state: CollectionState) -> &'static str {
@@ -67,8 +139,8 @@ fn build_error(input: &MergeInput, error_category: &str, reason: &str) -> Evalua
         schema: ERROR_SCHEMA.to_owned(),
         evaluator_semantics: EVALUATOR_SEMANTICS.to_owned(),
         result_kind: RESULT_KIND_ERROR.to_owned(),
-        subject_id: Some(input.subject.id.clone()),
-        policy_id: Some(input.policy.id.clone()),
+        subject_id: (!input.subject.id.is_empty()).then(|| input.subject.id.clone()),
+        policy_id: (!input.policy.id.is_empty()).then(|| input.policy.id.clone()),
         error_category: error_category.to_owned(),
         reason: reason.to_owned(),
     })
@@ -419,6 +491,16 @@ fn evaluate_exception(
 }
 
 /// Evaluate a v1 merge input bundle deterministically without I/O, clocks, or ambient state.
+///
+/// Enforces all typed structural, domain, temporal (`window_start_tick <= window_end_tick <= evaluation_tick`),
+/// IEEE-754 safe-integer, and resource-limit invariants internally via
+/// [`crate::validate_merge_input_structure`], returning [`EvaluationOutcome::Error`] with
+/// non-empty `subject_id` and `policy_id` preserved (`""` maps to `None`).
+///
+/// Untrusted raw UTF-8 JSON bytes MUST first enter through [`crate::parse_and_validate_input`]
+/// or [`crate::parse_wire_merge_input`] so wire-only lexical hazards (`MAX_INPUT_BYTES`,
+/// invalid UTF-8, duplicate object keys, float tokens such as `1.0` or `1e2`, and
+/// `$serde_json::private::Number` pseudo-maps) are rejected before typed deserialization.
 pub fn evaluate(input: &MergeInput) -> EvaluationOutcome {
     if input.schema != INPUT_SCHEMA {
         return build_error(input, "unsupported-schema", "input.unsupported_schema");
@@ -441,6 +523,11 @@ pub fn evaluate(input: &MergeInput) -> EvaluationOutcome {
         return build_error(input, category, reason);
     }
 
+    if let Err(err) = validate_merge_input_structure(input) {
+        let eval_err = err.to_evaluation_error();
+        return build_error(input, &eval_err.error_category, &eval_err.reason);
+    }
+
     let Ok(policy_bytes) = encode_canonical_jcs(&input.policy) else {
         return build_error(input, "invalid-input", "policy.canonical_encode_failed");
     };
@@ -455,6 +542,10 @@ pub fn evaluate(input: &MergeInput) -> EvaluationOutcome {
         return build_error(input, "invalid-input", "evidence.canonical_encode_failed");
     };
     let evidence_manifest_digest = sha256_hex(&manifest_bytes);
+
+    let Ok(evaluation_input_digest) = compute_merge_evaluation_input_digest(input) else {
+        return build_error(input, "invalid-input", "input.canonical_encode_failed");
+    };
 
     let obligations: Vec<ObligationOutcome> = required
         .iter()
@@ -481,6 +572,7 @@ pub fn evaluate(input: &MergeInput) -> EvaluationOutcome {
         policy_id: input.policy.id.clone(),
         policy_digest,
         evidence_manifest_digest,
+        evaluation_input_digest,
         ordinary_eligibility,
         effective_eligibility,
         obligations,
