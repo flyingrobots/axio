@@ -92,7 +92,12 @@ pub enum InputError {
 
 impl InputError {
     /// Project an [`InputError`] into a normative v1 [`EvaluationError`] with
-    /// `subject_id: None` and `policy_id: None`.
+    /// `subject_id: None` and `policy_id: None` (appropriate for pre-deserialization
+    /// wire errors where typed subject and policy identifiers are not yet trusted).
+    ///
+    /// Resource-limit violations map to their normative domain-specific `reason` codes
+    /// (`policy.dependency_depth_exceeded`, `policy.obligations_limit_exceeded`,
+    /// `evidence.observations_limit_exceeded`, or `input.resource_limit_exceeded`).
     pub fn to_evaluation_error(&self) -> EvaluationError {
         let (error_category, reason) = match self {
             Self::InputTooLarge { .. } => ("resource-limit-exceeded", "input.too_large"),
@@ -102,9 +107,21 @@ impl InputError {
             Self::UnsupportedSchema { .. } => ("unsupported-schema", "input.unsupported_schema"),
             Self::UnsafeInteger { .. } => ("invalid-input", "input.unsafe_integer"),
             Self::NonIntegerFloat => ("invalid-input", "input.non_integer_float"),
-            Self::ResourceLimitExceeded { .. } => {
-                ("resource-limit-exceeded", "input.resource_limit_exceeded")
-            }
+            Self::ResourceLimitExceeded { resource, .. } => match *resource {
+                "dependency_depth" => (
+                    "resource-limit-exceeded",
+                    "policy.dependency_depth_exceeded",
+                ),
+                "obligations" => (
+                    "resource-limit-exceeded",
+                    "policy.obligations_limit_exceeded",
+                ),
+                "observations" => (
+                    "resource-limit-exceeded",
+                    "evidence.observations_limit_exceeded",
+                ),
+                _ => ("resource-limit-exceeded", "input.resource_limit_exceeded"),
+            },
             Self::InvalidContext { .. } => ("invalid-context", "context.invalid_window"),
             Self::Validation { .. } => ("invalid-input", "input.validation_failed"),
         };
@@ -691,14 +708,18 @@ pub fn validate_merge_input_structure(input: &MergeInput) -> Result<(), InputErr
     Ok(())
 }
 
-/// Parse and strictly validate a raw UTF-8 JSON v1 merge input bundle.
+/// Strictly decode raw UTF-8 JSON bytes into a [`MergeInput`] struct without running
+/// post-deserialization structural or domain validation, allowing [`crate::evaluate`]
+/// to project domain/context/resource errors with populated `subject_id` and `policy_id`.
+///
+/// Enforces `MAX_INPUT_BYTES`, UTF-8 validity, duplicate-key rejection, IEEE-754 safe
+/// integers, no floating-point tokens, `MAX_OBSERVATIONS` pre-decode array bounds,
+/// `schema == "axio.merge.input/1"`, and explicit `"grant"` property presence.
 ///
 /// # Errors
 ///
-/// Returns [`InputError`] if the payload exceeds resource limits, contains invalid
-/// UTF-8 or JSON, repeats an object key, uses an unsafe integer or float, declares
-/// an unsupported schema, or fails structural validation.
-pub fn parse_and_validate_input(bytes: &[u8]) -> Result<MergeInput, InputError> {
+/// Returns [`InputError`] on any pre-deserialization wire or schema-type violation.
+pub fn parse_wire_merge_input(bytes: &[u8]) -> Result<MergeInput, InputError> {
     let value = parse_strict_json_value(bytes)?;
     let Some(obj) = value.as_object() else {
         return Err(InputError::Validation {
@@ -721,10 +742,20 @@ pub fn parse_and_validate_input(bytes: &[u8]) -> Result<MergeInput, InputError> 
             message: "missing required field \"grant\"".to_owned(),
         });
     }
-    let input: MergeInput =
-        serde_json::from_value(value).map_err(|err| InputError::Validation {
-            message: err.to_string(),
-        })?;
+    serde_json::from_value(value).map_err(|err| InputError::Validation {
+        message: err.to_string(),
+    })
+}
+
+/// Parse and strictly validate a raw UTF-8 JSON v1 merge input bundle.
+///
+/// # Errors
+///
+/// Returns [`InputError`] if the payload exceeds resource limits, contains invalid
+/// UTF-8 or JSON, repeats an object key, uses an unsafe integer or float, declares
+/// an unsupported schema, or fails structural validation.
+pub fn parse_and_validate_input(bytes: &[u8]) -> Result<MergeInput, InputError> {
+    let input = parse_wire_merge_input(bytes)?;
     validate_merge_input_structure(&input)?;
     Ok(input)
 }

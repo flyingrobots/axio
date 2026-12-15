@@ -491,6 +491,16 @@ fn evaluate_exception(
 }
 
 /// Evaluate a v1 merge input bundle deterministically without I/O, clocks, or ambient state.
+///
+/// Enforces all typed structural, domain, temporal (`window_start_tick <= window_end_tick <= evaluation_tick`),
+/// IEEE-754 safe-integer, and resource-limit invariants internally via
+/// [`crate::validate_merge_input_structure`], returning [`EvaluationOutcome::Error`] with
+/// non-empty `subject_id` and `policy_id` preserved (`""` maps to `None`).
+///
+/// Untrusted raw UTF-8 JSON bytes MUST first enter through [`crate::parse_and_validate_input`]
+/// or [`crate::parse_wire_merge_input`] so wire-only lexical hazards (`MAX_INPUT_BYTES`,
+/// invalid UTF-8, duplicate object keys, float tokens such as `1.0` or `1e2`, and
+/// `$serde_json::private::Number` pseudo-maps) are rejected before typed deserialization.
 pub fn evaluate(input: &MergeInput) -> EvaluationOutcome {
     if input.schema != INPUT_SCHEMA {
         return build_error(input, "unsupported-schema", "input.unsupported_schema");

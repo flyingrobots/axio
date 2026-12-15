@@ -481,8 +481,8 @@ PY
     --artifacts-dir "$artifacts_dir" >/dev/null
 
   local py_verifier="$repo_root/contracts/v1/verify_release_independent.py"
-  python3 "$py_verifier" --receipt "$receipt_path" --artifacts-dir "$artifacts_dir" >/dev/null
-  python3 "$py_verifier" --receipt "$intoto_path" --artifacts-dir "$artifacts_dir" >/dev/null
+  python3 "$py_verifier" --bundle "$input_path" --receipt "$receipt_path" --artifacts-dir "$artifacts_dir" >/dev/null
+  python3 "$py_verifier" --bundle "$input_path" --receipt "$intoto_path" --artifacts-dir "$artifacts_dir" >/dev/null
 
   run_reconcile_expect_unpublished "$axio_bin" "$rec_unobserved_path" \
     --receipt "$receipt_path"

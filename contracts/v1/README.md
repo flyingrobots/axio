@@ -118,12 +118,15 @@ _Listing 4.1. Command to verify all v1 JSON Schemas and RFC 8785 golden vectors 
 
 The validator exits `0` only when all schemas parse cleanly without duplicate keys and every golden vector in [golden-vectors.json](golden-vectors.json) matches its canonical JSON bytes and SHA-256 digest byte-for-byte.
 
-To verify exact release artifact bytes downstream against a canonical `axio.release.receipt/1` or in-toto Statement v1 envelope (`predicateType: https://axio.dev/release-receipt/v1`) without Axio or Rust installed, run:
+To verify exact release artifact bytes and replay `axio.release.eval/1` downstream against a canonical `axio.release.receipt/1` or in-toto Statement v1 envelope (`predicateType: https://axio.dev/release-receipt/v1`) without Axio or Rust installed, run:
 
 ```bash
 python3 contracts/v1/verify_release_independent.py \
+  --bundle examples/release-acceptance/release-input.json \
   --receipt release-receipt.json \
   --artifacts-dir examples/release-acceptance/artifacts
 ```
 
-_Listing 4.2. Standalone Python 3 stdlib verification of exact artifact bytes against a release receipt or in-toto Statement v1 envelope._
+_Listing 4.2. Standalone Python 3 stdlib replay and exact-byte verification against a release receipt or in-toto Statement v1 envelope._
+
+Pass `--bundle <release-input.json>` to replay `axio.release.eval/1`, verify `evaluation_input_digest`, `policy_digest`, and `evidence_manifest_digest`, and bind all receipt fields to the canonical evaluation input (ADR 0001 Decision 4); omitting `--bundle` checks only structural receipt schema validity and exact `--artifacts-dir` file hashes (rejecting symlinks and undeclared extra files) against the receipt's declared manifest.

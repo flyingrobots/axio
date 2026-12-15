@@ -599,15 +599,15 @@ pub fn validate_release_input_structure(input: &ReleaseInput) -> Result<(), Inpu
     Ok(())
 }
 
-/// Parse and strictly validate a raw UTF-8 JSON v1 release input bundle.
+/// Strictly decode raw UTF-8 JSON bytes into a [`ReleaseInput`] struct without running
+/// post-deserialization structural or domain validation, allowing
+/// [`crate::evaluate_release`] to project domain/context/resource errors with populated
+/// `subject_id` and `policy_id`.
 ///
 /// # Errors
 ///
-/// Returns [`InputError`] if the payload exceeds resource limits, contains invalid
-/// UTF-8 or JSON, repeats a key, uses an unsafe integer or float, declares an
-/// unsupported schema, introduces a receipt/manifest digest cycle, uses path
-/// traversal, or fails structural validation.
-pub fn parse_and_validate_release_input(bytes: &[u8]) -> Result<ReleaseInput, InputError> {
+/// Returns [`InputError`] on any pre-deserialization wire or schema-type violation.
+pub fn parse_wire_release_input(bytes: &[u8]) -> Result<ReleaseInput, InputError> {
     let value = parse_strict_json_value(bytes)?;
     let Some(obj) = value.as_object() else {
         return Err(InputError::Validation {
@@ -630,10 +630,21 @@ pub fn parse_and_validate_release_input(bytes: &[u8]) -> Result<ReleaseInput, In
             message: "missing required field \"grant\"".to_owned(),
         });
     }
-    let input: ReleaseInput =
-        serde_json::from_value(value).map_err(|err| InputError::Validation {
-            message: err.to_string(),
-        })?;
+    serde_json::from_value(value).map_err(|err| InputError::Validation {
+        message: err.to_string(),
+    })
+}
+
+/// Parse and strictly validate a raw UTF-8 JSON v1 release input bundle.
+///
+/// # Errors
+///
+/// Returns [`InputError`] if the payload exceeds resource limits, contains invalid
+/// UTF-8 or JSON, repeats a key, uses an unsafe integer or float, declares an
+/// unsupported schema, introduces a receipt/manifest digest cycle, uses path
+/// traversal, or fails structural validation.
+pub fn parse_and_validate_release_input(bytes: &[u8]) -> Result<ReleaseInput, InputError> {
+    let input = parse_wire_release_input(bytes)?;
     validate_release_input_structure(&input)?;
     Ok(input)
 }
@@ -1441,6 +1452,17 @@ fn evaluate_release_exception(
 
 /// Evaluate a v1 release acceptance input bundle deterministically without I/O,
 /// clocks, or ambient state.
+///
+/// Enforces all typed structural, domain, temporal (`window_start_tick <= window_end_tick <= evaluation_tick`),
+/// IEEE-754 safe-integer, artifact-manifest, and resource-limit invariants internally via
+/// [`crate::validate_release_input_structure`], returning [`ReleaseEvaluationOutcome::Error`]
+/// with non-empty `subject_id` and `policy_id` preserved (`""` maps to `None`).
+///
+/// Untrusted raw UTF-8 JSON bytes MUST first enter through
+/// [`crate::parse_and_validate_release_input`] or [`crate::parse_wire_release_input`] so
+/// wire-only lexical hazards (`MAX_INPUT_BYTES`, invalid UTF-8, duplicate object keys,
+/// float tokens, and `$serde_json::private::Number` pseudo-maps) are rejected before
+/// typed deserialization.
 pub fn evaluate_release(input: &ReleaseInput) -> ReleaseEvaluationOutcome {
     if input.schema != RELEASE_INPUT_SCHEMA {
         return build_release_error(input, "unsupported-schema", "input.unsupported_schema");

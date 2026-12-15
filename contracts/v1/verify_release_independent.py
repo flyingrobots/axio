@@ -63,6 +63,21 @@ def _reject_non_finite_constant(token: str) -> object:
     )
 
 
+def _reject_float_token(token: str) -> object:
+    raise ReleaseVerificationError(
+        f"floating-point number forbidden in v1 JSON: {token!r}"
+    )
+
+
+def _parse_safe_int_token(token: str) -> int:
+    val = int(token)
+    if val < JCS_MIN_SAFE_INT or val > JCS_MAX_SAFE_INT:
+        raise ReleaseVerificationError(
+            f"integer {val} outside IEEE-754 safe bounds"
+        )
+    return val
+
+
 def _load_strict_json(path: Path) -> object:
     with path.open("rb") as handle:
         raw_bytes = handle.read(MAX_INPUT_BYTES + 1)
@@ -75,6 +90,8 @@ def _load_strict_json(path: Path) -> object:
         text,
         object_pairs_hook=_reject_duplicate_keys,
         parse_constant=_reject_non_finite_constant,
+        parse_float=_reject_float_token,
+        parse_int=_parse_safe_int_token,
     )
 
 
@@ -177,18 +194,28 @@ def _extract_receipt(doc: object) -> tuple[dict[str, object], str]:
         raise ReleaseVerificationError("receipt document must be a JSON object")
 
     if doc.get("_type") == IN_TOTO_STATEMENT_TYPE:
+        if set(doc.keys()) != {"_type", "subject", "predicateType", "predicate"}:
+            raise ReleaseVerificationError(
+                "in-toto Statement v1 must contain exact keys _type, subject, predicateType, predicate"
+            )
         if doc.get("predicateType") != IN_TOTO_RELEASE_PREDICATE_TYPE:
             raise ReleaseVerificationError(
                 f"unsupported in-toto predicateType: {doc.get('predicateType')!r}"
             )
         predicate = doc.get("predicate")
-        if not isinstance(predicate, dict):
-            raise ReleaseVerificationError("in-toto predicate must be an object")
+        if not isinstance(predicate, dict) or set(predicate.keys()) != {"receipt", "receipt_digest"}:
+            raise ReleaseVerificationError(
+                "in-toto predicate must be an object with exact keys receipt, receipt_digest"
+            )
         receipt = predicate.get("receipt")
         receipt_digest_obj = predicate.get("receipt_digest")
-        if not isinstance(receipt, dict) or not isinstance(receipt_digest_obj, dict):
+        if (
+            not isinstance(receipt, dict)
+            or not isinstance(receipt_digest_obj, dict)
+            or set(receipt_digest_obj.keys()) != {"sha256"}
+        ):
             raise ReleaseVerificationError(
-                "in-toto predicate must contain receipt and receipt_digest"
+                "in-toto predicate must contain receipt and receipt_digest.sha256"
             )
         declared_digest = receipt_digest_obj.get("sha256")
         if not _is_valid_sha256(declared_digest):
@@ -267,11 +294,10 @@ def _require_non_empty_str(obj: dict[str, object], key: str) -> str:
 
 def _require_sha256_str(obj: dict[str, object], key: str) -> str:
     val = obj.get(key)
-    if not _is_valid_sha256(val):
+    if not isinstance(val, str) or not _is_valid_sha256(val):
         raise ReleaseVerificationError(
             f"receipt.{key} must be 64 lowercase hex characters"
         )
-    assert isinstance(val, str)
     return val
 
 
@@ -438,16 +464,256 @@ def _release_obs_sort_key(obs: dict[str, object]) -> tuple[object, ...]:
     )
 
 
-def compute_release_evaluation_input_digest(bundle: dict[str, object]) -> str:
-    """Compute the normative domain-separated SHA-256 hex digest of a ReleaseInput bundle."""
+RELEASE_INPUT_REQUIRED_KEYS = frozenset(
+    {"schema", "subject", "context", "policy", "observations", "grant"}
+)
+RELEASE_SUBJECT_REQUIRED_KEYS = frozenset(
+    {"id", "repository", "version", "source_commit", "target_registry", "artifacts"}
+)
+RELEASE_CONTEXT_REQUIRED_KEYS = frozenset(
+    {
+        "evaluation_tick",
+        "window_start_tick",
+        "window_end_tick",
+        "trusted_producers",
+        "trusted_grant_issuers",
+    }
+)
+RELEASE_POLICY_REQUIRED_KEYS = frozenset(
+    {"id", "semantics", "required", "dependencies", "exception_allowed", "nonwaivable"}
+)
+RELEASE_POLICY_ALLOWED_KEYS = RELEASE_POLICY_REQUIRED_KEYS | frozenset({"obligation_specs"})
+RELEASE_OBS_REQUIRED_KEYS = frozenset(
+    {
+        "identity",
+        "obligation",
+        "producer",
+        "subject_id",
+        "repository",
+        "version",
+        "source_commit",
+        "target_registry",
+        "artifact_manifest_digest",
+        "attempt",
+        "tick",
+        "collection",
+        "outcome",
+    }
+)
+RELEASE_OBS_ALLOWED_KEYS = RELEASE_OBS_REQUIRED_KEYS | frozenset(
+    {"attestation_uri", "predicate_type"}
+)
+GRANT_REQUIRED_KEYS = frozenset(
+    {
+        "issuer",
+        "policy",
+        "subject",
+        "obligation",
+        "first_tick",
+        "last_tick",
+        "reason",
+        "remediation",
+    }
+)
+
+
+def _require_safe_int_field(obj: dict[str, object], key: str, label: str) -> int:
+    val = obj.get(key)
+    if (
+        not isinstance(val, int)
+        or isinstance(val, bool)
+        or val < JCS_MIN_SAFE_INT
+        or val > JCS_MAX_SAFE_INT
+    ):
+        raise ReleaseVerificationError(f"{label}.{key} must be an IEEE-754 safe integer")
+    return val
+
+
+def _require_field_non_empty_str(obj: dict[str, object], key: str, label: str) -> str:
+    val = obj.get(key)
+    if not isinstance(val, str) or not val:
+        raise ReleaseVerificationError(f"{label}.{key} must be a non-empty string")
+    return val
+
+
+def _require_unique_str_list(val: object, label: str, max_len: int = 64) -> list[str]:
+    if not isinstance(val, list):
+        raise ReleaseVerificationError(f"{label} must be a list")
+    if len(val) > max_len:
+        raise ReleaseVerificationError(f"{label} exceeds maximum length {max_len}")
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in val:
+        if not isinstance(item, str) or not item:
+            raise ReleaseVerificationError(f"{label} entries must be non-empty strings")
+        if item in seen:
+            raise ReleaseVerificationError(f"{label} contains duplicate entry {item!r}")
+        seen.add(item)
+        out.append(item)
+    return out
+
+
+def _validate_release_bundle_structure(bundle: dict[str, object]) -> None:
+    if set(bundle.keys()) != RELEASE_INPUT_REQUIRED_KEYS:
+        raise ReleaseVerificationError(
+            "release input bundle must contain exact keys schema, subject, context, policy, observations, grant"
+        )
     if bundle.get("schema") != "axio.release.input/1":
         raise ReleaseVerificationError(
             f"unsupported release input schema: {bundle.get('schema')!r}"
         )
+
     subject = bundle.get("subject")
+    if not isinstance(subject, dict) or set(subject.keys()) != RELEASE_SUBJECT_REQUIRED_KEYS:
+        raise ReleaseVerificationError("release input subject has invalid keys")
+    for sk in ("id", "repository", "version", "source_commit", "target_registry"):
+        _require_field_non_empty_str(subject, sk, "subject")
+
+    raw_artifacts = subject.get("artifacts")
+    if not isinstance(raw_artifacts, list) or not raw_artifacts or len(raw_artifacts) > MAX_ARTIFACTS:
+        raise ReleaseVerificationError("subject.artifacts must be a non-empty bounded list")
+    seen_art_names: set[str] = set()
+    for idx, art in enumerate(raw_artifacts):
+        if not isinstance(art, dict) or set(art.keys()) != {"name", "sha256", "size_bytes"}:
+            raise ReleaseVerificationError(f"subject.artifacts[{idx}] must be a valid artifact object")
+        name = _validate_artifact_name(art.get("name"))
+        if name in seen_art_names:
+            raise ReleaseVerificationError(f"duplicate subject.artifacts name: {name!r}")
+        seen_art_names.add(name)
+        if not _is_valid_sha256(art.get("sha256")):
+            raise ReleaseVerificationError(f"subject.artifacts[{idx}].sha256 is invalid")
+        sz = _require_safe_int_field(art, "size_bytes", f"subject.artifacts[{idx}]")
+        if sz < 0:
+            raise ReleaseVerificationError("subject.artifacts.size_bytes must be >= 0")
+
     context = bundle.get("context")
+    if not isinstance(context, dict) or set(context.keys()) != RELEASE_CONTEXT_REQUIRED_KEYS:
+        raise ReleaseVerificationError("release input context has invalid keys")
+    eval_tick = _require_safe_int_field(context, "evaluation_tick", "context")
+    win_start = _require_safe_int_field(context, "window_start_tick", "context")
+    win_end = _require_safe_int_field(context, "window_end_tick", "context")
+    if not (win_start <= win_end <= eval_tick):
+        raise ReleaseVerificationError(
+            "release input context violates as-of ordering window_start_tick <= window_end_tick <= evaluation_tick"
+        )
+    raw_producers = context.get("trusted_producers")
+    if not isinstance(raw_producers, dict) or len(raw_producers) > 64:
+        raise ReleaseVerificationError("context.trusted_producers must be a bounded object")
+    for ob_key, prod_list in raw_producers.items():
+        if not isinstance(ob_key, str) or not ob_key:
+            raise ReleaseVerificationError("context.trusted_producers keys must be non-empty")
+        _require_unique_str_list(prod_list, f"context.trusted_producers[{ob_key!r}]", 64)
+    _require_unique_str_list(context.get("trusted_grant_issuers"), "context.trusted_grant_issuers", 64)
+
     policy = bundle.get("policy")
+    if not isinstance(policy, dict):
+        raise ReleaseVerificationError("release input policy must be an object")
+    pol_keys = set(policy.keys())
+    if not RELEASE_POLICY_REQUIRED_KEYS.issubset(pol_keys) or not pol_keys.issubset(
+        RELEASE_POLICY_ALLOWED_KEYS
+    ):
+        raise ReleaseVerificationError("release input policy has invalid keys")
+    _require_field_non_empty_str(policy, "id", "policy")
+    _require_field_non_empty_str(policy, "semantics", "policy")
+    if not isinstance(policy.get("exception_allowed"), bool):
+        raise ReleaseVerificationError("policy.exception_allowed must be boolean")
+    _require_unique_str_list(policy.get("required"), "policy.required", 64)
+    _require_unique_str_list(policy.get("nonwaivable"), "policy.nonwaivable", 64)
+    deps = policy.get("dependencies")
+    if not isinstance(deps, dict) or len(deps) > 64:
+        raise ReleaseVerificationError("policy.dependencies must be a bounded object")
+    for dk, dv in deps.items():
+        if not isinstance(dk, str) or not dk:
+            raise ReleaseVerificationError("policy.dependencies keys must be non-empty")
+        _require_unique_str_list(dv, f"policy.dependencies[{dk!r}]", 64)
+
+    if "obligation_specs" in policy and policy["obligation_specs"] is not None:
+        ob_specs = policy["obligation_specs"]
+        if not isinstance(ob_specs, dict) or len(ob_specs) > 64:
+            raise ReleaseVerificationError("policy.obligation_specs must be a bounded object")
+        for sk, sv in ob_specs.items():
+            if (
+                not isinstance(sk, str)
+                or not sk
+                or not isinstance(sv, dict)
+                or set(sv.keys()) != {"positive_outcomes", "adverse_outcomes"}
+            ):
+                raise ReleaseVerificationError("invalid policy.obligation_specs entry")
+            pos_list = _require_unique_str_list(sv.get("positive_outcomes"), f"obligation_specs[{sk!r}].positive_outcomes", 64)
+            adv_list = _require_unique_str_list(sv.get("adverse_outcomes"), f"obligation_specs[{sk!r}].adverse_outcomes", 64)
+            if not pos_list or (set(pos_list) & set(adv_list)):
+                raise ReleaseVerificationError(f"invalid outcomes in obligation_specs[{sk!r}]")
+    elif "obligation_specs" in policy and policy["obligation_specs"] is None:
+        raise ReleaseVerificationError("policy.obligation_specs cannot be explicit null")
+
     observations = bundle.get("observations")
+    if not isinstance(observations, list) or len(observations) > 4096:
+        raise ReleaseVerificationError("observations must be a list of at most 4096 entries")
+    seen_obs: dict[str, str] = {}
+    for idx, obs in enumerate(observations):
+        if not isinstance(obs, dict):
+            raise ReleaseVerificationError(f"observations[{idx}] must be an object")
+        obs_keys = set(obs.keys())
+        if not RELEASE_OBS_REQUIRED_KEYS.issubset(obs_keys) or not obs_keys.issubset(
+            RELEASE_OBS_ALLOWED_KEYS
+        ):
+            raise ReleaseVerificationError(f"observations[{idx}] has invalid keys")
+        for ok in (
+            "identity",
+            "obligation",
+            "producer",
+            "subject_id",
+            "repository",
+            "version",
+            "source_commit",
+            "target_registry",
+            "outcome",
+        ):
+            _require_field_non_empty_str(obs, ok, f"observations[{idx}]")
+        if not _is_valid_sha256(obs.get("artifact_manifest_digest")):
+            raise ReleaseVerificationError(
+                f"observations[{idx}].artifact_manifest_digest must be 64 lowercase hex characters"
+            )
+        if obs.get("collection") not in ("complete", "incomplete"):
+            raise ReleaseVerificationError(f"observations[{idx}].collection is invalid")
+        att = _require_safe_int_field(obs, "attempt", f"observations[{idx}]")
+        if att < 0:
+            raise ReleaseVerificationError(f"observations[{idx}].attempt must be >= 0")
+        _require_safe_int_field(obs, "tick", f"observations[{idx}]")
+        for opt_k in ("attestation_uri", "predicate_type"):
+            if opt_k in obs and obs[opt_k] is not None:
+                if not isinstance(obs[opt_k], str) or not obs[opt_k]:
+                    raise ReleaseVerificationError(
+                        f"observations[{idx}].{opt_k} must be non-empty string or null"
+                    )
+        obs_id = str(obs["identity"])
+        obs_canon = canonicalize_jcs(obs)
+        if obs_id in seen_obs and seen_obs[obs_id] != obs_canon:
+            raise ReleaseVerificationError(
+                f"duplicate conflicting observation identity: {obs_id!r}"
+            )
+        seen_obs[obs_id] = obs_canon
+
+    grant = bundle["grant"]
+    if grant is not None:
+        if not isinstance(grant, dict) or set(grant.keys()) != GRANT_REQUIRED_KEYS:
+            raise ReleaseVerificationError("release input grant has invalid keys")
+        for gk in ("issuer", "policy", "subject", "obligation", "reason", "remediation"):
+            _require_field_non_empty_str(grant, gk, "grant")
+        first_t = _require_safe_int_field(grant, "first_tick", "grant")
+        last_t = _require_safe_int_field(grant, "last_tick", "grant")
+        if first_t > last_t:
+            raise ReleaseVerificationError("grant.first_tick must be <= grant.last_tick")
+
+
+def compute_release_evaluation_input_digest(bundle: dict[str, object]) -> str:
+    """Compute the normative domain-separated SHA-256 hex digest of a ReleaseInput bundle."""
+    _validate_release_bundle_structure(bundle)
+    subject = bundle["subject"]
+    context = bundle["context"]
+    policy = bundle["policy"]
+    observations = bundle["observations"]
+    grant = bundle["grant"]
     if (
         not isinstance(subject, dict)
         or not isinstance(context, dict)
@@ -455,36 +721,17 @@ def compute_release_evaluation_input_digest(bundle: dict[str, object]) -> str:
         or not isinstance(observations, list)
     ):
         raise ReleaseVerificationError("release input bundle has invalid structure")
-    if "grant" not in bundle:
-        raise ReleaseVerificationError("release input bundle missing required grant key")
-    grant = bundle["grant"]
 
-    eval_tick = context.get("evaluation_tick")
-    win_start = context.get("window_start_tick")
-    win_end = context.get("window_end_tick")
+    raw_producers = context["trusted_producers"]
+    raw_issuers = context["trusted_grant_issuers"]
+    raw_artifacts = subject["artifacts"]
     if (
-        not isinstance(eval_tick, int)
-        or isinstance(eval_tick, bool)
-        or not isinstance(win_start, int)
-        or isinstance(win_start, bool)
-        or not isinstance(win_end, int)
-        or isinstance(win_end, bool)
-        or not (win_start <= win_end <= eval_tick)
+        not isinstance(raw_producers, dict)
+        or not isinstance(raw_issuers, list)
+        or not isinstance(raw_artifacts, list)
     ):
-        raise ReleaseVerificationError(
-            "release input context violates as-of ordering window_start_tick <= window_end_tick <= evaluation_tick"
-        )
+        raise ReleaseVerificationError("release input bundle has invalid collections")
 
-    raw_producers = context.get("trusted_producers")
-    raw_issuers = context.get("trusted_grant_issuers")
-    if not isinstance(raw_producers, dict) or not isinstance(raw_issuers, list):
-        raise ReleaseVerificationError("release input context missing trust rosters")
-    if len(raw_producers) > 64 or len(raw_issuers) > 64:
-        raise ReleaseVerificationError("release input context exceeds 64-entry roster cap")
-
-    raw_artifacts = subject.get("artifacts")
-    if not isinstance(raw_artifacts, list) or not raw_artifacts:
-        raise ReleaseVerificationError("release input subject.artifacts must be non-empty")
     sorted_artifacts = sorted(
         (a for a in raw_artifacts if isinstance(a, dict)),
         key=lambda a: _utf16_key(str(a["name"])),
@@ -505,9 +752,9 @@ def compute_release_evaluation_input_digest(bundle: dict[str, object]) -> str:
             "artifacts": sorted_artifacts,
         },
         "context": {
-            "evaluation_tick": eval_tick,
-            "window_start_tick": win_start,
-            "window_end_tick": win_end,
+            "evaluation_tick": context["evaluation_tick"],
+            "window_start_tick": context["window_start_tick"],
+            "window_end_tick": context["window_end_tick"],
             "trusted_producers": {
                 str(k): sorted((str(item) for item in v), key=_utf16_key)
                 for k, v in raw_producers.items()
@@ -524,30 +771,283 @@ def compute_release_evaluation_input_digest(bundle: dict[str, object]) -> str:
     return _sha256_jcs(preimage)
 
 
+def _load_release_builtin_specs() -> dict[str, dict[str, list[str]]]:
+    reg_path = Path(__file__).resolve().parent / "obligation-registry.json"
+    if not reg_path.is_file():
+        raise ReleaseVerificationError("missing contracts/v1/obligation-registry.json")
+    reg_doc = _load_strict_json(reg_path)
+    if not isinstance(reg_doc, dict) or reg_doc.get("schema") != "axio.obligation_registry/1":
+        raise ReleaseVerificationError("obligation-registry.json has invalid schema")
+    sem_map = reg_doc.get("evaluator_semantics")
+    if not isinstance(sem_map, dict):
+        raise ReleaseVerificationError("obligation-registry.json missing evaluator_semantics")
+    rel_sem = sem_map.get(RELEASE_EVALUATOR_SEMANTICS)
+    if not isinstance(rel_sem, dict) or not isinstance(rel_sem.get("builtin_obligations"), dict):
+        raise ReleaseVerificationError(
+            f"obligation-registry.json missing {RELEASE_EVALUATOR_SEMANTICS}"
+        )
+    return rel_sem["builtin_obligations"]  # type: ignore[return-value]
+
+
+def _check_release_dependency_graph(deps: dict[str, object]) -> None:
+    nodes: set[str] = set()
+    adj: dict[str, list[str]] = {}
+    for k, targets in deps.items():
+        if not isinstance(targets, list):
+            raise ReleaseVerificationError("policy.dependencies target must be a list")
+        nodes.add(str(k))
+        adj[str(k)] = [str(t) for t in targets]
+        nodes.update(adj[str(k)])
+
+    state: dict[str, int] = {}
+
+    def has_cycle(node: str) -> bool:
+        state[node] = 1
+        for nxt in adj.get(node, []):
+            st = state.get(nxt, 0)
+            if st == 1:
+                return True
+            if st == 0 and has_cycle(nxt):
+                return True
+        state[node] = 2
+        return False
+
+    for n in sorted(nodes):
+        if state.get(n, 0) == 0 and has_cycle(n):
+            raise ReleaseVerificationError("policy.dependencies contains a cycle")
+
+    memo: dict[str, int] = {}
+
+    def depth(node: str) -> int:
+        if node in memo:
+            return memo[node]
+        best = 0
+        for child in adj.get(node, []):
+            best = max(best, depth(child) + 1)
+        memo[node] = best
+        return best
+
+    for n in adj:
+        if depth(n) > 32:
+            raise ReleaseVerificationError("policy.dependencies exceeds maximum depth 32")
+
+
+def _evaluate_release_input_independent(bundle: dict[str, object]) -> dict[str, object]:
+    """Deterministically replay axio.release.eval/1 in pure Python 3 stdlib."""
+    _validate_release_bundle_structure(bundle)
+    subject = bundle["subject"]
+    context = bundle["context"]
+    policy = bundle["policy"]
+    observations = bundle["observations"]
+    grant = bundle["grant"]
+    if (
+        not isinstance(subject, dict)
+        or not isinstance(context, dict)
+        or not isinstance(policy, dict)
+        or not isinstance(observations, list)
+    ):
+        raise ReleaseVerificationError("invalid release input structure")
+
+    if policy.get("semantics") != RELEASE_EVALUATOR_SEMANTICS:
+        raise ReleaseVerificationError(
+            f"unsupported release policy semantics: {policy.get('semantics')!r}"
+        )
+
+    specs: dict[str, dict[str, list[str]]] = dict(_load_release_builtin_specs())
+    declared_specs = policy.get("obligation_specs")
+    if isinstance(declared_specs, dict):
+        for k, v in declared_specs.items():
+            specs[str(k)] = v  # type: ignore[assignment]
+
+    req_list = policy["required"]
+    deps = policy["dependencies"]
+    nonwaivable_list = policy["nonwaivable"]
+    if (
+        not isinstance(req_list, list)
+        or not isinstance(deps, dict)
+        or not isinstance(nonwaivable_list, list)
+    ):
+        raise ReleaseVerificationError("invalid release policy obligation collections")
+
+    for req_ob in req_list:
+        if str(req_ob) not in specs:
+            raise ReleaseVerificationError(f"unsupported required obligation: {req_ob!r}")
+    for dep_from, dep_targets in deps.items():
+        if str(dep_from) not in specs or not isinstance(dep_targets, list):
+            raise ReleaseVerificationError(f"unknown dependency source: {dep_from!r}")
+        for dep_to in dep_targets:
+            if str(dep_to) not in specs:
+                raise ReleaseVerificationError(f"unknown dependency target: {dep_to!r}")
+    for nw_ob in nonwaivable_list:
+        if str(nw_ob) not in specs:
+            raise ReleaseVerificationError(f"unknown nonwaivable obligation: {nw_ob!r}")
+
+    _check_release_dependency_graph(deps)
+
+    required_set: set[str] = {str(x) for x in req_list}
+    worklist = list(required_set)
+    while worklist:
+        cur = worklist.pop()
+        for prereq in deps.get(cur, []):
+            if prereq not in required_set:
+                required_set.add(prereq)
+                worklist.append(prereq)
+    if len(required_set) > 64:
+        raise ReleaseVerificationError("transitive required obligations exceed MAX_OBLIGATIONS (64)")
+    ordered_required = sorted(required_set, key=_utf16_key)
+
+    raw_artifacts = subject["artifacts"]
+    if not isinstance(raw_artifacts, list):
+        raise ReleaseVerificationError("subject.artifacts must be a list")
+    sorted_artifacts = sorted(
+        (
+            {"name": a["name"], "sha256": a["sha256"], "size_bytes": a["size_bytes"]}
+            for a in raw_artifacts
+            if isinstance(a, dict)
+        ),
+        key=lambda a: _utf16_key(str(a["name"])),
+    )
+    artifact_manifest_digest = _sha256_jcs(sorted_artifacts)
+    policy_digest = _sha256_jcs(policy)
+    sorted_obs = sorted((o for o in observations if isinstance(o, dict)), key=_release_obs_sort_key)
+    evidence_manifest_digest = _sha256_jcs({"observations": sorted_obs})
+    evaluation_input_digest = compute_release_evaluation_input_digest(bundle)
+
+    trusted_producers = context["trusted_producers"]
+    trusted_issuers_list = context["trusted_grant_issuers"]
+    if not isinstance(trusted_producers, dict) or not isinstance(trusted_issuers_list, list):
+        raise ReleaseVerificationError("invalid context trust rosters")
+    win_start = _require_safe_int_field(context, "window_start_tick", "context")
+    win_end = _require_safe_int_field(context, "window_end_tick", "context")
+    eval_tick = _require_safe_int_field(context, "evaluation_tick", "context")
+
+    outcomes: list[dict[str, object]] = []
+    for ob_id in ordered_required:
+        spec = specs[ob_id]
+        pos_set = set(spec["positive_outcomes"])
+        adv_set = set(spec["adverse_outcomes"])
+        allowed_producers = set(trusted_producers.get(ob_id, []))
+        applicable = [
+            obs
+            for obs in observations
+            if isinstance(obs, dict)
+            and obs["obligation"] == ob_id
+            and obs["subject_id"] == subject["id"]
+            and obs["repository"] == subject["repository"]
+            and obs["version"] == subject["version"]
+            and obs["source_commit"] == subject["source_commit"]
+            and obs["target_registry"] == subject["target_registry"]
+            and obs["artifact_manifest_digest"] == artifact_manifest_digest
+            and obs["producer"] in allowed_producers
+            and win_start <= int(obs["tick"]) <= win_end  # type: ignore[arg-type]
+        ]
+        if not applicable:
+            outcomes.append(
+                {"id": ob_id, "state": "unknown", "reason": "evidence.missing", "evidence": []}
+            )
+            continue
+        max_attempt = max(int(obs["attempt"]) for obs in applicable)  # type: ignore[arg-type]
+        ev_ids: set[str] = set()
+        has_pos = has_adv = has_unrec = has_incomplete = False
+        for obs in applicable:
+            if int(obs["attempt"]) == max_attempt:  # type: ignore[arg-type]
+                if obs["collection"] == "incomplete":
+                    has_incomplete = True
+                    continue
+                out_str = str(obs["outcome"])
+                if out_str in pos_set:
+                    ev_ids.add(str(obs["identity"]))
+                    has_pos = True
+                elif out_str in adv_set:
+                    ev_ids.add(str(obs["identity"]))
+                    has_adv = True
+                else:
+                    has_unrec = True
+        if has_incomplete:
+            ev_ids.clear()
+            state, reason = "unknown", "evidence.missing"
+        elif has_pos and has_adv:
+            state, reason = "unknown", "evidence.contradiction"
+        elif has_pos and not has_adv and not has_unrec:
+            state, reason = "met", "evidence.satisfied"
+        elif has_adv and not has_pos and not has_unrec:
+            state, reason = "failed", "evidence.adverse"
+        else:
+            ev_ids.clear()
+            state, reason = "unknown", "evidence.missing"
+        outcomes.append(
+            {
+                "id": ob_id,
+                "state": state,
+                "reason": reason,
+                "evidence": sorted(ev_ids, key=_utf16_key),
+            }
+        )
+
+    ordinary = bool(outcomes) and all(o["state"] in ("met", "na") for o in outcomes)
+    applied_exc: dict[str, object] | None = None
+    if policy["exception_allowed"] is True and isinstance(grant, dict):
+        nonwaivable = set(nonwaivable_list)
+        trusted_issuers = set(trusted_issuers_list)
+        if (
+            grant["obligation"] not in nonwaivable
+            and grant["issuer"] in trusted_issuers
+            and grant["policy"] == policy["id"]
+            and grant["subject"] == subject["id"]
+            and int(grant["first_tick"]) <= eval_tick <= int(grant["last_tick"])  # type: ignore[arg-type]
+        ):
+            target = next((o for o in outcomes if o["id"] == grant["obligation"]), None)
+            if target is not None and target["state"] in ("failed", "unknown"):
+                applied_exc = {
+                    "grant_issuer": grant["issuer"],
+                    "obligation": grant["obligation"],
+                    "original_state": target["state"],
+                    "reason": grant["reason"],
+                    "remediation": grant["remediation"],
+                    "validity_interval": {
+                        "first_tick": grant["first_tick"],
+                        "last_tick": grant["last_tick"],
+                    },
+                }
+
+    effective = ordinary or (
+        applied_exc is not None
+        and all(
+            o["state"] in ("met", "na") or o["id"] == applied_exc["obligation"]
+            for o in outcomes
+        )
+    )
+
+    return {
+        "schema": RELEASE_RECEIPT_SCHEMA,
+        "profile": RELEASE_PROFILE,
+        "evaluator_semantics": RELEASE_EVALUATOR_SEMANTICS,
+        "result_kind": RESULT_KIND_RECEIPT,
+        "subject_id": subject["id"],
+        "version": subject["version"],
+        "target_registry": subject["target_registry"],
+        "source_commit": subject["source_commit"],
+        "artifacts": sorted_artifacts,
+        "artifact_manifest_digest": artifact_manifest_digest,
+        "policy_id": policy["id"],
+        "policy_digest": policy_digest,
+        "evidence_manifest_digest": evidence_manifest_digest,
+        "evaluation_input_digest": evaluation_input_digest,
+        "ordinary_eligibility": ordinary,
+        "effective_eligibility": effective,
+        "obligations": outcomes,
+        "exception": applied_exc,
+    }
+
+
 def _verify_bundle_commitment(receipt: dict[str, object], bundle_path: Path) -> None:
     bundle = _load_strict_json(bundle_path)
     if not isinstance(bundle, dict):
         raise ReleaseVerificationError("release input bundle must decode to a JSON object")
-    expected_input_digest = compute_release_evaluation_input_digest(bundle)
-    if receipt.get("evaluation_input_digest") != expected_input_digest:
+    expected_receipt = _evaluate_release_input_independent(bundle)
+    if canonicalize_jcs(receipt) != canonicalize_jcs(expected_receipt):
         raise ReleaseVerificationError(
-            f"evaluation_input_digest mismatch: receipt declared {receipt.get('evaluation_input_digest')!r}, "
-            f"bundle computed {expected_input_digest!r}"
-        )
-    expected_policy_digest = _sha256_jcs(bundle["policy"])
-    if receipt.get("policy_digest") != expected_policy_digest:
-        raise ReleaseVerificationError(
-            f"policy_digest mismatch: receipt declared {receipt.get('policy_digest')!r}, "
-            f"bundle computed {expected_policy_digest!r}"
-        )
-    obs = bundle.get("observations")
-    assert isinstance(obs, list)
-    sorted_obs = sorted((o for o in obs if isinstance(o, dict)), key=_release_obs_sort_key)
-    expected_manifest_digest = _sha256_jcs({"observations": sorted_obs})
-    if receipt.get("evidence_manifest_digest") != expected_manifest_digest:
-        raise ReleaseVerificationError(
-            f"evidence_manifest_digest mismatch: receipt declared {receipt.get('evidence_manifest_digest')!r}, "
-            f"bundle computed {expected_manifest_digest!r}"
+            "release receipt does not reproduce byte-for-byte from supplied --bundle under axio.release.eval/1"
         )
 
 
@@ -591,6 +1091,32 @@ def verify_release(
         )
 
     root_resolved = artifacts_dir.resolve()
+    declared_names = {str(art["name"]) for art in artifacts}
+
+    def _walk_regular_files(directory: Path) -> set[str]:
+        found: set[str] = set()
+        for entry in sorted(directory.iterdir()):
+            if entry.is_symlink():
+                raise ReleaseVerificationError(
+                    f"symlink forbidden inside artifacts directory: {entry.relative_to(artifacts_dir).as_posix()!r}"
+                )
+            if entry.is_dir():
+                found.update(_walk_regular_files(entry))
+            elif entry.is_file():
+                found.add(entry.relative_to(artifacts_dir).as_posix())
+            else:
+                raise ReleaseVerificationError(
+                    f"non-regular entry forbidden inside artifacts directory: {entry.relative_to(artifacts_dir).as_posix()!r}"
+                )
+        return found
+
+    discovered_files = _walk_regular_files(artifacts_dir)
+    undeclared_extra = sorted(discovered_files - declared_names)
+    if undeclared_extra:
+        raise ReleaseVerificationError(
+            f"undeclared extra artifact file(s) in artifacts directory: {', '.join(undeclared_extra)}"
+        )
+
     verified_artifacts: list[str] = []
     for art in artifacts:
         name = str(art["name"])

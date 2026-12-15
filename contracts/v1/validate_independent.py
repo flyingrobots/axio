@@ -432,16 +432,26 @@ def _obs_sort_key(obs: dict[str, object]) -> tuple[object, ...]:
 
 def compute_merge_evaluation_input_digest(merge_input: dict[str, object]) -> str:
     """Compute the normative domain-separated SHA-256 hex digest of a MergeInput."""
-    subject = merge_input["subject"]
-    context = merge_input["context"]
-    policy = merge_input["policy"]
-    observations = merge_input["observations"]
+    subject = merge_input.get("subject")
+    context = merge_input.get("context")
+    policy = merge_input.get("policy")
+    observations = merge_input.get("observations")
+    if (
+        not isinstance(subject, dict)
+        or not isinstance(context, dict)
+        or not isinstance(policy, dict)
+        or not isinstance(observations, list)
+        or "grant" not in merge_input
+    ):
+        raise ContractValidationError("MergeInput missing required top-level structures")
     grant = merge_input["grant"]
-    assert isinstance(subject, dict) and isinstance(context, dict) and isinstance(policy, dict)
-    assert isinstance(observations, list)
-    raw_producers = context["trusted_producers"]
-    raw_issuers = context["trusted_grant_issuers"]
-    assert isinstance(raw_producers, dict) and isinstance(raw_issuers, list)
+    raw_producers = context.get("trusted_producers")
+    raw_issuers = context.get("trusted_grant_issuers")
+    if not isinstance(raw_producers, dict) or not isinstance(raw_issuers, list):
+        raise ContractValidationError("MergeInput context missing trust rosters")
+    for obs in observations:
+        if not isinstance(obs, dict):
+            raise ContractValidationError("MergeInput observations entries must be objects")
 
     canonical_context: dict[str, object] = {
         "evaluation_tick": context["evaluation_tick"],
@@ -454,10 +464,7 @@ def compute_merge_evaluation_input_digest(merge_input: dict[str, object]) -> str
         },
         "trusted_grant_issuers": sorted((str(item) for item in raw_issuers), key=_utf16_key),
     }
-    sorted_obs = sorted(
-        (obs for obs in observations if isinstance(obs, dict)),
-        key=_obs_sort_key,
-    )
+    sorted_obs = sorted(observations, key=_obs_sort_key)
     preimage: dict[str, object] = {
         "domain": "axio.merge.evaluation_input/1",
         "schema": merge_input["schema"],
@@ -536,21 +543,251 @@ def _check_dependency_graph(
     return None
 
 
+MERGE_ROOT_KEYS = frozenset({"schema", "subject", "context", "policy", "observations", "grant"})
+MERGE_SUBJECT_KEYS = frozenset(
+    {"id", "repository", "pull_request", "target", "base", "head", "integration"}
+)
+MERGE_CONTEXT_KEYS = frozenset(
+    {
+        "evaluation_tick",
+        "window_start_tick",
+        "window_end_tick",
+        "trusted_producers",
+        "trusted_grant_issuers",
+    }
+)
+MERGE_POLICY_REQ_KEYS = frozenset(
+    {"id", "semantics", "required", "dependencies", "exception_allowed", "nonwaivable"}
+)
+MERGE_POLICY_ALLOWED_KEYS = MERGE_POLICY_REQ_KEYS | frozenset({"obligation_specs"})
+MERGE_OBS_REQ_KEYS = frozenset(
+    {
+        "identity",
+        "obligation",
+        "producer",
+        "repository",
+        "pull_request",
+        "target",
+        "base",
+        "head",
+        "integration",
+        "attempt",
+        "tick",
+        "collection",
+        "outcome",
+    }
+)
+MERGE_OBS_ALLOWED_KEYS = MERGE_OBS_REQ_KEYS | frozenset({"occurrence_tick"})
+MERGE_GRANT_KEYS = frozenset(
+    {
+        "issuer",
+        "policy",
+        "subject",
+        "obligation",
+        "first_tick",
+        "last_tick",
+        "reason",
+        "remediation",
+    }
+)
+
+
+def _check_merge_int(val: object) -> tuple[bool, bool, int]:
+    """Return (is_int_type, is_safe_range, int_val)."""
+    if not isinstance(val, int) or isinstance(val, bool):
+        return (False, False, 0)
+    if val < JCS_MIN_SAFE_INT or val > JCS_MAX_SAFE_INT:
+        return (True, False, val)
+    return (True, True, val)
+
+
+def _check_unique_non_empty_strings(items: object) -> bool:
+    if not isinstance(items, list):
+        return False
+    seen: set[str] = set()
+    for x in items:
+        if not isinstance(x, str) or not x or x in seen:
+            return False
+        seen.add(x)
+    return True
+
+
+def _validate_merge_input_structural_fields(
+    merge_input: dict[str, object],
+) -> tuple[str, str] | None:
+    subject = merge_input.get("subject")
+    context = merge_input.get("context")
+    policy = merge_input.get("policy")
+    observations = merge_input.get("observations")
+    grant = merge_input.get("grant")
+    if (
+        not isinstance(subject, dict)
+        or set(subject.keys()) != MERGE_SUBJECT_KEYS
+        or not isinstance(context, dict)
+        or set(context.keys()) != MERGE_CONTEXT_KEYS
+        or not isinstance(policy, dict)
+        or not MERGE_POLICY_REQ_KEYS.issubset(policy.keys())
+        or not set(policy.keys()).issubset(MERGE_POLICY_ALLOWED_KEYS)
+        or not isinstance(observations, list)
+    ):
+        return ("invalid-input", "input.validation_failed")
+
+    for sk in ("id", "repository", "target", "base", "head", "integration"):
+        if not isinstance(subject.get(sk), str) or not subject.get(sk):
+            return ("invalid-input", "input.validation_failed")
+    ok_t, ok_s, pr_num = _check_merge_int(subject.get("pull_request"))
+    if not ok_t:
+        return ("invalid-input", "input.validation_failed")
+    if not ok_s:
+        return ("invalid-input", "input.unsafe_integer")
+    if pr_num < 1:
+        return ("invalid-input", "input.validation_failed")
+
+    if not isinstance(policy.get("id"), str) or not policy.get("id"):
+        return ("invalid-input", "input.validation_failed")
+    if not isinstance(policy.get("exception_allowed"), bool):
+        return ("invalid-input", "input.validation_failed")
+    if not _check_unique_non_empty_strings(policy.get("required")):
+        return ("invalid-input", "input.validation_failed")
+    if not _check_unique_non_empty_strings(policy.get("nonwaivable")):
+        return ("invalid-input", "input.validation_failed")
+    deps = policy.get("dependencies")
+    if not isinstance(deps, dict):
+        return ("invalid-input", "input.validation_failed")
+    for dk, dv in deps.items():
+        if not isinstance(dk, str) or not dk or not _check_unique_non_empty_strings(dv):
+            return ("invalid-input", "input.validation_failed")
+    if "obligation_specs" in policy:
+        ob_specs = policy["obligation_specs"]
+        if not isinstance(ob_specs, dict):
+            return ("invalid-input", "input.validation_failed")
+        for sk, sv in ob_specs.items():
+            if (
+                not isinstance(sk, str)
+                or not sk
+                or not isinstance(sv, dict)
+                or set(sv.keys()) != {"positive_outcomes", "adverse_outcomes"}
+                or not _check_unique_non_empty_strings(sv.get("positive_outcomes"))
+                or not _check_unique_non_empty_strings(sv.get("adverse_outcomes"))
+            ):
+                return ("invalid-input", "input.validation_failed")
+
+    ok_et, safe_et, eval_tick = _check_merge_int(context.get("evaluation_tick"))
+    ok_ws, safe_ws, win_start = _check_merge_int(context.get("window_start_tick"))
+    ok_we, safe_we, win_end = _check_merge_int(context.get("window_end_tick"))
+    if not (ok_et and ok_ws and ok_we):
+        return ("invalid-input", "input.validation_failed")
+    if not (safe_et and safe_ws and safe_we):
+        return ("invalid-input", "input.unsafe_integer")
+    if not (win_start <= win_end <= eval_tick):
+        return ("invalid-context", "context.invalid_window")
+
+    trusted_producers = context.get("trusted_producers")
+    trusted_issuers = context.get("trusted_grant_issuers")
+    if not isinstance(trusted_producers, dict) or not isinstance(trusted_issuers, list):
+        return ("invalid-input", "input.validation_failed")
+    if len(trusted_producers) > 64:
+        return ("resource-limit-exceeded", "input.resource_limit_exceeded")
+    for ob_key, prod_list in trusted_producers.items():
+        if not isinstance(ob_key, str) or not ob_key or not isinstance(prod_list, list):
+            return ("invalid-input", "input.validation_failed")
+        if len(prod_list) > 64:
+            return ("resource-limit-exceeded", "input.resource_limit_exceeded")
+        if not _check_unique_non_empty_strings(prod_list):
+            return ("invalid-input", "input.validation_failed")
+    if len(trusted_issuers) > 64:
+        return ("resource-limit-exceeded", "input.resource_limit_exceeded")
+    if not _check_unique_non_empty_strings(trusted_issuers):
+        return ("invalid-input", "input.validation_failed")
+
+    for obs in observations:
+        if (
+            not isinstance(obs, dict)
+            or not MERGE_OBS_REQ_KEYS.issubset(obs.keys())
+            or not set(obs.keys()).issubset(MERGE_OBS_ALLOWED_KEYS)
+        ):
+            return ("invalid-input", "input.validation_failed")
+        for ok in (
+            "identity",
+            "obligation",
+            "producer",
+            "repository",
+            "target",
+            "base",
+            "head",
+            "integration",
+            "outcome",
+        ):
+            if not isinstance(obs.get(ok), str) or not obs.get(ok):
+                return ("invalid-input", "input.validation_failed")
+        if obs.get("collection") not in ("complete", "incomplete"):
+            return ("invalid-input", "input.validation_failed")
+        ok_p, safe_p, obs_pr = _check_merge_int(obs.get("pull_request"))
+        ok_a, safe_a, obs_att = _check_merge_int(obs.get("attempt"))
+        ok_tk, safe_tk, _ = _check_merge_int(obs.get("tick"))
+        if not (ok_p and ok_a and ok_tk):
+            return ("invalid-input", "input.validation_failed")
+        if not (safe_p and safe_a and safe_tk):
+            return ("invalid-input", "input.unsafe_integer")
+        if obs_pr < 1 or obs_att < 0:
+            return ("invalid-input", "input.validation_failed")
+        if "occurrence_tick" in obs and obs["occurrence_tick"] is not None:
+            ok_occ, safe_occ, _ = _check_merge_int(obs["occurrence_tick"])
+            if not ok_occ:
+                return ("invalid-input", "input.validation_failed")
+            if not safe_occ:
+                return ("invalid-input", "input.unsafe_integer")
+
+    if grant is not None:
+        if not isinstance(grant, dict) or set(grant.keys()) != MERGE_GRANT_KEYS:
+            return ("invalid-input", "input.validation_failed")
+        for gk in ("issuer", "policy", "subject", "obligation", "reason", "remediation"):
+            if not isinstance(grant.get(gk), str) or not grant.get(gk):
+                return ("invalid-input", "input.validation_failed")
+        ok_ft, safe_ft, ft = _check_merge_int(grant.get("first_tick"))
+        ok_lt, safe_lt, lt = _check_merge_int(grant.get("last_tick"))
+        if not (ok_ft and ok_lt):
+            return ("invalid-input", "input.validation_failed")
+        if not (safe_ft and safe_lt):
+            return ("invalid-input", "input.unsafe_integer")
+        if ft > lt:
+            return ("invalid-input", "input.validation_failed")
+
+    return None
+
+
 def _evaluate_merge_input_independent(
     merge_input: dict[str, object],
     builtin_merge_specs: dict[str, dict[str, list[str]]],
 ) -> dict[str, object]:
     """Independent Python 3 stdlib v1 merge evaluator (receipt or structured evaluation_error)."""
+    if not isinstance(merge_input, dict):
+        return {
+            "schema": "axio.merge.error/1",
+            "evaluator_semantics": "axio.merge.eval/1",
+            "result_kind": "evaluation_error",
+            "subject_id": None,
+            "policy_id": None,
+            "error_category": "invalid-input",
+            "reason": "input.validation_failed",
+        }
     if merge_input.get("schema") != "axio.merge.input/1":
         return _make_merge_eval_error(merge_input, "unsupported-schema", "input.unsupported_schema")
+    if set(merge_input.keys()) != MERGE_ROOT_KEYS:
+        return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
 
-    subject = merge_input["subject"]
-    context = merge_input["context"]
-    policy = merge_input["policy"]
-    observations = merge_input["observations"]
+    subject = merge_input.get("subject")
+    context = merge_input.get("context")
+    policy = merge_input.get("policy")
+    observations = merge_input.get("observations")
     grant = merge_input["grant"]
-    assert isinstance(subject, dict) and isinstance(context, dict) and isinstance(policy, dict)
-    assert isinstance(observations, list)
+    if (
+        not isinstance(subject, dict)
+        or not isinstance(context, dict)
+        or not isinstance(policy, dict)
+        or not isinstance(observations, list)
+    ):
+        return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
 
     if len(observations) > 4096:
         return _make_merge_eval_error(
@@ -560,7 +797,12 @@ def _evaluate_merge_input_independent(
     req_list = policy.get("required")
     deps = policy.get("dependencies")
     nonwaivable_list = policy.get("nonwaivable")
-    assert isinstance(req_list, list) and isinstance(deps, dict) and isinstance(nonwaivable_list, list)
+    if (
+        not isinstance(req_list, list)
+        or not isinstance(deps, dict)
+        or not isinstance(nonwaivable_list, list)
+    ):
+        return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
 
     if len(req_list) > 64 or len(deps) > 64 or len(nonwaivable_list) > 64:
         return _make_merge_eval_error(
@@ -574,13 +816,15 @@ def _evaluate_merge_input_independent(
 
     specs: dict[str, dict[str, list[str]]] = {k: v for k, v in builtin_merge_specs.items()}
     declared_specs = policy.get("obligation_specs")
-    if isinstance(declared_specs, dict):
+    if declared_specs is not None:
+        if not isinstance(declared_specs, dict):
+            return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
         if len(declared_specs) > 64:
             return _make_merge_eval_error(
                 merge_input, "resource-limit-exceeded", "policy.obligations_limit_exceeded"
             )
         for k, v in declared_specs.items():
-            if not k or not isinstance(v, dict):
+            if not isinstance(k, str) or not k or not isinstance(v, dict):
                 return _make_merge_eval_error(
                     merge_input, "invalid-policy", "policy.invalid_obligation_spec"
                 )
@@ -601,12 +845,12 @@ def _evaluate_merge_input_independent(
             specs[str(k)] = v  # type: ignore[assignment]
 
     for req_ob in req_list:
-        if str(req_ob) not in specs:
+        if not isinstance(req_ob, str) or req_ob not in specs:
             return _make_merge_eval_error(
                 merge_input, "unsupported-semantics", "policy.unsupported_obligation"
             )
     for dep_from, dep_targets in deps.items():
-        if str(dep_from) not in specs or not isinstance(dep_targets, list):
+        if not isinstance(dep_from, str) or dep_from not in specs or not isinstance(dep_targets, list):
             return _make_merge_eval_error(
                 merge_input, "invalid-policy", "policy.unknown_dependency"
             )
@@ -615,12 +859,12 @@ def _evaluate_merge_input_independent(
                 merge_input, "resource-limit-exceeded", "input.resource_limit_exceeded"
             )
         for dep_to in dep_targets:
-            if str(dep_to) not in specs:
+            if not isinstance(dep_to, str) or dep_to not in specs:
                 return _make_merge_eval_error(
                     merge_input, "invalid-policy", "policy.unknown_dependency"
                 )
     for nw_ob in nonwaivable_list:
-        if str(nw_ob) not in specs:
+        if not isinstance(nw_ob, str) or nw_ob not in specs:
             return _make_merge_eval_error(
                 merge_input, "invalid-policy", "policy.unknown_nonwaivable"
             )
@@ -628,38 +872,6 @@ def _evaluate_merge_input_independent(
     graph_err = _check_dependency_graph(deps)
     if graph_err is not None:
         return _make_merge_eval_error(merge_input, graph_err[0], graph_err[1])
-
-    seen_obs_by_id: dict[str, str] = {}
-    for obs in observations:
-        if not isinstance(obs, dict):
-            return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
-        obs_id = str(obs["identity"])
-        obs_canon = canonicalize_jcs(obs)
-        if obs_id in seen_obs_by_id and seen_obs_by_id[obs_id] != obs_canon:
-            return _make_merge_eval_error(
-                merge_input, "duplicate-identity", "evidence.duplicate_identity"
-            )
-        seen_obs_by_id[obs_id] = obs_canon
-        if int(obs["attempt"]) < 0 or int(obs["pull_request"]) < 1:  # type: ignore[arg-type]
-            return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
-
-    eval_tick = int(context["evaluation_tick"])  # type: ignore[arg-type]
-    win_start = int(context["window_start_tick"])  # type: ignore[arg-type]
-    win_end = int(context["window_end_tick"])  # type: ignore[arg-type]
-    if not (win_start <= win_end <= eval_tick):
-        return _make_merge_eval_error(merge_input, "invalid-context", "context.invalid_window")
-
-    trusted_producers = context["trusted_producers"]
-    trusted_issuers_list = context["trusted_grant_issuers"]
-    assert isinstance(trusted_producers, dict) and isinstance(trusted_issuers_list, list)
-    if (
-        len(trusted_producers) > 64
-        or any(isinstance(v, list) and len(v) > 64 for v in trusted_producers.values())
-        or len(trusted_issuers_list) > 64
-    ):
-        return _make_merge_eval_error(
-            merge_input, "resource-limit-exceeded", "input.resource_limit_exceeded"
-        )
 
     required_set: set[str] = {str(x) for x in req_list}
     worklist = list(required_set)
@@ -675,12 +887,37 @@ def _evaluate_merge_input_independent(
         )
     ordered_required = sorted(required_set, key=_utf16_key)
 
-    policy_digest = hashlib.sha256(canonicalize_jcs(policy).encode("utf-8")).hexdigest()
-    sorted_obs = sorted(observations, key=_obs_sort_key)
-    evidence_manifest_digest = hashlib.sha256(
-        canonicalize_jcs({"observations": sorted_obs}).encode("utf-8")
-    ).hexdigest()
-    evaluation_input_digest = compute_merge_evaluation_input_digest(merge_input)
+    seen_obs_by_id: dict[str, object] = {}
+    for obs in observations:
+        if not isinstance(obs, dict) or not isinstance(obs.get("identity"), str):
+            return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
+        obs_id = obs["identity"]
+        if obs_id in seen_obs_by_id and seen_obs_by_id[obs_id] != obs:
+            return _make_merge_eval_error(
+                merge_input, "duplicate-identity", "evidence.duplicate_identity"
+            )
+        seen_obs_by_id[obs_id] = obs
+
+    struct_err = _validate_merge_input_structural_fields(merge_input)
+    if struct_err is not None:
+        return _make_merge_eval_error(merge_input, struct_err[0], struct_err[1])
+
+    eval_tick = int(context["evaluation_tick"])  # type: ignore[arg-type]
+    win_start = int(context["window_start_tick"])  # type: ignore[arg-type]
+    win_end = int(context["window_end_tick"])  # type: ignore[arg-type]
+    trusted_producers = context["trusted_producers"]
+    if not isinstance(trusted_producers, dict):
+        return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
+
+    try:
+        policy_digest = hashlib.sha256(canonicalize_jcs(policy).encode("utf-8")).hexdigest()
+        sorted_obs = sorted(observations, key=_obs_sort_key)
+        evidence_manifest_digest = hashlib.sha256(
+            canonicalize_jcs({"observations": sorted_obs}).encode("utf-8")
+        ).hexdigest()
+        evaluation_input_digest = compute_merge_evaluation_input_digest(merge_input)
+    except ContractValidationError:
+        return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
 
     outcomes: list[dict[str, object]] = []
     for ob_id in ordered_required:
@@ -933,12 +1170,32 @@ def _validate_negative_conformance_cases(
     mut_asof = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
     mut_asof["context"]["evaluation_tick"] = 94
 
+    mut_dup_issuers = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_dup_issuers["context"]["trusted_grant_issuers"] = ["owner", "owner"]
+
+    mut_bool_tick = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_bool_tick["context"]["evaluation_tick"] = True
+
+    mut_empty_repo = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_empty_repo["subject"]["repository"] = ""
+
+    mut_pr_zero = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_pr_zero["subject"]["pull_request"] = 0
+
+    mut_unsafe_tick = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_unsafe_tick["context"]["evaluation_tick"] = JCS_MAX_SAFE_INT + 1
+
     for label, err_input, exp_cat, exp_reason in (
         ("cycle", mut_cycle, "invalid-policy", "policy.dependency_cycle"),
         ("unsupported_semantics", mut_sem, "unsupported-semantics", "policy.unsupported_semantics"),
         ("duplicate_identity", mut_dup, "duplicate-identity", "evidence.duplicate_identity"),
         ("as_of_window", mut_asof, "invalid-context", "context.invalid_window"),
         ("issuers_65", mut_merge_issuers, "resource-limit-exceeded", "input.resource_limit_exceeded"),
+        ("duplicate_issuers", mut_dup_issuers, "invalid-input", "input.validation_failed"),
+        ("bool_tick", mut_bool_tick, "invalid-input", "input.validation_failed"),
+        ("empty_repo", mut_empty_repo, "invalid-input", "input.validation_failed"),
+        ("pr_zero", mut_pr_zero, "invalid-input", "input.validation_failed"),
+        ("unsafe_tick", mut_unsafe_tick, "invalid-input", "input.unsafe_integer"),
     ):
         err_out = _evaluate_merge_input_independent(err_input, merge_builtins)
         _validate_against_schema(err_out, eval_error_schema, eval_error_schema, f"neg-eval-{label}")
@@ -949,6 +1206,52 @@ def _validate_negative_conformance_cases(
         ):
             raise ContractValidationError(
                 f"independent Python evaluator failed error check for {label}: got {err_out!r}"
+            )
+
+    # Retained permutation & evaluation_input_digest sensitivity conformance matrix (Decision 4)
+    import itertools
+
+    perm_base = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    third_obs = dict(perm_base["observations"][0], identity="c1", attempt=1, tick=90, outcome="fail")
+    perm_base["observations"].append(third_obs)
+    baseline_perm_rec = _evaluate_merge_input_independent(perm_base, merge_builtins)
+    baseline_perm_jcs = canonicalize_jcs(baseline_perm_rec)
+    for perm in itertools.permutations(perm_base["observations"]):
+        cand = dict(perm_base, observations=list(perm))
+        cand_jcs = canonicalize_jcs(_evaluate_merge_input_independent(cand, merge_builtins))
+        if cand_jcs != baseline_perm_jcs:
+            raise ContractValidationError("3-observation permutation altered canonical MergeReceipt")
+
+    base_digest = compute_merge_evaluation_input_digest(by_id["merge-input-valid"]["document"])
+    mut_unused_prod = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_unused_prod["context"]["trusted_producers"]["security"] = ["sec-bot"]
+    mut_unused_iss = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_unused_iss["context"]["trusted_grant_issuers"] = ["owner", "backup-owner"]
+    mut_unused_grant = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_unused_grant["grant"] = {
+        "issuer": "untrusted",
+        "policy": "standard",
+        "subject": "S-pos-1",
+        "obligation": "review",
+        "first_tick": 80,
+        "last_tick": 100,
+        "reason": "unused-grant",
+        "remediation": "none",
+    }
+    mut_exc_flag = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_exc_flag["policy"]["exception_allowed"] = True
+    mut_occ_null = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
+    mut_occ_null["observations"][0]["occurrence_tick"] = None
+    for sens_label, sens_doc in (
+        ("unused_producer", mut_unused_prod),
+        ("unused_issuer", mut_unused_iss),
+        ("unused_grant", mut_unused_grant),
+        ("exception_allowed_toggle", mut_exc_flag),
+        ("occurrence_tick_null", mut_occ_null),
+    ):
+        if compute_merge_evaluation_input_digest(sens_doc) == base_digest:
+            raise ContractValidationError(
+                f"evaluation_input_digest failed sensitivity check for {sens_label}"
             )
 
 

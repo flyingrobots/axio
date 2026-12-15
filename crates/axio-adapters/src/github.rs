@@ -114,6 +114,13 @@ pub struct GitHubPullRequestSnapshot {
 }
 
 /// Captured GitHub check-run entry.
+///
+/// Under profile `github-merge-v1`, check identity is keyed by `(app_slug, name)`.
+/// Because all GitHub Actions workflows in a repository share `app_slug == "github-actions"`
+/// and check-run payloads carry no workflow-file identifier, check names MUST be unique
+/// per `app_slug` across workflows executing on the pull request; duplicate
+/// `(app_slug, name, run_attempt)` records across distinct `id`s fail closed as
+/// `CollectionState::Incomplete`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GitHubCheckRun {
     /// Provider check-run identifier.
@@ -150,6 +157,13 @@ pub struct GitHubCheckRunPage {
 }
 
 /// Captured GitHub pull-request review entry.
+///
+/// Per-author supersession selects each trusted reviewer's latest review record by
+/// `submitted_tick` on `pull_request.head_sha` across all GitHub review states
+/// (`"APPROVED"`, `"CHANGES_REQUESTED"`, `"COMMENTED"`, `"DISMISSED"`). Consequently,
+/// a newer `"COMMENTED"` or `"DISMISSED"` review on `head_sha` supersedes that author's
+/// prior `"APPROVED"` review and maps to an unrecognized outcome (`unknown` under
+/// Decision 5) until a new `"APPROVED"` review is submitted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GitHubReview {
     /// Provider review identifier.
@@ -236,6 +250,12 @@ pub fn github_subject_id(pr: &GitHubPullRequestSnapshot) -> String {
 }
 
 /// Decode a [`GitHubSnapshot`] from UTF-8 JSON bytes without network or filesystem I/O.
+///
+/// Enforces [`MAX_INPUT_BYTES`] (`16 MiB`, `16,777,216 bytes`) and standard
+/// `serde_json::from_slice` deserialization on raw upstream snapshot JSON; strict
+/// duplicate-key, no-float, and safe-integer wire decoding applies to `axio-core`
+/// v1 contract bundles (`parse_and_validate_input`), and [`axio_core::evaluate`]
+/// validates safe-integer and structural bounds on the normalized [`MergeInput`].
 ///
 /// # Errors
 ///
@@ -401,10 +421,22 @@ fn normalize_check_runs(
     };
 
     let mut latest_by_check: BTreeMap<(&str, &str), i64> = BTreeMap::new();
+    let mut seen_ci_attempts: BTreeMap<(&str, &str, i64), &str> = BTreeMap::new();
+    let mut ambiguous_ci_checks: BTreeSet<(&str, &str)> = BTreeSet::new();
     for run in &page.runs {
         if is_ci_applicable(run) {
+            let check_key = (run.app_slug.as_str(), run.name.as_str());
+            if let Some(&prev_id) =
+                seen_ci_attempts.get(&(check_key.0, check_key.1, run.run_attempt))
+            {
+                if prev_id != run.id.as_str() {
+                    ambiguous_ci_checks.insert(check_key);
+                }
+            } else {
+                seen_ci_attempts.insert((check_key.0, check_key.1, run.run_attempt), &run.id);
+            }
             latest_by_check
-                .entry((run.app_slug.as_str(), run.name.as_str()))
+                .entry(check_key)
                 .and_modify(|max_att| {
                     if run.run_attempt > *max_att {
                         *max_att = run.run_attempt;
@@ -416,7 +448,9 @@ fn normalize_check_runs(
 
     let check_keys: BTreeSet<(&str, &str)> = latest_by_check.keys().copied().collect();
     let members_accounted = expected_checks_accounted(required_checks, &check_keys);
-    let aggregate_collection = if page_collection == CollectionState::Complete && members_accounted
+    let aggregate_collection = if page_collection == CollectionState::Complete
+        && members_accounted
+        && ambiguous_ci_checks.is_empty()
     {
         CollectionState::Complete
     } else {
@@ -468,72 +502,111 @@ fn normalize_check_runs(
                 },
             )?;
         }
+        emit_per_member_github_checks(pr, page, policy_refs, context, run, page_collection, out)?;
+    }
+    Ok(())
+}
 
-        let qualified_ob = format!("ci:{}/{}", run.app_slug, run.name);
-        if policy_refs.contains(qualified_ob.as_str()) {
-            push_bounded(
-                out,
-                Observation {
-                    identity: format!("{base_identity}:ob:{qualified_ob}"),
-                    obligation: qualified_ob,
-                    producer: run.app_slug.clone(),
-                    repository: pr.repository.clone(),
-                    pull_request: pr.number,
-                    target: pr.base_ref.clone(),
-                    base: pr.base_sha.clone(),
-                    head: run.head_sha.clone(),
-                    integration: run.integration_sha.clone(),
-                    attempt: run.run_attempt,
-                    tick: run.completed_tick,
-                    occurrence_tick: OptionalField::Absent,
-                    collection: page_collection,
-                    outcome: run.conclusion.clone(),
-                },
-            )?;
-        }
-
-        let unqualified_ob = format!("ci/{}", run.name);
-        if policy_refs.contains(unqualified_ob.as_str()) {
-            let distinct_producers_for_name = page
-                .runs
-                .iter()
-                .filter(|other| {
-                    other.name == run.name
-                        && other.head_sha == pr.head_sha
-                        && other.integration_sha == pr.merge_commit_sha
-                        && producer_trusted_for(context, &unqualified_ob, &other.app_slug)
-                        && tick_in_window(context, other.completed_tick)
-                })
-                .map(|other| other.app_slug.as_str())
-                .collect::<BTreeSet<_>>()
-                .len();
-            let ob_collection = if page_collection == CollectionState::Complete
-                && distinct_producers_for_name <= 1
-            {
+fn emit_per_member_github_checks(
+    pr: &GitHubPullRequestSnapshot,
+    page: &GitHubCheckRunPage,
+    policy_refs: &BTreeSet<&str>,
+    context: &EvaluationContext,
+    run: &GitHubCheckRun,
+    page_collection: CollectionState,
+    out: &mut Vec<Observation>,
+) -> Result<(), AdapterError> {
+    let base_identity = format!("github:check_run:{}:attempt:{}", run.id, run.run_attempt);
+    let qualified_ob = format!("ci:{}/{}", run.app_slug, run.name);
+    if policy_refs.contains(qualified_ob.as_str()) {
+        let has_qualified_collision = page.runs.iter().any(|other| {
+            other.id != run.id
+                && other.app_slug == run.app_slug
+                && other.name == run.name
+                && other.run_attempt == run.run_attempt
+                && other.head_sha == pr.head_sha
+                && other.integration_sha == pr.merge_commit_sha
+                && producer_trusted_for(context, &qualified_ob, &other.app_slug)
+                && tick_in_window(context, other.completed_tick)
+        });
+        let q_collection =
+            if page_collection == CollectionState::Complete && !has_qualified_collision {
                 CollectionState::Complete
             } else {
                 CollectionState::Incomplete
             };
-            push_bounded(
-                out,
-                Observation {
-                    identity: format!("{base_identity}:ob:{unqualified_ob}"),
-                    obligation: unqualified_ob,
-                    producer: run.app_slug.clone(),
-                    repository: pr.repository.clone(),
-                    pull_request: pr.number,
-                    target: pr.base_ref.clone(),
-                    base: pr.base_sha.clone(),
-                    head: run.head_sha.clone(),
-                    integration: run.integration_sha.clone(),
-                    attempt: run.run_attempt,
-                    tick: run.completed_tick,
-                    occurrence_tick: OptionalField::Absent,
-                    collection: ob_collection,
-                    outcome: run.conclusion.clone(),
-                },
-            )?;
+        push_bounded(
+            out,
+            Observation {
+                identity: format!("{base_identity}:ob:{qualified_ob}"),
+                obligation: qualified_ob,
+                producer: run.app_slug.clone(),
+                repository: pr.repository.clone(),
+                pull_request: pr.number,
+                target: pr.base_ref.clone(),
+                base: pr.base_sha.clone(),
+                head: run.head_sha.clone(),
+                integration: run.integration_sha.clone(),
+                attempt: run.run_attempt,
+                tick: run.completed_tick,
+                occurrence_tick: OptionalField::Absent,
+                collection: q_collection,
+                outcome: run.conclusion.clone(),
+            },
+        )?;
+    }
+
+    let unqualified_ob = format!("ci/{}", run.name);
+    if policy_refs.contains(unqualified_ob.as_str()) {
+        let mut producers_for_name = BTreeSet::new();
+        let mut seen_attempts: BTreeMap<(&str, i64), &str> = BTreeMap::new();
+        let mut has_attempt_collision = false;
+        for other in &page.runs {
+            if other.name == run.name
+                && other.head_sha == pr.head_sha
+                && other.integration_sha == pr.merge_commit_sha
+                && producer_trusted_for(context, &unqualified_ob, &other.app_slug)
+                && tick_in_window(context, other.completed_tick)
+            {
+                producers_for_name.insert(other.app_slug.as_str());
+                if let Some(&prev_id) =
+                    seen_attempts.get(&(other.app_slug.as_str(), other.run_attempt))
+                {
+                    if prev_id != other.id.as_str() {
+                        has_attempt_collision = true;
+                    }
+                } else {
+                    seen_attempts.insert((other.app_slug.as_str(), other.run_attempt), &other.id);
+                }
+            }
         }
+        let ob_collection = if page_collection == CollectionState::Complete
+            && producers_for_name.len() <= 1
+            && !has_attempt_collision
+        {
+            CollectionState::Complete
+        } else {
+            CollectionState::Incomplete
+        };
+        push_bounded(
+            out,
+            Observation {
+                identity: format!("{base_identity}:ob:{unqualified_ob}"),
+                obligation: unqualified_ob,
+                producer: run.app_slug.clone(),
+                repository: pr.repository.clone(),
+                pull_request: pr.number,
+                target: pr.base_ref.clone(),
+                base: pr.base_sha.clone(),
+                head: run.head_sha.clone(),
+                integration: run.integration_sha.clone(),
+                attempt: run.run_attempt,
+                tick: run.completed_tick,
+                occurrence_tick: OptionalField::Absent,
+                collection: ob_collection,
+                outcome: run.conclusion.clone(),
+            },
+        )?;
     }
     Ok(())
 }
@@ -742,8 +815,11 @@ fn normalize_threads(
 /// Normalize a captured [`GitHubSnapshot`] into a conforming [`MergeInput`] bundle
 /// while enforcing an explicit [`GitHubRequiredMembers`] participant roster.
 ///
-/// Any missing or ambiguous required check or mandatory reviewer marks the aggregate
+/// Any missing or ambiguous required check, duplicate `(app_slug, name, run_attempt)`
+/// collision across distinct check-run `id`s, or missing mandatory reviewer marks the
 /// observation `CollectionState::Incomplete` so the obligation remains `unknown`.
+/// Under `github-merge-v1`, check names MUST be unique per `app_slug` across workflows
+/// executing on the pull request.
 ///
 /// # Errors
 ///
@@ -800,7 +876,15 @@ pub fn normalize_github_snapshot_with_members(
     })
 }
 
-/// Normalize a captured [`GitHubSnapshot`] into a conforming [`MergeInput`] bundle.
+/// Normalize a captured [`GitHubSnapshot`] into a conforming [`MergeInput`] bundle
+/// using [`GitHubRequiredMembers::default`] (an empty required-member roster).
+///
+/// # Required-member rosters
+///
+/// This 4-argument helper passes an empty [`GitHubRequiredMembers`] roster. Call
+/// [`normalize_github_snapshot_with_members`] or declare per-member obligation IDs
+/// (`ci:<app_slug>/<name>`, `ci/<name>`, `review:<login>`) in [`Policy::required`]
+/// when enforcing multi-check or multi-reviewer completeness.
 ///
 /// # Errors
 ///

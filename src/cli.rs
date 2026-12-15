@@ -11,9 +11,9 @@ use axio_core::{
     ReleaseEvaluationOutcome, ReleaseReceipt, ReleaseVerificationError, ReleaseVerificationReport,
     VerificationError, VerificationReport, build_in_toto_decision_statement,
     build_in_toto_release_statement, diff_policy, diff_policy_batch, encode_canonical_jcs,
-    evaluate, evaluate_release, explain_receipt, parse_and_validate_input,
-    parse_and_validate_policy, parse_and_validate_release_input, parse_observed_publication,
-    parse_publication_authorization, parse_release_receipt, parse_strict_json_value,
+    evaluate, evaluate_release, explain_receipt, parse_and_validate_policy,
+    parse_observed_publication, parse_publication_authorization, parse_release_receipt,
+    parse_strict_json_value, parse_wire_merge_input, parse_wire_release_input,
     reconcile_publication, sha256_hex, validate_artifact_name, verify_receipt,
     verify_release_digests,
 };
@@ -358,7 +358,7 @@ fn run_evaluate(args: &[OsString]) -> ExitCode {
         Ok(bytes) => bytes,
         Err(err) => return emit_read_error(&err, &parsed.bundle, parsed.human),
     };
-    let input = match parse_and_validate_input(&bytes) {
+    let input = match parse_wire_merge_input(&bytes) {
         Ok(input) => input,
         Err(err) => return emit_eval_error(&err.to_evaluation_error(), parsed.human),
     };
@@ -941,7 +941,7 @@ fn run_diff_policy_single(bundle_path: &Path, to_policy: &Policy, human: bool) -
         Ok(bytes) => bytes,
         Err(err) => return emit_read_error(&err, bundle_path, human),
     };
-    let input = match parse_and_validate_input(&bytes) {
+    let input = match parse_wire_merge_input(&bytes) {
         Ok(input) => input,
         Err(err) => return emit_eval_error(&err.to_evaluation_error(), human),
     };
@@ -1001,7 +1001,7 @@ fn run_diff_policy_batch(dir_path: &Path, to_policy: &Policy, human: bool) -> Ex
             Ok(bytes) => bytes,
             Err(err) => return emit_read_error(&err, path, human),
         };
-        match parse_and_validate_input(&bytes) {
+        match parse_wire_merge_input(&bytes) {
             Ok(input) => bundles.push(input),
             Err(err) => return emit_eval_error(&err.to_evaluation_error(), human),
         }
@@ -1099,7 +1099,7 @@ fn run_evaluate_release(args: &[OsString]) -> ExitCode {
         Ok(bytes) => bytes,
         Err(err) => return emit_release_read_error(&err, &parsed.bundle, parsed.human),
     };
-    let input = match parse_and_validate_release_input(&bytes) {
+    let input = match parse_wire_release_input(&bytes) {
         Ok(input) => input,
         Err(err) => return emit_eval_error(&input_error_to_release_eval(&err), parsed.human),
     };

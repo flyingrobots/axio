@@ -784,3 +784,477 @@ fn decision_5_required_members_permitted_producers_and_ambiguous_mappings_behave
     .expect("taskalisk missing lint");
     assert!(!confirms(&tk_missing_lint));
 }
+
+#[test]
+fn github_duplicate_check_name_and_attempt_across_distinct_run_ids_fails_closed() {
+    let seed = ci_input();
+    let pr = GitHubPullRequestSnapshot {
+        repository: seed.subject.repository.clone(),
+        number: seed.subject.pull_request,
+        base_ref: seed.subject.target.clone(),
+        base_sha: seed.subject.base.clone(),
+        head_sha: seed.subject.head.clone(),
+        merge_commit_sha: seed.subject.integration.clone(),
+        captured_tick: 100,
+    };
+    let snap = GitHubSnapshot {
+        pull_request: pr,
+        check_runs: GitHubCheckRunPage {
+            runs: vec![
+                check("wf1-100", "unit", 1, "success"),
+                check("wf2-200", "unit", 1, "success"),
+            ],
+            total_count: 2,
+            page: 1,
+            pages_total: 1,
+            truncated: false,
+        },
+        reviews: GitHubReviewPage {
+            reviews: vec![],
+            truncated: false,
+        },
+        threads: GitHubThreadPage {
+            unresolved_count: 0,
+            truncated: false,
+            observed_tick: 98,
+            producer: "threads".to_owned(),
+        },
+    };
+
+    // Aggregate "ci" must fail closed to Unknown when two distinct run.ids collide on (app_slug, name, run_attempt).
+    let agg_input =
+        normalize_github_snapshot(&snap, seed.policy.clone(), seed.context.clone(), None)
+            .expect("normalize colliding aggregate ci");
+    let EvaluationOutcome::Receipt(agg_rec) = evaluate(&agg_input) else {
+        panic!("expected receipt");
+    };
+    assert!(!agg_rec.effective_eligibility);
+    assert_eq!(agg_rec.obligations[0].state, ObligationState::Unknown);
+
+    // Per-member qualified "ci:runner/unit" and unqualified "ci/unit" must also fail closed to Unknown.
+    for ob_id in ["ci:runner/unit", "ci/unit"] {
+        let mut pol = seed.policy.clone();
+        pol.required = vec![ob_id.to_owned()];
+        pol.nonwaivable = vec![ob_id.to_owned()];
+        pol.obligation_specs = Some(BTreeMap::from([(
+            ob_id.to_owned(),
+            ObligationSpec {
+                positive_outcomes: vec!["success".to_owned()],
+                adverse_outcomes: vec!["failure".to_owned()],
+            },
+        )]));
+        let mut ctx = seed.context.clone();
+        ctx.trusted_producers
+            .insert(ob_id.to_owned(), vec!["runner".to_owned()]);
+        let member_input = normalize_github_snapshot(&snap, pol, ctx, None)
+            .expect("normalize colliding member ci");
+        let EvaluationOutcome::Receipt(member_rec) = evaluate(&member_input) else {
+            panic!("expected receipt");
+        };
+        assert!(
+            !member_rec.effective_eligibility,
+            "duplicate (app_slug, name, run_attempt) must fail closed for {ob_id}"
+        );
+        assert_eq!(member_rec.obligations[0].state, ObligationState::Unknown);
+    }
+}
+
+fn assert_cross_surface_eval_error(
+    tmp: &std::path::Path,
+    label: &str,
+    case_input: &MergeInput,
+    expected_cat: &str,
+    expected_reason: &str,
+) {
+    use std::process::Command;
+
+    let EvaluationOutcome::Error(typed_err) = evaluate(case_input) else {
+        panic!("{label}: typed evaluate must return Error");
+    };
+    assert_eq!(typed_err.error_category, expected_cat, "{label}");
+    assert_eq!(typed_err.reason, expected_reason, "{label}");
+    assert_eq!(typed_err.subject_id.as_deref(), Some("S-pos-1"), "{label}");
+    assert_eq!(typed_err.policy_id.as_deref(), Some("standard"), "{label}");
+
+    let bundle_path = tmp.join(format!("{label}.json"));
+    std::fs::write(&bundle_path, serde_json::to_vec(case_input).unwrap()).unwrap();
+    let cli_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args(["evaluate", "--bundle", bundle_path.to_str().unwrap()])
+        .output()
+        .expect("run axio evaluate");
+    assert_eq!(cli_out.status.code(), Some(2), "{label}");
+    let cli_err: axio_core::EvaluationError =
+        serde_json::from_slice(&cli_out.stderr).expect("parse CLI EvaluationError");
+    assert_eq!(cli_err, typed_err, "{label}: CLI vs typed mismatch");
+
+    let py_out = Command::new("python3")
+        .args([
+            "-c",
+            "import json, sys; from pathlib import Path; sys.path.insert(0, 'contracts/v1'); \
+             import validate_independent as m; \
+             reg = json.loads(Path('contracts/v1/obligation-registry.json').read_text()); \
+             builtins = reg['evaluator_semantics']['axio.merge.eval/1']['builtin_obligations']; \
+             doc = json.loads(Path(sys.argv[1]).read_text()); \
+             print(json.dumps(m._evaluate_merge_input_independent(doc, builtins)))",
+            bundle_path.to_str().unwrap(),
+        ])
+        .output()
+        .expect("run python _evaluate_merge_input_independent");
+    assert!(py_out.status.success(), "{label}: python failed");
+    let py_err: axio_core::EvaluationError =
+        serde_json::from_slice(&py_out.stdout).expect("parse Python EvaluationError");
+    assert_eq!(py_err, typed_err, "{label}: Python vs typed mismatch");
+}
+
+#[test]
+fn cross_surface_evaluation_errors_match_across_cli_typed_rust_and_python() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+
+    let mut depth_33 = positive_merge();
+    let mut specs = BTreeMap::new();
+    let mut deps = BTreeMap::new();
+    for idx in 0..=33 {
+        let name = format!("ob_{idx:02}");
+        specs.insert(
+            name.clone(),
+            ObligationSpec {
+                positive_outcomes: vec!["pass".to_owned()],
+                adverse_outcomes: vec!["fail".to_owned()],
+            },
+        );
+        if idx > 0 {
+            deps.insert(name, vec![format!("ob_{:02}", idx - 1)]);
+        }
+    }
+    depth_33.policy.required = vec!["ob_33".to_owned()];
+    depth_33.policy.nonwaivable = vec!["ob_00".to_owned()];
+    depth_33.policy.obligation_specs = Some(specs);
+    depth_33.policy.dependencies = deps;
+
+    let mut ob_65 = positive_merge();
+    let specs_65: BTreeMap<String, ObligationSpec> = (0..65)
+        .map(|idx| {
+            (
+                format!("ob_{idx:02}"),
+                ObligationSpec {
+                    positive_outcomes: vec!["pass".to_owned()],
+                    adverse_outcomes: vec!["fail".to_owned()],
+                },
+            )
+        })
+        .collect();
+    ob_65.policy.required = specs_65.keys().cloned().collect();
+    ob_65.policy.nonwaivable = vec!["ob_00".to_owned()];
+    ob_65.policy.obligation_specs = Some(specs_65);
+
+    let mut issuers_65 = positive_merge();
+    issuers_65.context.trusted_grant_issuers = (0..65).map(|idx| format!("issuer-{idx}")).collect();
+
+    let mut bad_window = positive_merge();
+    bad_window.context.window_end_tick = bad_window.context.evaluation_tick + 5;
+
+    for (label, case_input, expected_cat, expected_reason) in [
+        (
+            "dep-depth-33",
+            &depth_33,
+            "resource-limit-exceeded",
+            "policy.dependency_depth_exceeded",
+        ),
+        (
+            "obligations-65",
+            &ob_65,
+            "resource-limit-exceeded",
+            "policy.obligations_limit_exceeded",
+        ),
+        (
+            "issuers-65",
+            &issuers_65,
+            "resource-limit-exceeded",
+            "input.resource_limit_exceeded",
+        ),
+        (
+            "invalid-window",
+            &bad_window,
+            "invalid-context",
+            "context.invalid_window",
+        ),
+    ] {
+        assert_cross_surface_eval_error(
+            tmp.path(),
+            label,
+            case_input,
+            expected_cat,
+            expected_reason,
+        );
+    }
+}
+
+#[test]
+fn python_independent_merge_evaluator_rejects_structural_violations_including_under_optimize() {
+    use std::process::Command;
+
+    for flag in ["-B", "-O"] {
+        let out = Command::new("python3")
+            .args([
+                flag,
+                "-c",
+                r#"
+import copy, json
+from pathlib import Path
+import sys
+sys.path.insert(0, "contracts/v1")
+import validate_independent as m
+
+reg = json.loads(Path("contracts/v1/obligation-registry.json").read_text())
+builtins = reg["evaluator_semantics"]["axio.merge.eval/1"]["builtin_obligations"]
+golden = json.loads(Path("contracts/v1/golden-vectors.json").read_text())
+base = next(v["document"] for v in golden["vectors"] if v["id"] == "merge-input-valid")
+
+cases = []
+c_dup_iss = copy.deepcopy(base)
+c_dup_iss["context"]["trusted_grant_issuers"] = ["owner", "owner"]
+cases.append(("dup-issuers", c_dup_iss, "invalid-input", "input.validation_failed"))
+
+c_bool = copy.deepcopy(base)
+c_bool["context"]["evaluation_tick"] = True
+cases.append(("bool-tick", c_bool, "invalid-input", "input.validation_failed"))
+
+c_empty = copy.deepcopy(base)
+c_empty["subject"]["repository"] = ""
+cases.append(("empty-repo", c_empty, "invalid-input", "input.validation_failed"))
+
+c_unsafe = copy.deepcopy(base)
+c_unsafe["context"]["evaluation_tick"] = 9007199254740992
+cases.append(("unsafe-tick", c_unsafe, "invalid-input", "input.unsafe_integer"))
+
+for name, doc, exp_cat, exp_reason in cases:
+    res = m._evaluate_merge_input_independent(doc, builtins)
+    assert res.get("result_kind") == "evaluation_error", f"{name}: got {res}"
+    assert res.get("error_category") == exp_cat, f"{name}: got {res}"
+    assert res.get("reason") == exp_reason, f"{name}: got {res}"
+"#,
+            ])
+            .output()
+            .expect("run python negative check");
+        assert!(
+            out.status.success(),
+            "python3 {flag} negative checks failed:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
+fn run_py_release_verifier(
+    receipt: &std::path::Path,
+    bundle: Option<&std::path::Path>,
+    arts: &std::path::Path,
+) -> std::process::Output {
+    let mut cmd = std::process::Command::new("python3");
+    cmd.args([
+        "contracts/v1/verify_release_independent.py",
+        "--receipt",
+        receipt.to_str().unwrap(),
+        "--artifacts-dir",
+        arts.to_str().unwrap(),
+        "--json",
+    ]);
+    if let Some(b) = bundle {
+        cmd.args(["--bundle", b.to_str().unwrap()]);
+    }
+    cmd.output().expect("run verify_release_independent.py")
+}
+
+#[test]
+fn verify_release_independent_replays_bundle_and_rejects_forged_or_cross_subject_receipts() {
+    use std::fs;
+    use std::process::Command;
+
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let valid_bundle_path = std::path::Path::new("examples/release-acceptance/release-input.json");
+    let valid_art_dir = std::path::Path::new("examples/release-acceptance/artifacts");
+
+    let valid_rec_path = tmp.path().join("valid-rec.json");
+    let valid_intoto_path = tmp.path().join("valid-rec.intoto.json");
+    let eval_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "evaluate-release",
+            "--bundle",
+            valid_bundle_path.to_str().unwrap(),
+            "--out",
+            valid_rec_path.to_str().unwrap(),
+            "--in-toto",
+            valid_intoto_path.to_str().unwrap(),
+        ])
+        .output()
+        .expect("evaluate-release");
+    assert_eq!(eval_out.status.code(), Some(0));
+
+    assert!(
+        run_py_release_verifier(&valid_rec_path, Some(valid_bundle_path), valid_art_dir)
+            .status
+            .success()
+    );
+    assert!(
+        run_py_release_verifier(&valid_intoto_path, Some(valid_bundle_path), valid_art_dir)
+            .status
+            .success()
+    );
+
+    // 1. Forged positive receipt on an ineligible ("vulnerable") bundle MUST be rejected.
+    let mut vuln_bundle: Value =
+        serde_json::from_slice(&fs::read(valid_bundle_path).unwrap()).unwrap();
+    vuln_bundle["observations"][0]["outcome"] = serde_json::json!("vulnerable");
+    let vuln_bundle_path = tmp.path().join("vuln-bundle.json");
+    let vuln_rec_path = tmp.path().join("vuln-rec.json");
+    fs::write(&vuln_bundle_path, serde_json::to_vec(&vuln_bundle).unwrap()).unwrap();
+    let vuln_eval = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "evaluate-release",
+            "--bundle",
+            vuln_bundle_path.to_str().unwrap(),
+            "--out",
+            vuln_rec_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(vuln_eval.status.code(), Some(1));
+    let mut forged_rec: Value = serde_json::from_slice(&fs::read(&vuln_rec_path).unwrap()).unwrap();
+    forged_rec["ordinary_eligibility"] = serde_json::json!(true);
+    forged_rec["effective_eligibility"] = serde_json::json!(true);
+    forged_rec["obligations"][0]["state"] = serde_json::json!("met");
+    forged_rec["obligations"][0]["reason"] = serde_json::json!("evidence.satisfied");
+    let forged_rec_path = tmp.path().join("forged-rec.json");
+    fs::write(&forged_rec_path, serde_json::to_vec(&forged_rec).unwrap()).unwrap();
+    assert!(
+        !run_py_release_verifier(&forged_rec_path, Some(&vuln_bundle_path), valid_art_dir)
+            .status
+            .success()
+    );
+
+    // 2. Cross-subject substitution receipt carrying valid bundle digests MUST be rejected.
+    let mut cross_subj_rec: Value =
+        serde_json::from_slice(&fs::read(&valid_rec_path).unwrap()).unwrap();
+    cross_subj_rec["version"] = serde_json::json!("9.9.9-backdoor");
+    let cross_subj_path = tmp.path().join("cross-subj-rec.json");
+    fs::write(
+        &cross_subj_path,
+        serde_json::to_vec(&cross_subj_rec).unwrap(),
+    )
+    .unwrap();
+    assert!(
+        !run_py_release_verifier(&cross_subj_path, Some(valid_bundle_path), valid_art_dir)
+            .status
+            .success()
+    );
+}
+
+#[test]
+fn verify_release_independent_rejects_malformed_bundles_and_undeclared_artifacts_and_matches_permutations()
+ {
+    use std::fs;
+    use std::process::Command;
+
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let valid_bundle_path = std::path::Path::new("examples/release-acceptance/release-input.json");
+    let valid_art_dir = std::path::Path::new("examples/release-acceptance/artifacts");
+    let valid_rec_path = tmp.path().join("valid-rec.json");
+    let eval_out = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "evaluate-release",
+            "--bundle",
+            valid_bundle_path.to_str().unwrap(),
+            "--out",
+            valid_rec_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(eval_out.status.code(), Some(0));
+
+    let mut null_obs_bundle: Value =
+        serde_json::from_slice(&fs::read(valid_bundle_path).unwrap()).unwrap();
+    null_obs_bundle["observations"]
+        .as_array_mut()
+        .unwrap()
+        .push(Value::Null);
+    let null_obs_path = tmp.path().join("null-obs-bundle.json");
+    fs::write(
+        &null_obs_path,
+        serde_json::to_vec(&null_obs_bundle).unwrap(),
+    )
+    .unwrap();
+    let null_obs_out =
+        run_py_release_verifier(&valid_rec_path, Some(&null_obs_path), valid_art_dir);
+    assert!(!null_obs_out.status.success());
+    let err_json: Value = serde_json::from_slice(&null_obs_out.stderr).unwrap();
+    assert_eq!(err_json["verified"], serde_json::json!(false));
+
+    let raw_valid_bundle = fs::read_to_string(valid_bundle_path).unwrap();
+    let unsafe_extra_bundle = raw_valid_bundle.replacen(
+        "\"schema\": \"axio.release.input/1\"",
+        "\"schema\": \"axio.release.input/1\", \"extra_unsafe\": 9007199254740999",
+        1,
+    );
+    let unsafe_extra_path = tmp.path().join("unsafe-extra-bundle.json");
+    fs::write(&unsafe_extra_path, unsafe_extra_bundle).unwrap();
+    let unsafe_out =
+        run_py_release_verifier(&valid_rec_path, Some(&unsafe_extra_path), valid_art_dir);
+    assert!(!unsafe_out.status.success());
+    let unsafe_err_json: Value = serde_json::from_slice(&unsafe_out.stderr).unwrap();
+    assert_eq!(unsafe_err_json["verified"], serde_json::json!(false));
+
+    let polluted_arts = tmp.path().join("polluted-arts");
+    fs::create_dir_all(&polluted_arts).unwrap();
+    for entry in fs::read_dir(valid_art_dir).unwrap() {
+        let entry = entry.unwrap();
+        fs::copy(entry.path(), polluted_arts.join(entry.file_name())).unwrap();
+    }
+    fs::write(polluted_arts.join("undeclared-trojan.bin"), b"trojan").unwrap();
+    assert!(
+        !run_py_release_verifier(&valid_rec_path, Some(valid_bundle_path), &polluted_arts)
+            .status
+            .success()
+    );
+
+    let rel_base = parse_and_validate_release_input(&fs::read(valid_bundle_path).unwrap()).unwrap();
+    let ReleaseEvaluationOutcome::Receipt(rel_rec_base) = evaluate_release(&rel_base) else {
+        panic!("expected release receipt");
+    };
+    let mut rel_rev = rel_base.clone();
+    rel_rev.subject.artifacts.reverse();
+    rel_rev.observations.reverse();
+    let ReleaseEvaluationOutcome::Receipt(rel_rec_rev) = evaluate_release(&rel_rev) else {
+        panic!("expected release receipt");
+    };
+    assert_eq!(
+        rel_rec_base.evaluation_input_digest,
+        rel_rec_rev.evaluation_input_digest
+    );
+
+    let mut rel_pred_v2 = rel_base;
+    rel_pred_v2.observations[0].predicate_type = Some("https://slsa.dev/provenance/v2".to_owned());
+    let ReleaseEvaluationOutcome::Receipt(rel_rec_v2) = evaluate_release(&rel_pred_v2) else {
+        panic!("expected release receipt");
+    };
+    assert_ne!(
+        rel_rec_base.evaluation_input_digest,
+        rel_rec_v2.evaluation_input_digest
+    );
+    let pred_v2_path = tmp.path().join("rel-pred-v2.json");
+    fs::write(&pred_v2_path, serde_json::to_vec(&rel_pred_v2).unwrap()).unwrap();
+    let py_digest_out = Command::new("python3")
+        .args([
+            "-c",
+            "import json, sys; from pathlib import Path; sys.path.insert(0, 'contracts/v1'); \
+             import verify_release_independent as m; \
+             doc = json.loads(Path(sys.argv[1]).read_text()); \
+             print(m.compute_release_evaluation_input_digest(doc))",
+            pred_v2_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(py_digest_out.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&py_digest_out.stdout).trim(),
+        rel_rec_v2.evaluation_input_digest
+    );
+}

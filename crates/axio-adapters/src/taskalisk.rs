@@ -76,6 +76,13 @@ pub struct TaskaliskHeadCheck {
     /// Logical tick when this check was observed or completed.
     pub observed_tick: i64,
     /// Whether the base branch ruleset or branch protection requires this check.
+    ///
+    /// Note: this upstream provider metadata flag is retained for snapshot fidelity
+    /// and does NOT automatically populate [`TaskaliskRequiredMembers`]; callers
+    /// requiring multi-check completeness accounting must supply an explicit
+    /// [`TaskaliskRequiredMembers`] roster to [`normalize_taskalisk_snapshot_with_members`]
+    /// (or [`TaskaliskObservationAdapter::normalize_with_members`]) or declare
+    /// per-member obligation IDs in [`Policy::required`].
     pub required: bool,
     /// Whether check pagination/capture was complete for this check source.
     pub complete: bool,
@@ -180,7 +187,17 @@ pub struct TaskaliskObservationSnapshot {
 pub struct TaskaliskObservationAdapter;
 
 impl TaskaliskObservationAdapter {
-    /// Translate a Taskalisk observation snapshot into a conforming [`MergeInput`].
+    /// Translate a Taskalisk observation snapshot into a conforming [`MergeInput`]
+    /// using [`TaskaliskRequiredMembers::default`] (an empty required-member roster).
+    ///
+    /// # Required-member rosters
+    ///
+    /// This 4-argument helper defaults to an empty [`TaskaliskRequiredMembers`] roster
+    /// and does not derive required members from [`TaskaliskHeadCheck::required`].
+    /// Call [`Self::normalize_with_members`] (or [`normalize_taskalisk_snapshot_with_members`])
+    /// or declare per-member obligation IDs (`ci:<producer>/<name>`, `ci/<name>`,
+    /// `review:<participant>`) in [`Policy::required`] when enforcing multi-check or
+    /// multi-reviewer completeness.
     ///
     /// # Errors
     ///
@@ -194,6 +211,30 @@ impl TaskaliskObservationAdapter {
         grant: Option<ExceptionGrant>,
     ) -> Result<MergeInput, AdapterError> {
         normalize_taskalisk_snapshot(snapshot, policy, context, grant)
+    }
+
+    /// Translate a Taskalisk observation snapshot into a conforming [`MergeInput`]
+    /// with an explicit [`TaskaliskRequiredMembers`] roster.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AdapterError`] if required fields are empty, numeric bounds are
+    /// invalid, or observation limits are exceeded.
+    pub fn normalize_with_members(
+        &self,
+        snapshot: &TaskaliskObservationSnapshot,
+        policy: Policy,
+        context: EvaluationContext,
+        grant: Option<ExceptionGrant>,
+        required_members: &TaskaliskRequiredMembers,
+    ) -> Result<MergeInput, AdapterError> {
+        normalize_taskalisk_snapshot_with_members(
+            snapshot,
+            policy,
+            context,
+            grant,
+            required_members,
+        )
     }
 }
 
@@ -813,6 +854,12 @@ pub fn taskalisk_subject_id(snapshot: &TaskaliskObservationSnapshot) -> String {
 
 /// Decode a [`TaskaliskObservationSnapshot`] from UTF-8 JSON bytes without network or filesystem I/O.
 ///
+/// Enforces [`MAX_INPUT_BYTES`] (`16 MiB`, `16,777,216 bytes`) and standard
+/// `serde_json::from_slice` deserialization on raw upstream snapshot JSON; strict
+/// duplicate-key, no-float, and safe-integer wire decoding applies to `axio-core`
+/// v1 contract bundles (`parse_and_validate_input`), and [`axio_core::evaluate`]
+/// validates safe-integer and structural bounds on the normalized [`MergeInput`].
+///
 /// # Errors
 ///
 /// Returns [`AdapterError::SnapshotDecode`] if `bytes` exceeds [`MAX_INPUT_BYTES`]
@@ -1407,7 +1454,16 @@ pub fn normalize_taskalisk_snapshot_with_members(
     })
 }
 
-/// Normalize a captured [`TaskaliskObservationSnapshot`] into a conforming [`MergeInput`] bundle.
+/// Normalize a captured [`TaskaliskObservationSnapshot`] into a conforming [`MergeInput`] bundle
+/// using [`TaskaliskRequiredMembers::default`] (an empty required-member roster).
+///
+/// # Required-member rosters
+///
+/// This 4-argument helper passes an empty [`TaskaliskRequiredMembers`] roster and does
+/// not read [`TaskaliskHeadCheck::required`]. Call [`normalize_taskalisk_snapshot_with_members`]
+/// or declare per-member obligation IDs (`ci:<producer>/<name>`, `ci/<name>`,
+/// `review:<participant>`) in [`Policy::required`] when enforcing multi-check or
+/// multi-reviewer completeness.
 ///
 /// # Errors
 ///

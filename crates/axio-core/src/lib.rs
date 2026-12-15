@@ -3,9 +3,13 @@
 //! This crate implements the normative v1 contract defined in `contracts/v1/`
 //! with zero filesystem, network, environment, or wall-clock dependencies:
 //!
-//! - strict input parsing and pre-allocation resource limits (`parse_and_validate_input`),
+//! - strict wire decoding and pre-allocation resource limits (`parse_and_validate_input`,
+//!   `parse_wire_merge_input`, `parse_and_validate_release_input`, `parse_wire_release_input`;
+//!   untrusted UTF-8 JSON bytes must enter through these decoders so wire-only lexical hazards
+//!   such as duplicate keys and float tokens are rejected before typed evaluation),
 //! - bounded data-driven obligation registry (`ObligationRegistry`),
-//! - deterministic v1 merge acceptance evaluation (`evaluate`),
+//! - deterministic v1 merge and release acceptance evaluation (`evaluate`, `evaluate_release`,
+//!   which enforce all typed structural, temporal, safe-integer, and resource-limit invariants),
 //! - RFC 8785 (JCS) canonical JSON serialization (`encode_canonical_jcs`),
 //! - offline deterministic receipt verification (`verify_receipt`),
 //! - structured receipt explanation (`explain_receipt`),
@@ -44,7 +48,7 @@ pub use jcs::{
 };
 pub use parse::{
     InputError, parse_and_validate_input, parse_and_validate_policy, parse_strict_json_value,
-    validate_merge_input_structure,
+    parse_wire_merge_input, validate_merge_input_structure,
 };
 pub use registry::{ObligationRegistry, OutcomePolarity, RegistryError};
 pub use release::{
@@ -59,7 +63,7 @@ pub use release::{
     builtin_release_obligation_specs, compute_artifact_manifest_digest,
     compute_release_evaluation_input_digest, evaluate_release, is_valid_sha256_hex,
     parse_and_validate_release_input, parse_observed_publication, parse_publication_authorization,
-    parse_release_receipt, reconcile_publication, validate_artifact_name,
+    parse_release_receipt, parse_wire_release_input, reconcile_publication, validate_artifact_name,
     validate_release_input_structure, verify_release_bytes, verify_release_digests,
 };
 pub use verify::{VerificationError, verify_receipt};

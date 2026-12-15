@@ -120,6 +120,8 @@ fn authoritative_for(input: &MergeInput) -> AuthoritativeEnforcementContext {
     AuthoritativeEnforcementContext {
         expected_policy_digest: sha256_hex(&policy_bytes),
         expected_trusted_producers: input.context.trusted_producers.clone(),
+        expected_trusted_grant_issuers: input.context.trusted_grant_issuers.clone(),
+        expected_window_start_tick: input.context.window_start_tick,
         current_tick: input.context.evaluation_tick,
     }
 }
@@ -1179,4 +1181,154 @@ fn reconcile_events_fails_closed_on_mixed_subjects_or_negative_attempt() {
     let neg_state = reconcile_events(&negative_attempt);
     assert!(!neg_state.eligibility_valid);
     assert!(neg_state.requires_full_reconciliation);
+}
+
+#[test]
+fn enforced_guard_refuses_time_sliced_window_and_candidate_injected_grant_issuers() {
+    // (a) Time-sliced window_end_tick = 92 < current_tick = 100 attempting to hide a tick=95 CI failure
+    let mut snapshot = green_snapshot();
+    snapshot.threads.observed_tick = 91;
+    snapshot.check_runs.runs[0].completed_tick = 90;
+    snapshot.check_runs.runs[0].run_attempt = 1;
+    snapshot.check_runs.runs[0].conclusion = "success".to_owned();
+    let mut newer_failed = snapshot.check_runs.runs[0].clone();
+    newer_failed.id = "check-ci-2".to_owned();
+    newer_failed.run_attempt = 2;
+    newer_failed.completed_tick = 95;
+    newer_failed.conclusion = "failure".to_owned();
+    snapshot.check_runs.runs.push(newer_failed);
+    snapshot.check_runs.total_count = 2;
+
+    let mut sliced_ctx = baseline_context();
+    sliced_ctx.evaluation_tick = 100;
+    sliced_ctx.window_start_tick = 50;
+    sliced_ctx.window_end_tick = 92; // excludes tick=95 failure!
+    let sliced_input =
+        normalize_github_snapshot(&snapshot, baseline_policy(), sliced_ctx, None).unwrap();
+    let (sliced_input_bytes, sliced_receipt_bytes, sliced_receipt) =
+        evaluate_to_canonical_bytes(&sliced_input);
+    // Offline historical as-of evaluation permits window_end_tick=92 <= evaluation_tick=100:
+    assert!(sliced_receipt.effective_eligibility);
+
+    // Enforced live admission at current_tick=100 MUST refuse right-truncated window_end_tick=92
+    // AND left-truncated window_start_tick=96:
+    let auth = authoritative_for(&sliced_input);
+    let sliced_decision = EnforcedGateGuard::evaluate_enforced(
+        &trusted_profile_config(),
+        &sliced_input.subject,
+        &auth,
+        &sliced_input_bytes,
+        Some(&sliced_receipt_bytes),
+    );
+    assert_eq!(
+        sliced_decision.verdict,
+        EnforcedVerdict::Refused(RefusalCode::StaleEvaluationContext)
+    );
+    assert!(!sliced_decision.authorizes_merge);
+
+    let mut left_shifted_ctx = baseline_context();
+    left_shifted_ctx.window_start_tick = 96; // hides tick=95 failure while expected_window_start_tick=50
+    let mut left_snap = green_snapshot();
+    left_snap.check_runs.runs[0].completed_tick = 97;
+    left_snap.reviews.reviews[0].submitted_tick = 97;
+    left_snap.threads.observed_tick = 97;
+    let left_input =
+        normalize_github_snapshot(&left_snap, baseline_policy(), left_shifted_ctx, None).unwrap();
+    let (left_bytes, left_rec_bytes, _) = evaluate_to_canonical_bytes(&left_input);
+    let mut host_window_auth = authoritative_for(&left_input);
+    host_window_auth.expected_window_start_tick = 50;
+    let left_decision = EnforcedGateGuard::evaluate_enforced(
+        &trusted_profile_config(),
+        &left_input.subject,
+        &host_window_auth,
+        &left_bytes,
+        Some(&left_rec_bytes),
+    );
+    assert_eq!(
+        left_decision.verdict,
+        EnforcedVerdict::Refused(RefusalCode::StaleEvaluationContext)
+    );
+
+    // (b) Candidate-injected trusted_grant_issuers = ["mallory"] against host without mallory
+    let mut fail_snap = green_snapshot();
+    fail_snap.check_runs.runs[0].conclusion = "failure".to_owned();
+    let mut mallory_ctx = baseline_context();
+    mallory_ctx.trusted_grant_issuers = vec!["mallory".to_owned()];
+    let mallory_grant = ExceptionGrant {
+        issuer: "mallory".to_owned(),
+        policy: "policy:github-merge-v1".to_owned(),
+        subject: "github:flyingrobots/axio#42@head-sha-001:merge-sha-001".to_owned(),
+        obligation: "ci".to_owned(),
+        first_tick: 90,
+        last_tick: 105,
+        reason: "self-approved".to_owned(),
+        remediation: "none".to_owned(),
+    };
+    let mallory_input = normalize_github_snapshot(
+        &fail_snap,
+        baseline_policy(),
+        mallory_ctx,
+        Some(mallory_grant),
+    )
+    .unwrap();
+    let (mallory_bytes, mallory_rec_bytes, mallory_rec) =
+        evaluate_to_canonical_bytes(&mallory_input);
+    assert!(mallory_rec.effective_eligibility);
+
+    // Host authoritative context from baseline_context() trusts only ["security-lead"], NOT ["mallory"]
+    let host_ref_input = normalize_github_snapshot(
+        &green_snapshot(),
+        baseline_policy(),
+        baseline_context(),
+        None,
+    )
+    .unwrap();
+    let host_auth = authoritative_for(&host_ref_input);
+    let mallory_decision = EnforcedGateGuard::evaluate_enforced(
+        &trusted_profile_config(),
+        &mallory_input.subject,
+        &host_auth,
+        &mallory_bytes,
+        Some(&mallory_rec_bytes),
+    );
+    assert_eq!(
+        mallory_decision.verdict,
+        EnforcedVerdict::Refused(RefusalCode::TrustContextMismatch)
+    );
+    assert!(!mallory_decision.authorizes_merge);
+}
+
+#[test]
+fn reconcile_events_fails_closed_independently_of_order_on_conflicting_duplicate_event_id() {
+    let pass_ev = ProviderEvent {
+        event_id: "ev-collision-1".to_owned(),
+        sequence: 1,
+        subject_id: "github:flyingrobots/axio#42@head-sha-001:merge-sha-001".to_owned(),
+        attempt: 1,
+        logical_tick: 100,
+        kind: ProviderEventKind::EligibilityEstablished,
+    };
+    let fail_ev_same_id = ProviderEvent {
+        event_id: "ev-collision-1".to_owned(),
+        sequence: 1,
+        subject_id: "github:flyingrobots/axio#42@head-sha-001:merge-sha-001".to_owned(),
+        attempt: 1,
+        logical_tick: 100,
+        kind: ProviderEventKind::Invalidated {
+            reason: "corrupted_redelivery".to_owned(),
+        },
+    };
+
+    let state_a = reconcile_events(&[pass_ev.clone(), fail_ev_same_id.clone()]);
+    let state_b = reconcile_events(&[fail_ev_same_id, pass_ev.clone()]);
+    assert!(!state_a.eligibility_valid);
+    assert!(state_a.requires_full_reconciliation);
+    assert!(!state_b.eligibility_valid);
+    assert!(state_b.requires_full_reconciliation);
+
+    // True idempotent webhook redelivery (identical payload) continues to succeed cleanly.
+    let idempotent = reconcile_events(&[pass_ev.clone(), pass_ev]);
+    assert!(idempotent.eligibility_valid);
+    assert!(!idempotent.requires_full_reconciliation);
+    assert_eq!(idempotent.duplicate_event_ids, vec!["ev-collision-1"]);
 }

@@ -124,8 +124,9 @@ target/debug/axio verify-release \
   --receipt release-receipt.json \
   --artifacts-dir examples/release-acceptance/artifacts
 
-# 3. Independently verify exact artifact bytes with Python 3 stdlib only
+# 3. Independently replay release evaluation and verify exact artifact bytes with Python 3 stdlib only
 python3 contracts/v1/verify_release_independent.py \
+  --bundle examples/release-acceptance/release-input.json \
   --receipt release-receipt.intoto.json \
   --artifacts-dir examples/release-acceptance/artifacts
 

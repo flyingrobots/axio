@@ -57,14 +57,19 @@ pub struct EnforcementProfileConfig {
     pub provider_supports_atomicity: bool,
 }
 
-/// Independently trusted policy, evidence-authority, and current-time binding
-/// supplied by the enforcement host (never loaded from the candidate bundle).
+/// Independently trusted policy, evidence-authority, freshness-window, and current-time
+/// binding supplied by the enforcement host (never loaded from the candidate bundle).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AuthoritativeEnforcementContext {
     /// Expected canonical SHA-256 hex digest of the authoritative policy.
     pub expected_policy_digest: String,
     /// Expected authoritative obligation-scoped trusted producers map.
     pub expected_trusted_producers: BTreeMap<String, Vec<String>>,
+    /// Expected authoritative roster of principals permitted to issue exception grants
+    /// (empty when operational exceptions are disabled).
+    pub expected_trusted_grant_issuers: Vec<String>,
+    /// Authoritative lower bound of the observation freshness window for `current_tick`.
+    pub expected_window_start_tick: i64,
     /// Current trusted logical evaluation tick at the point of enforcement.
     pub current_tick: i64,
 }
@@ -285,6 +290,14 @@ fn verify_authoritative_binding(
         ));
     }
 
+    if input.context.trusted_grant_issuers != authoritative.expected_trusted_grant_issuers {
+        return Err(refused(
+            RefusalCode::TrustContextMismatch,
+            None,
+            "input trusted grant issuers do not match authoritative trust context",
+        ));
+    }
+
     Ok(())
 }
 
@@ -306,11 +319,15 @@ fn verify_freshness_at_tick(
         }
     }
 
-    if authoritative.current_tick != input.context.evaluation_tick {
+    if authoritative.expected_window_start_tick > authoritative.current_tick
+        || authoritative.current_tick != input.context.evaluation_tick
+        || input.context.window_end_tick != authoritative.current_tick
+        || input.context.window_start_tick != authoritative.expected_window_start_tick
+    {
         return Err(refused(
             RefusalCode::StaleEvaluationContext,
             Some(receipt_digest.to_owned()),
-            "current enforcement tick does not match the input as-of evaluation_tick; recapture required",
+            "input evaluation tick or freshness window [window_start_tick, window_end_tick] does not match authoritative [expected_window_start_tick, current_tick]; recapture required",
         ));
     }
 
@@ -320,8 +337,9 @@ fn verify_freshness_at_tick(
 impl EnforcedGateGuard {
     /// Evaluate an enforced-mode gate decision, failing closed on any untrusted
     /// configuration, outage, version mismatch, malformed receipt, subject drift,
-    /// authoritative policy/trust-context mismatch, stale current tick/grant,
-    /// replay mismatch, or negative eligibility.
+    /// authoritative policy/producer/grant-issuer mismatch, stale or time-sliced
+    /// freshness window (`[expected_window_start_tick, current_tick]`), expired
+    /// exception grant, replay mismatch, or negative eligibility.
     pub fn evaluate_enforced(
         config: &EnforcementProfileConfig,
         expected_subject: &Subject,
@@ -518,7 +536,8 @@ fn collect_missed_sequences(sequences: &BTreeSet<u64>) -> (Vec<u64>, bool) {
 /// gap or empty event stream fails closed with `eligibility_valid = false` and
 /// `requires_full_reconciliation = true`.
 pub fn reconcile_events(events: &[ProviderEvent]) -> ReconciledState {
-    let mut seen_ids: BTreeSet<&str> = BTreeSet::new();
+    let mut seen_by_id: BTreeMap<&str, &ProviderEvent> = BTreeMap::new();
+    let mut has_conflicting_duplicate_id = false;
     let mut seen_subjects: BTreeSet<&str> = BTreeSet::new();
     let mut duplicate_event_ids = Vec::new();
     let mut sequences: BTreeSet<u64> = BTreeSet::new();
@@ -527,10 +546,14 @@ pub fn reconcile_events(events: &[ProviderEvent]) -> ReconciledState {
     let mut winning: Option<&ProviderEvent> = None;
 
     for event in events {
-        if !seen_ids.insert(event.event_id.as_str()) {
+        if let Some(&previous) = seen_by_id.get(event.event_id.as_str()) {
             duplicate_event_ids.push(event.event_id.clone());
+            if previous != event {
+                has_conflicting_duplicate_id = true;
+            }
             continue;
         }
+        seen_by_id.insert(event.event_id.as_str(), event);
         unique_count = unique_count.saturating_add(1);
         sequences.insert(event.sequence);
         seen_subjects.insert(event.subject_id.as_str());
@@ -547,8 +570,11 @@ pub fn reconcile_events(events: &[ProviderEvent]) -> ReconciledState {
 
     let (missed_sequences, has_gap) = collect_missed_sequences(&sequences);
     let mixed_subjects = seen_subjects.len() > 1;
-    let requires_full_reconciliation =
-        unique_count == 0 || has_gap || mixed_subjects || has_negative_attempt;
+    let requires_full_reconciliation = unique_count == 0
+        || has_gap
+        || mixed_subjects
+        || has_negative_attempt
+        || has_conflicting_duplicate_id;
     let invalidated =
         winning.is_some_and(|ev| matches!(ev.kind, ProviderEventKind::Invalidated { .. }));
     let eligibility_valid = !requires_full_reconciliation && !invalidated && winning.is_some();
