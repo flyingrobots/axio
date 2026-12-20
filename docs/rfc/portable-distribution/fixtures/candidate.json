@@ -1,0 +1,16 @@
+{
+  "repository": "example/demo",
+  "source_commit": "1111111111111111111111111111111111111111",
+  "version": "1.0.0",
+  "target_registry": "example.invalid",
+  "package": "demo",
+  "build": "b1",
+  "artifacts": [
+    {"name": "archive", "size_bytes": 7, "sha256": "0eb3e36bfb24dcd9bb1d1bece1531216b59539a8fde17ee80224af0653c92aa3"},
+    {"name": "contract", "size_bytes": 8, "sha256": "cc8321d6375c494d043fdd0260f21bc0ec51dacc9f6abb7f909cdcd3041b78bf"},
+    {"name": "linux", "size_bytes": 5, "sha256": "caf90169eefa5f807d577486b9f795ab86ae2983c5c20806cff959117e90af18"},
+    {"name": "macos", "size_bytes": 5, "sha256": "a0c0485eff9c817deee7190edf264622b1677fc992920657411b36a6aed48f83"},
+    {"name": "package", "size_bytes": 7, "sha256": "bc4a71180870f7945155fbb02f4b0a2e3faa2a62d6d31b7039013055ed19869a"},
+    {"name": "windows", "size_bytes": 7, "sha256": "340d600392818df2413382dc7d8325c360d83ea49a262d31760348484bbc10b5"}
+  ]
+}

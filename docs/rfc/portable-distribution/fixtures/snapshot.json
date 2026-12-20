@@ -1,0 +1,133 @@
+{
+  "format": "ax01-fixture/1",
+  "profile": "portable-distribution/1",
+  "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+  "expected_keys_sha256": "2ca76d7d61f43dc3e0caee4b47fb74899f3a15d5ce7e42348cf55c673297be8f",
+  "contract_files_sha256": {
+    "contracts/v1/README.md": "1d1069bca5b58b0c9d15c369fe453ab23d117a1802a38f4f3ea75a5ff925cc2b",
+    "contracts/v1/obligation-registry.json": "261cd4e05f0e57a66665f65fb4574c9521967e82978609edbbf39cc2906c3eda",
+    "contracts/v1/release-input.schema.json": "ed9b3b95aaf4b506ec145230b4da47ab9f4252d237765a42c1ac51048b16eea2",
+    "contracts/v1/release-receipt.schema.json": "3a012d96426bbfc5e8c8d754a38c1a0dd2ed383c60640645693f05a5ca71490b",
+    "docs/rfc/portable-distribution/eligibility.md": "39b564d7e2454093c0aa18b1d5d8257d221e557670c33890f8342ee111bcd4ad",
+    "docs/rfc/portable-distribution/mapping.md": "13b954931eb9611bf95f5669d5a823e369aa388785c14e2530343ad176046117"
+  },
+  "semantics": "axio.release.eval/1",
+  "source": "package",
+  "platforms": [
+    [
+      "linux",
+      "x86_64",
+      "linux"
+    ],
+    [
+      "macos",
+      "aarch64",
+      "macos"
+    ],
+    [
+      "windows",
+      "x86_64",
+      "windows"
+    ]
+  ],
+  "window": [
+    10,
+    20
+  ],
+  "cut": 20,
+  "authority": {
+    "basis": "synthetic-only",
+    "issuer": "fixture-authority",
+    "valid_ticks": [
+      10,
+      20
+    ],
+    "revocations": []
+  },
+  "collector": "fixture-collector",
+  "producers": [
+    "fixture-auditor",
+    "fixture-collector",
+    "fixture-runner"
+  ],
+  "exception_allowed": false,
+  "nonwaivable": [
+    "inventory"
+  ],
+  "exclusions": [
+    {
+      "key": [
+        "governance",
+        "vendor-approval",
+        null,
+        null,
+        null,
+        "package",
+        null,
+        null,
+        "fixture-auditor"
+      ],
+      "issuer": "fixture-authority",
+      "reason": "No vendored content in this synthetic package. Zero vendor count is still required."
+    }
+  ],
+  "expected_evidence": {
+    "regenerate": {
+      "clean_runs": 2,
+      "matching_runs": 2,
+      "checkout_changed": false
+    },
+    "license": {
+      "unresolved": 0,
+      "violations": 0
+    },
+    "sources": {
+      "unclassified": 0,
+      "unapproved": 0
+    },
+    "vendor-coverage": {
+      "unlisted": 0,
+      "vendors": 0
+    },
+    "install": {
+      "package": "package",
+      "outside_workspace": true,
+      "exit": 0
+    },
+    "isolate": {
+      "forbidden_tool_visible": false,
+      "injection_detected": true
+    },
+    "capability": {
+      "diagnostic": "capability-mismatch",
+      "before": "empty",
+      "after": "empty"
+    },
+    "tool": {
+      "diagnostic": "tool-unavailable",
+      "before": "empty",
+      "after": "empty"
+    },
+    "transition": {
+      "diagnostic": "invalid-transition",
+      "before": "empty",
+      "after": "empty"
+    },
+    "mutate": {
+      "exit": 0,
+      "before": "empty",
+      "after": "planned"
+    },
+    "read": {
+      "exit": 0,
+      "before": "empty",
+      "after": "empty"
+    },
+    "source": {
+      "exit": 0,
+      "before": "empty",
+      "after": "planned",
+      "from_package": true
+    }
+  }
+}
