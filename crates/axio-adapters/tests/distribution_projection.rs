@@ -372,6 +372,147 @@ fn a_rewritten_refusal_template_cannot_authorize_state_changes() {
     ));
 }
 
+fn repinned_evaluation(
+    control: &str,
+    changes: &Value,
+) -> Result<DistributionEvaluation, DistributionError> {
+    let mut policy: Value = serde_json::from_slice(fixture!("snapshot.json")).unwrap();
+    let update = |fields: &mut Value| {
+        for (name, value) in changes.as_object().unwrap() {
+            assert!(fields.get(name).is_some());
+            fields[name] = value.clone();
+        }
+    };
+    update(&mut policy["expected_evidence"][control]);
+    let snapshot = encode_canonical_jcs(&policy).unwrap();
+    let id = format!("ax-policy/1:{}", sha256_hex(&snapshot));
+    let observations = edited_record(|rows| {
+        let mut count = 0;
+        for row in rows.iter_mut().filter(|row| row["key"][1] == control) {
+            update(&mut row["evidence"]);
+            count += 1;
+        }
+        assert!(count > 0);
+    });
+    let record = replace_once(&observations, POLICY_ID, &id);
+    let mut submitted = files(&record);
+    submitted.snapshot = &snapshot;
+    let mut pins = capture(&record);
+    pins.policy_id = &id;
+    evaluate_distribution(&submitted, &pins)
+}
+
+#[test]
+#[ignore = "AX03 red checkpoint for review findings"]
+fn repinning_cannot_turn_adverse_effects_into_success() {
+    let cases = [
+        ("install", json!({"outside_workspace":false})),
+        ("install", json!({"exit":1})),
+        ("isolate", json!({"forbidden_tool_visible":true})),
+        ("isolate", json!({"injection_detected":false})),
+        ("read", json!({"after":"planned"})),
+        ("read", json!({"exit":1})),
+        ("mutate", json!({"after":"empty"})),
+        ("mutate", json!({"exit":1})),
+        ("source", json!({"after":"empty"})),
+        ("source", json!({"exit":1})),
+        ("source", json!({"from_package":false})),
+        ("transition", json!({"diagnostic":" "})),
+        ("capability", json!({"before":"","after":""})),
+        ("tool", json!({"diagnostic":""})),
+        ("regenerate", json!({"checkout_changed":true})),
+        ("regenerate", json!({"clean_runs":1,"matching_runs":1})),
+        ("regenerate", json!({"matching_runs":0})),
+        ("regenerate", json!({"matching_runs":3})),
+        ("license", json!({"violations":1})),
+        ("license", json!({"unresolved":1})),
+        ("sources", json!({"unclassified":1})),
+        ("sources", json!({"unapproved":1})),
+        ("vendor-coverage", json!({"unlisted":1})),
+        ("vendor-coverage", json!({"vendors":1})),
+    ];
+    let mut missed = Vec::new();
+    for (control, changes) in cases {
+        match repinned_evaluation(control, &changes) {
+            Err(DistributionError::Binding(BindingError::PolicyMismatch)) => {}
+            Ok(out) => missed.push((control, changes, out.receipt.ordinary_eligibility)),
+            Err(error) => panic!("{control} {changes}: {error}"),
+        }
+    }
+    assert!(missed.is_empty(), "control, changes, eligible: {missed:?}");
+}
+
+#[test]
+fn consistent_custom_state_names_remain_policy_choices() {
+    let result = repinned_evaluation("tool", &json!({"before":"draft","after":"draft"})).unwrap();
+    assert!(result.receipt.ordinary_eligibility);
+}
+
+fn with_repository_length(length: usize) -> Result<DistributionEvaluation, DistributionError> {
+    let previous = capture(COMPLETE);
+    let digest = |bytes: &[u8]| {
+        let value: Value = serde_json::from_slice(bytes).unwrap();
+        sha256_hex(&encode_canonical_jcs(&value).unwrap())
+    };
+    let candidate = replace_once(
+        fixture!("candidate.json"),
+        "example/demo",
+        &"x".repeat(length),
+    );
+    let id = format!("ax-subject/1:{}", digest(&candidate));
+    let rebind = |bytes: &[u8]| replace_once(bytes, previous.subject_id, &id);
+    let keys = rebind(fixture!("expected-keys.json"));
+    let key_digest = digest(&keys);
+    let snapshot = replace_once(
+        &rebind(fixture!("snapshot.json")),
+        previous.expected_keys_sha256,
+        &key_digest,
+    );
+    let policy = format!("ax-policy/1:{}", digest(&snapshot));
+    let record = replace_once(&rebind(COMPLETE), POLICY_ID, &policy);
+    let mut submitted = files(&record);
+    submitted.candidate = &candidate;
+    submitted.expected_keys = &keys;
+    submitted.snapshot = &snapshot;
+    let mut pins = capture(&record);
+    pins.subject_id = &id;
+    pins.expected_keys_sha256 = &key_digest;
+    pins.policy_id = &policy;
+    evaluate_distribution(&submitted, &pins)
+}
+
+#[test]
+#[ignore = "AX03 red checkpoint for review findings"]
+fn projection_respects_the_replay_readers_byte_limit() {
+    // The complete fixture repeats the repository in its subject and seven claims.
+    let base = encode_canonical_jcs(&evaluate(COMPLETE).input)
+        .unwrap()
+        .len();
+    let limit = axio_core::MAX_INPUT_BYTES;
+    let largest = "example/demo".len() + (limit - base) / 8;
+    let accepted = with_repository_length(largest).unwrap();
+    let bytes = encode_canonical_jcs(&accepted.input).unwrap();
+    assert!(accepted.receipt.ordinary_eligibility);
+    assert!(axio_core::parse_and_validate_release_input(&bytes).is_ok());
+    assert!(bytes.len() <= limit && bytes.len() + 8 > limit);
+    match with_repository_length(largest + 1) {
+        Err(DistributionError::Binding(BindingError::Input(
+            axio_core::InputError::InputTooLarge {
+                actual,
+                limit: maximum,
+            },
+        ))) => {
+            assert_eq!(maximum, limit);
+            assert_eq!(actual, bytes.len() + 8);
+        }
+        Ok(out) => panic!(
+            "over-limit projection produced a receipt, eligible={}",
+            out.receipt.ordinary_eligibility
+        ),
+        Err(error) => panic!("unexpected refusal {error}"),
+    }
+}
+
 #[test]
 fn the_collector_attempt_supplies_each_family_counter() {
     let record = replace_once(COMPLETE, r#""attempt": 1,"#, r#""attempt": 42,"#);
