@@ -1,0 +1,255 @@
+{
+  "schema": "axio.release.input/1",
+  "subject": {
+    "id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+    "repository": "example/demo",
+    "source_commit": "1111111111111111111111111111111111111111",
+    "version": "1.0.0",
+    "target_registry": "example.invalid",
+    "artifacts": [
+      {
+        "name": "archive",
+        "size_bytes": 7,
+        "sha256": "0eb3e36bfb24dcd9bb1d1bece1531216b59539a8fde17ee80224af0653c92aa3"
+      },
+      {
+        "name": "contract",
+        "size_bytes": 8,
+        "sha256": "cc8321d6375c494d043fdd0260f21bc0ec51dacc9f6abb7f909cdcd3041b78bf"
+      },
+      {
+        "name": "linux",
+        "size_bytes": 5,
+        "sha256": "caf90169eefa5f807d577486b9f795ab86ae2983c5c20806cff959117e90af18"
+      },
+      {
+        "name": "macos",
+        "size_bytes": 5,
+        "sha256": "a0c0485eff9c817deee7190edf264622b1677fc992920657411b36a6aed48f83"
+      },
+      {
+        "name": "package",
+        "size_bytes": 7,
+        "sha256": "bc4a71180870f7945155fbb02f4b0a2e3faa2a62d6d31b7039013055ed19869a"
+      },
+      {
+        "name": "windows",
+        "size_bytes": 7,
+        "sha256": "340d600392818df2413382dc7d8325c360d83ea49a262d31760348484bbc10b5"
+      }
+    ]
+  },
+  "context": {
+    "window_start_tick": 10,
+    "window_end_tick": 20,
+    "evaluation_tick": 20,
+    "trusted_producers": {
+      "generation": [
+        "fixture-collector"
+      ],
+      "governance": [
+        "fixture-collector"
+      ],
+      "installation": [
+        "fixture-collector"
+      ],
+      "inventory": [
+        "fixture-collector"
+      ],
+      "isolation": [
+        "fixture-collector"
+      ],
+      "refusal": [
+        "fixture-collector"
+      ],
+      "runtime": [
+        "fixture-collector"
+      ]
+    },
+    "trusted_grant_issuers": []
+  },
+  "policy": {
+    "id": "ax-policy/1:1ac2f0ea25ad23151b741743dd55541ec9dea25ce53e6c0cf4ad86888ce1185e",
+    "semantics": "axio.release.eval/1",
+    "required": [
+      "generation",
+      "governance",
+      "installation",
+      "inventory",
+      "isolation",
+      "refusal",
+      "runtime"
+    ],
+    "dependencies": {},
+    "exception_allowed": false,
+    "nonwaivable": [
+      "inventory"
+    ],
+    "obligation_specs": {
+      "generation": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "governance": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "installation": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "inventory": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "isolation": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "refusal": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "runtime": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      }
+    }
+  },
+  "observations": [
+    {
+      "identity": "ax-evidence/1:generation:e40c2c70ac56586564b9bd8f028b3bd9275b45da7fb3f66917118f457c5a93e7",
+      "obligation": "generation",
+      "producer": "fixture-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "version": "1.0.0",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "ax-evidence/1:governance:e40c2c70ac56586564b9bd8f028b3bd9275b45da7fb3f66917118f457c5a93e7",
+      "obligation": "governance",
+      "producer": "fixture-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "version": "1.0.0",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "ax-evidence/1:installation:e40c2c70ac56586564b9bd8f028b3bd9275b45da7fb3f66917118f457c5a93e7",
+      "obligation": "installation",
+      "producer": "fixture-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "version": "1.0.0",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "ax-evidence/1:inventory:e40c2c70ac56586564b9bd8f028b3bd9275b45da7fb3f66917118f457c5a93e7",
+      "obligation": "inventory",
+      "producer": "fixture-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "version": "1.0.0",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "ax-evidence/1:isolation:e40c2c70ac56586564b9bd8f028b3bd9275b45da7fb3f66917118f457c5a93e7",
+      "obligation": "isolation",
+      "producer": "fixture-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "version": "1.0.0",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "ax-evidence/1:refusal:e40c2c70ac56586564b9bd8f028b3bd9275b45da7fb3f66917118f457c5a93e7",
+      "obligation": "refusal",
+      "producer": "fixture-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "version": "1.0.0",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "ax-evidence/1:runtime:e40c2c70ac56586564b9bd8f028b3bd9275b45da7fb3f66917118f457c5a93e7",
+      "obligation": "runtime",
+      "producer": "fixture-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "version": "1.0.0",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    }
+  ],
+  "grant": null
+}
