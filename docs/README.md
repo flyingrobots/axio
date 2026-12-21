@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [James Ross, Gemini 3.1 Pro]
 created: 2026-12-11T23:00:00-08:00
-updated: 2026-12-15T01:15:00-08:00
+updated: 2026-12-20T15:39:06-08:00
 related: [flyingrobots/axio#4, ../README.md, ../ROADMAP.md]
 ---
 
@@ -34,7 +34,11 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [Cross-architecture canonical conformance](../experiments/cross-arch/README.md) | Offline Docker and native GitHub Actions `arm64`/`x86_64` RFC 8785 digest parity evidence |
 | [CodeRabbit policy experiment protocol](../experiments/coderabbit/PROTOCOL.md) | Preregistered counterfactual research protocol, adjudication rubric, and causal boundaries |
 | [CodeRabbit initial feasibility report](../experiments/coderabbit/FEASIBILITY_REPORT.md) | Twelve-PR retrospective feasibility measurements, pre-/post-termination waiting split, and prospective hypotheses |
-| [RFC index](rfc/README.md) | Index of founding design records and Taskalisk integration RFCs |
+| [RFC index](rfc/README.md) | Founding design, Taskalisk integration and distribution proposals |
+| [RFC III — Portable distribution eligibility](rfc/portable-distribution/eligibility.md) | Proposed AX profile for offline release evidence and read-only comparison |
+| [Distribution eligibility decision](adr/portable-distribution/eligibility.md) | Proposed adoption boundary and amendments to RC-3 |
+| [AX01 mapping fixture](rfc/portable-distribution/mapping.md) | Illustrative projection of a missing platform onto release v1 for review |
+| [AX delivery plan](rfc/portable-distribution/plan.md) | Proposed controls, dependencies and evidence for AX01–AX06 |
 | [ADR index](adr/README.md) | Index of architecture decision records |
 | [Delivery roadmap](../ROADMAP.md) | Staged delivery gates and four-state status separation from foundation through M3 |
 
