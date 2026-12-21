@@ -500,7 +500,6 @@ fn an_empty_observation_set_cannot_establish_a_single_key() {
 
 // Fixture protocol §4 excludes separators from canonical observation bytes.
 #[test]
-#[ignore = "AX02 red until JSON separators are excluded"]
 fn separator_whitespace_preserves_repeated_observations() {
     let original = std::str::from_utf8(MISSING).unwrap();
     let separated = original.replace("},\n", "} \t,\n");

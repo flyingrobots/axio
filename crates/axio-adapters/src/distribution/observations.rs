@@ -71,7 +71,8 @@ pub(super) fn bind(
         let line = lines
             .next()
             .ok_or(BindingError::NonCanonicalObservation { row })?;
-        let source = line.strip_suffix(',').unwrap_or(line);
+        // JSON separator whitespace lies outside the canonical object bytes.
+        let source = line.strip_suffix(',').unwrap_or(line).trim_end();
         let canonical =
             encode_canonical_jcs(observation).map_err(|_| invalid("invalid observation"))?;
         if canonical != source.as_bytes() {

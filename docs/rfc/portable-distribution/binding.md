@@ -21,7 +21,7 @@ cargo test --offline --locked -p axio-adapters --test distribution_binding
 
 _Listing 1.1. The suite exercises the Rust library directly. An offline dependency error means the suite did not execute._
 
-Check the test summary for 40 passing controls and zero ignored. For a failure, compare the reported row with the original record before changing the expected keys.
+Confirm all binding controls passed and none were ignored. For a failure, compare the reported row with the original record before changing the expected keys.
 
 ## 2. Supply independent inputs
 
