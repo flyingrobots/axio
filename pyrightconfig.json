@@ -1,0 +1,11 @@
+{
+  "include": ["contracts", "experiments", "tests"],
+  "pythonVersion": "3.13",
+  "typeCheckingMode": "strict",
+  "enableTypeIgnoreComments": false,
+  "reportImportCycles": "error",
+  "executionEnvironments": [
+    { "root": "experiments/m0/candidates/python-baseline" },
+    { "root": "." }
+  ]
+}

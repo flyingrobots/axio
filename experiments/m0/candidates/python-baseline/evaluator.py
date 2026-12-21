@@ -10,8 +10,12 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import jcs
+
+if TYPE_CHECKING:
+    from typing import TypeGuard
 
 INPUT_SCHEMA = "axio.m0.2.input/1"
 RECEIPT_SCHEMA = "axio.m0.2.receipt/1"
@@ -159,11 +163,20 @@ def load_json_bytes(raw: bytes) -> object:
     )
 
 
+def _is_array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _is_string_array(value: object) -> TypeGuard[list[str]]:
+    return _is_array(value) and all(isinstance(item, str) for item in value)
+
+
 def _require_mapping(value: object, label: str) -> dict[str, object]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{label} must be a JSON object")
     validated: dict[str, object] = {}
-    for key, item in value.items():
+    # No assumptions about keys or values precede the key check.
+    for key, item in cast(Mapping[object, object], value).items():
         if not isinstance(key, str):
             raise TypeError(f"{label} keys must be strings")
         validated[key] = item
@@ -194,7 +207,7 @@ def _require_str_list(
     if key not in mapping:
         raise ValueError(f"{label}.{key} is required")
     raw_list = mapping[key]
-    if not isinstance(raw_list, list):
+    if not _is_array(raw_list):
         raise TypeError(f"{label}.{key} must be a list of strings")
     items: list[str] = []
     for idx, item in enumerate(raw_list):
@@ -224,9 +237,7 @@ def _parse_context(raw: object) -> Context:
     )
     trusted_producers: dict[str, frozenset[str]] = {}
     for obligation_id, producers in raw_producers.items():
-        if not isinstance(producers, list) or not all(
-            isinstance(p, str) for p in producers
-        ):
+        if not _is_string_array(producers):
             raise ValueError(
                 f"context.trusted_producers.{obligation_id} must be a list of strings"
             )
@@ -245,7 +256,7 @@ def _parse_context(raw: object) -> Context:
 def _parse_policy(raw: object) -> Policy:
     obj = _require_mapping(raw, "policy")
     raw_deps = obj.get("dependencies")
-    if not isinstance(raw_deps, list):
+    if not _is_array(raw_deps):
         raise TypeError("policy.dependencies must be a list")
     deps: list[PolicyDependency] = []
     for idx, item in enumerate(raw_deps):
@@ -312,7 +323,7 @@ def parse_input(document: object) -> CandidateInput:
             f"unsupported input schema {schema!r}; expected {INPUT_SCHEMA!r}"
         )
     raw_observations = root.get("observations")
-    if not isinstance(raw_observations, list):
+    if not _is_array(raw_observations):
         raise TypeError("input.observations must be a list")
     observations = tuple(
         _parse_observation(item, idx) for idx, item in enumerate(raw_observations)
@@ -542,12 +553,16 @@ def evaluate_document(document: object) -> tuple[int, dict[str, object]]:
 
 def _obligation_map(receipt: dict[str, object]) -> dict[str, dict[str, object]]:
     raw_obligations = receipt.get("obligations")
-    if not isinstance(raw_obligations, list):
+    if not _is_array(raw_obligations):
         raise TypeError("receipt missing obligations list")
     mapping: dict[str, dict[str, object]] = {}
     for entry in raw_obligations:
-        if isinstance(entry, dict) and isinstance(entry.get("id"), str):
-            mapping[entry["id"]] = entry
+        if isinstance(entry, dict):
+            # evaluate_parsed constructs each obligation with string keys.
+            obligation = cast(dict[str, object], entry)
+            identifier = obligation.get("id")
+            if isinstance(identifier, str):
+                mapping[identifier] = obligation
     return mapping
 
 

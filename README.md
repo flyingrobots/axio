@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [James Ross, Gemini 3.1 Pro]
 created: 2026-12-11T23:00:00-08:00
-updated: 2026-12-15T01:15:00-08:00
+updated: 2026-12-21T06:59:00-08:00
 related: [flyingrobots/axio#4, ROADMAP.md, docs/README.md]
 ---
 
@@ -87,6 +87,12 @@ manifest=$(cargo metadata --locked --format-version 1 | jq -er '.packages[] | se
 _Listing 3. The regeneration test compares the checked-in Rust module with the generator output byte for byte._
 
 Review the generated changes alongside the declaration. The module supplies command parsing and the Parley-vous declaration. [Axio](src/main.rs) handles discovery and rendering switches, redacts rejected arguments and runs the corpus checks.
+
+## Check the Python tools
+
+From the repository root, run `npx --yes pyright@1.1.414 --project pyrightconfig.json` with Python 3.13 available. The [configuration](pyrightconfig.json) checks `contracts`, `experiments` and `tests` in strict mode, ignores type-ignore comments and reports import cycles as errors. It resolves the Python baseline’s sibling imports from the same directory as the standalone scripts.
+
+Pyright is a development tool. The [independent verifiers](contracts/v1/README.md) run with the Python standard library alone.
 
 ## Design records
 
