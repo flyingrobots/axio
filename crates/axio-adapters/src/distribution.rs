@@ -4,7 +4,13 @@
 //! These types describe observations only. No live authentication, evaluation,
 //! or publication is performed.
 
-use axio_core::{InputError, ReleaseSubject};
+#![deny(clippy::arithmetic_side_effects)]
+
+mod documents;
+mod observations;
+mod policy;
+
+use axio_core::{InputError, MAX_INPUT_BYTES, ReleaseSubject, sha256_hex};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use thiserror::Error;
@@ -47,6 +53,7 @@ pub struct DistributionFiles<'a> {
 
 /// Observations for one frozen key, before any eligibility evaluation.
 #[derive(Debug)]
+#[non_exhaustive]
 pub struct BoundObservation {
     /// One-based source position of the first occurrence.
     pub row: usize,
@@ -75,10 +82,16 @@ pub enum KeyBinding {
 }
 
 /// Captured facts in the original order of the expected-key matrix.
-#[derive(Debug)]
+#[non_exhaustive]
 pub struct DistributionBindings<'a> {
     /// Verified candidate identity and payload manifest.
     pub subject: ReleaseSubject,
+    /// Original candidate, including the bound package and build.
+    pub candidate: &'a [u8],
+    /// Original policy, including the synthetic authority and cut.
+    pub snapshot: &'a [u8],
+    /// Original ordered key matrix defining the meaning of each output row.
+    pub expected_keys: &'a [u8],
     /// Exact original record bytes.
     pub record: &'a [u8],
     /// Canonical record digest used by the proposed release mapping.
@@ -91,13 +104,21 @@ pub struct DistributionBindings<'a> {
     pub rows: Vec<KeyBinding>,
 }
 
+// Keep raw captures and submitted facts out of incidental debug output.
+impl std::fmt::Debug for DistributionBindings<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DistributionBindings")
+            .field("record_digest", &self.record_digest)
+            .field("collector_attempt", &self.collector_attempt)
+            .field("row_count", &self.rows.len())
+            .finish_non_exhaustive()
+    }
+}
+
 /// Reasons why a capture cannot supply bound observations.
 #[derive(Debug, Error, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum BindingError {
-    /// The binding implementation has not landed yet.
-    #[error("distribution binding is not implemented")]
-    Pending,
     /// Strict wire or structural validation failed.
     #[error("invalid distribution input")]
     Input(#[from] InputError),
@@ -183,12 +204,45 @@ pub enum BindingError {
 
 /// Bind offline distribution observations to independent capture pins.
 ///
+/// Supports only the synthetic `ax01-fixture/1` envelope. The caller supplies
+/// trusted pins independently of the producer, including the exact record
+/// digest. This function cannot establish how those pins were obtained.
+/// Missing observations remain unknown. Adverse facts remain available for
+/// a separate assessment.
+///
 /// # Errors
 ///
-/// Always returns [`BindingError::Pending`] until the binding implementation lands.
+/// Returns a [`BindingError`] if the capture, payloads or observation
+/// provenance cannot be verified. No partial result is returned on error.
 pub fn bind_distribution<'a>(
-    _files: &DistributionFiles<'a>,
-    _capture: &TrustedCapture<'_>,
+    files: &DistributionFiles<'a>,
+    capture: &TrustedCapture<'_>,
 ) -> Result<DistributionBindings<'a>, BindingError> {
-    Err(BindingError::Pending)
+    if files.record.len() > MAX_INPUT_BYTES {
+        return Err(InputError::InputTooLarge {
+            actual: files.record.len(),
+            limit: MAX_INPUT_BYTES,
+        }
+        .into());
+    }
+    if sha256_hex(files.record) != capture.record_sha256 {
+        return Err(BindingError::RecordMismatch);
+    }
+    let subject = documents::verify_candidate(files, capture)?;
+    let (policy, matrix) = policy::verify(files, capture)?;
+    let (record, record_digest) = documents::decode::<documents::Record>(files.record)?;
+    observations::verify_collection(&record, &policy, capture)?;
+    let rows = observations::bind(files.record, &record, &policy, &matrix)?;
+    let missing_inventory = observations::compare_inventory(&record.reported, &subject)?;
+    Ok(DistributionBindings {
+        subject,
+        candidate: files.candidate,
+        snapshot: files.snapshot,
+        expected_keys: files.expected_keys,
+        record: files.record,
+        record_digest,
+        collector_attempt: record.attempt,
+        missing_inventory,
+        rows,
+    })
 }
