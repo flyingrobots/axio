@@ -1713,3 +1713,31 @@ fn agent_disclosure_applies_to_codex() {
     validate_agent_credit("guide.md", &authors, "No disclosure.", &mut errors);
     assert!(errors.iter().any(|e| e.contains("pending human review")));
 }
+
+// CommonMark §4.5 limits closing fence indentation to three spaces.
+#[test]
+#[ignore = "reproduced before correcting closing indentation for #69"]
+fn indented_delimiter_inside_a_fence_stays_code_for_all_markdown_checks() {
+    for marker in ["```", "~~~"] {
+        let code = format!("    {marker}{marker}");
+        let close = format!("   {marker} \t");
+        let lines = [
+            marker,
+            &code,
+            "[hidden](missing.md)",
+            &close,
+            "[visible](README.md)",
+        ];
+        let mut errors = Vec::new();
+        validate_links_dates_and_paths("docs/README.md", &lines, 0, &BTreeSet::new(), &mut errors);
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(
+            collect_prose_link_targets(&lines.join("\n")),
+            BTreeSet::from(["README.md".to_owned()])
+        );
+        assert_eq!(
+            try_consume_delimited_block(&lines, 0, 1).map(|(_, next)| next),
+            Some(4)
+        );
+    }
+}
