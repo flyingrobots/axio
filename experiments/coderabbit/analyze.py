@@ -13,7 +13,7 @@ import sys
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
 EXP_DIR = Path(__file__).resolve().parent
 SAMPLE_INDEX_PATH = EXP_DIR / "sample" / "index.json"
@@ -56,6 +56,39 @@ REQUIRED_TIMESTAMP_KEYS = [
 ]
 
 
+class Candidate(TypedDict):
+    candidate_id: str
+    repository: str
+    pull_request: int
+    subject: dict[str, object]
+    timestamps: dict[str, str | None]
+    auxiliary_timestamps: dict[str, str | None]
+    active_engineering_events: list[dict[str, str]]
+    coderabbit_availability: str
+    integration_sha_observed: bool
+
+
+class PullRequest(TypedDict):
+    repository: str
+    pull_request: int
+    size_stratum: str
+    github_ruleset_coderabbit_required: bool
+    candidates: list[Candidate]
+
+
+class Finding(TypedDict):
+    repository: str
+    pull_request: int
+    candidate_head: str
+    category: str
+    severity: str
+    disposition: str
+    underlying_defect_id: str
+    independent_detectors: list[object]
+    observed_at: str
+    blind_attribution_preserved: bool
+
+
 def parse_ts(ts: str | None) -> int | None:
     if not ts:
         return None
@@ -77,7 +110,7 @@ def percentile(sorted_vals: list[int], pct: float) -> float | None:
     return round(sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * frac, 2)
 
 
-def summarize_dist(vals: list[int]) -> dict[str, Any]:
+def summarize_dist(vals: list[int]) -> dict[str, object]:
     s = sorted(vals)
     return {
         "count": len(s),
@@ -96,16 +129,16 @@ def rate(num: int, den: int) -> float | None:
     return round(num / den, 4)
 
 
-def compute_metrics() -> dict[str, Any]:
+def compute_metrics() -> dict[str, object]:
     sample = json.loads(SAMPLE_INDEX_PATH.read_text(encoding="utf-8"))
     manifest = json.loads(RECEIPTS_MANIFEST_PATH.read_text(encoding="utf-8"))
     adjudication = json.loads(ADJUDICATION_PATH.read_text(encoding="utf-8"))
 
-    prs: list[dict[str, Any]] = sample["pull_requests"]
-    all_candidates: list[dict[str, Any]] = [
+    prs: list[PullRequest] = sample["pull_requests"]
+    all_candidates: list[Candidate] = [
         cand for pr in prs for cand in pr["candidates"]
     ]
-    adj_entries: list[dict[str, Any]] = adjudication["entries"]
+    adj_entries: list[Finding] = adjudication["entries"]
 
     # Index receipts by (candidate_id, frame, policy_key) -> ordinary_eligibility
     receipt_elig: dict[tuple[str, str, str], bool] = {}
@@ -115,7 +148,7 @@ def compute_metrics() -> dict[str, Any]:
         )
 
     # Index findings by candidate_id
-    findings_by_cand: dict[str, list[dict[str, Any]]] = {
+    findings_by_cand: dict[str, list[Finding]] = {
         c["candidate_id"]: [] for c in all_candidates
     }
     for e in adj_entries:
@@ -130,8 +163,8 @@ def compute_metrics() -> dict[str, Any]:
     # ------------------------------------------------------------------
     # Metric 1: Candidate-level sole-blocker rate
     # ------------------------------------------------------------------
-    evaluable_other_ready = []
-    sole_blocker_cands = []
+    evaluable_other_ready: list[str] = []
+    sole_blocker_cands: list[str] = []
     for c in all_candidates:
         cid = c["candidate_id"]
         if (cid, "other_ready", "p0") in receipt_elig and (
@@ -155,7 +188,7 @@ def compute_metrics() -> dict[str, Any]:
     }
     observed_pre_term_waits: list[int] = []
     hypothetical_post_term_waits: list[int] = []
-    wait_decomposition_by_candidate: dict[str, dict[str, Any]] = {}
+    wait_decomposition_by_candidate: dict[str, dict[str, object]] = {}
     post_term_nonzero_by_pr: dict[str, int] = {}
     pr_observed_pre_term: dict[str, int] = {}
     pr_hypothetical_post_term: dict[str, int] = {}
@@ -325,16 +358,16 @@ def compute_metrics() -> dict[str, Any]:
     ]
 
     cands_with_any_finding = sum(
-        1 for cid, flist in findings_by_cand.items() if len(flist) > 0
+        1 for flist in findings_by_cand.values() if len(flist) > 0
     )
     cands_with_material = sum(
         1
-        for cid, flist in findings_by_cand.items()
+        for flist in findings_by_cand.values()
         if any(e["category"] in MATERIAL_CATEGORIES for e in flist)
     )
     cands_with_exclusive_material = sum(
         1
-        for cid, flist in findings_by_cand.items()
+        for flist in findings_by_cand.values()
         if any(
             e["category"] in MATERIAL_CATEGORIES and len(e["independent_detectors"]) == 0
             for e in flist
@@ -350,7 +383,7 @@ def compute_metrics() -> dict[str, Any]:
     # ------------------------------------------------------------------
     # Metric 10: Counterfactual eligibility shift rate (from receipts)
     # ------------------------------------------------------------------
-    shift_by_policy: dict[str, Any] = {}
+    shift_by_policy: dict[str, object] = {}
     for pk in [k for k in POLICY_KEYS if k != "p0"]:
         shifted_cands_other_ready = [
             cid
@@ -390,7 +423,7 @@ def compute_metrics() -> dict[str, Any]:
     # ------------------------------------------------------------------
     # Metric 11: Counterfactual missed-material-finding (escape) risk
     # ------------------------------------------------------------------
-    escape_by_policy: dict[str, Any] = {}
+    escape_by_policy: dict[str, object] = {}
     for pk in [k for k in POLICY_KEYS if k != "p0"]:
         escaped_cands_excl: list[str] = []
         escaped_prs_excl: set[str] = set()
@@ -410,12 +443,12 @@ def compute_metrics() -> dict[str, Any]:
             if elig_t is None:
                 continue
 
-            evidenced_ready = ci_t is not None and rev_t is not None
-            base_ready_t = (
-                max(ci_t, rev_t, elig_t)
-                if evidenced_ready
-                else max(t for t in (ci_t, elig_t) if t is not None)
-            )
+            if ci_t is not None and rev_t is not None:
+                evidenced_ready = True
+                base_ready_t = max(ci_t, rev_t, elig_t)
+            else:
+                evidenced_ready = False
+                base_ready_t = max(t for t in (ci_t, elig_t) if t is not None)
             if pk == "p1":
                 t_pol_elig = base_ready_t
             else:
@@ -497,7 +530,7 @@ def compute_metrics() -> dict[str, Any]:
     # ------------------------------------------------------------------
     # Strata: by repository and by PR size
     # ------------------------------------------------------------------
-    def build_stratum(subset_prs: list[dict[str, Any]]) -> dict[str, Any]:
+    def build_stratum(subset_prs: list[PullRequest]) -> dict[str, object]:
         sub_cands = [c for p in subset_prs for c in p["candidates"]]
         sub_cids = {c["candidate_id"] for c in sub_cands}
         sub_pr_keys = {(p["repository"], p["pull_request"]) for p in subset_prs}

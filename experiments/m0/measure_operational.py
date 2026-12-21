@@ -18,6 +18,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Sized, cast
 
 import tomllib
 
@@ -386,11 +387,12 @@ def count_rust_dependencies(cand_dir: Path) -> tuple[int, int]:
     """Return (direct_dependencies, transitive_dependencies) from Cargo.toml and Cargo.lock."""
     cargo_toml = tomllib.loads((cand_dir / "Cargo.toml").read_text(encoding="utf-8"))
     deps_table = cargo_toml.get("dependencies", {})
-    direct = len(deps_table) if isinstance(deps_table, dict) else 0
+    # These container checks establish that len is available regardless of contents.
+    direct = len(cast(Sized, deps_table)) if isinstance(deps_table, dict) else 0
 
     lock_doc = tomllib.loads((cand_dir / "Cargo.lock").read_text(encoding="utf-8"))
     packages = lock_doc.get("package", [])
-    total_pkgs = len(packages) if isinstance(packages, list) else 0
+    total_pkgs = len(cast(Sized, packages)) if isinstance(packages, list) else 0
     # Subtract 1 for the root candidate package itself.
     transitive = max(0, total_pkgs - 1)
     return direct, transitive

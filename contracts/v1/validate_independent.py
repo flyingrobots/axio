@@ -7,7 +7,12 @@ import hashlib
 import json
 import re
 import sys
+from collections.abc import Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING, TypedDict, cast
+
+if TYPE_CHECKING:
+    from typing import TypeGuard
 
 MAX_INPUT_BYTES = 16_777_216
 JCS_MIN_SAFE_INT = -9_007_199_254_740_991
@@ -30,6 +35,20 @@ VECTORS_FILENAME = "golden-vectors.json"
 GRAPHQL_SDL_FILENAME = "axio-v1.graphql"
 OBLIGATION_REGISTRY_FILENAME = "obligation-registry.json"
 SHA256_RE = re.compile(r"\A[0-9a-f]{64}\Z")
+
+
+def _is_array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _is_mapping(value: object) -> TypeGuard[dict[object, object]]:
+    """Preserve explicit key checks for mappings supplied by Python callers."""
+    return isinstance(value, dict)
+
+
+def _is_object(value: object) -> TypeGuard[dict[str, object]]:
+    """JSON decoding guarantees string keys but leaves values unchecked."""
+    return isinstance(value, dict)
 
 
 def _is_valid_sha256(val: object) -> bool:
@@ -118,10 +137,10 @@ def canonicalize_jcs(value: object) -> str:
         )
     if isinstance(value, str):
         return _escape_jcs_string(value)
-    if isinstance(value, list):
+    if _is_array(value):
         encoded_items = [canonicalize_jcs(item) for item in value]
         return "[" + ",".join(encoded_items) + "]"
-    if isinstance(value, dict):
+    if _is_mapping(value):
         entries: list[tuple[str, object]] = []
         for raw_key, item_val in value.items():
             if not isinstance(raw_key, str):
@@ -136,18 +155,18 @@ def canonicalize_jcs(value: object) -> str:
 
 
 def _validate_schema_keywords(node: object, pointer: str) -> None:
-    if isinstance(node, list):
+    if _is_array(node):
         for idx, item in enumerate(node):
             _validate_schema_keywords(item, f"{pointer}[{idx}]")
         return
-    if not isinstance(node, dict):
+    if not _is_object(node):
         return
     if "type" in node:
         raw_type = node["type"]
         if isinstance(raw_type, str):
             if raw_type not in VALID_SCHEMA_TYPES:
                 raise ContractValidationError(f"{pointer}.type has invalid JSON Schema type {raw_type!r}")
-        elif isinstance(raw_type, list) and raw_type:
+        elif _is_array(raw_type) and raw_type:
             for item in raw_type:
                 if not isinstance(item, str) or item not in VALID_SCHEMA_TYPES:
                     raise ContractValidationError(
@@ -156,12 +175,12 @@ def _validate_schema_keywords(node: object, pointer: str) -> None:
         else:
             raise ContractValidationError(f"{pointer}.type must be a valid type string or non-empty list")
     for key, child in node.items():
-        if key in ("properties", "$defs") and isinstance(child, dict):
+        if key in ("properties", "$defs") and _is_object(child):
             for prop_name, prop_schema in child.items():
                 _validate_schema_keywords(prop_schema, f"{pointer}.{key}.{prop_name}")
-        elif key in ("items", "additionalProperties") and isinstance(child, dict):
+        elif key in ("items", "additionalProperties") and _is_object(child):
             _validate_schema_keywords(child, f"{pointer}.{key}")
-        elif key == "oneOf" and isinstance(child, list):
+        elif key == "oneOf" and _is_array(child):
             _validate_schema_keywords(child, f"{pointer}.{key}")
 
 
@@ -170,10 +189,10 @@ def _resolve_local_ref(root_schema: dict[str, object], ref: str) -> dict[str, ob
         raise ContractValidationError(f"unsupported non-local $ref: {ref!r}")
     current: object = root_schema
     for segment in ref[2:].split("/"):
-        if not isinstance(current, dict) or segment not in current:
+        if not _is_object(current) or segment not in current:
             raise ContractValidationError(f"unresolved $ref target: {ref!r}")
         current = current[segment]
-    if not isinstance(current, dict):
+    if not _is_object(current):
         raise ContractValidationError(f"$ref target is not a schema object: {ref!r}")
     return current
 
@@ -190,9 +209,9 @@ def _matches_json_type(value: object, expected_type: str) -> bool:
     if expected_type == "string":
         return isinstance(value, str)
     if expected_type == "array":
-        return isinstance(value, list)
+        return _is_array(value)
     if expected_type == "object":
-        return isinstance(value, dict)
+        return _is_object(value)
     return False
 
 
@@ -212,11 +231,11 @@ def _validate_against_schema(
 
     if "oneOf" in schema:
         branches = schema["oneOf"]
-        if not isinstance(branches, list):
+        if not _is_array(branches):
             raise ContractValidationError(f"{pointer}: oneOf must be list")
         matched = 0
         for branch in branches:
-            if not isinstance(branch, dict):
+            if not _is_object(branch):
                 continue
             try:
                 _validate_against_schema(value, branch, root_schema, pointer)
@@ -238,7 +257,7 @@ def _validate_against_schema(
 
     if "enum" in schema:
         allowed = schema["enum"]
-        if not isinstance(allowed, list) or not any(
+        if not _is_array(allowed) or not any(
             value == item and type(value) is type(item) for item in allowed
         ):
             raise ContractValidationError(f"{pointer}: value {value!r} not in enum {allowed!r}")
@@ -250,7 +269,7 @@ def _validate_against_schema(
                 raise ContractValidationError(
                     f"{pointer}: expected type {expected_type!r}, got {type(value).__name__}"
                 )
-        elif isinstance(expected_type, list):
+        elif _is_array(expected_type):
             if not any(
                 isinstance(t, str) and _matches_json_type(value, t) for t in expected_type
             ):
@@ -281,7 +300,7 @@ def _validate_against_schema(
             if re.search(py_pattern, value) is None:
                 raise ContractValidationError(f"{pointer}: string {value!r} does not match pattern {pattern!r}")
 
-    if isinstance(value, list):
+    if _is_array(value):
         min_items = schema.get("minItems")
         max_items = schema.get("maxItems")
         if isinstance(min_items, int) and len(value) < min_items:
@@ -296,33 +315,34 @@ def _validate_against_schema(
                     raise ContractValidationError(f"{pointer}[{idx}]: duplicate array item")
                 seen.add(canonical_item)
         item_schema = schema.get("items")
-        if isinstance(item_schema, dict):
+        if _is_object(item_schema):
             for idx, item in enumerate(value):
                 _validate_against_schema(item, item_schema, root_schema, f"{pointer}[{idx}]")
 
-    if isinstance(value, dict):
+    if _is_mapping(value):
         max_props = schema.get("maxProperties")
         if isinstance(max_props, int) and len(value) > max_props:
             raise ContractValidationError(
                 f"{pointer}: object has {len(value)} properties > maxProperties {max_props}"
             )
         required = schema.get("required")
-        if isinstance(required, list):
+        if _is_array(required):
             for req_key in required:
                 if isinstance(req_key, str) and req_key not in value:
                     raise ContractValidationError(f"{pointer}: missing required property {req_key!r}")
         properties = schema.get("properties")
-        prop_map = properties if isinstance(properties, dict) else {}
+        prop_map = properties if _is_object(properties) else {}
         additional = schema.get("additionalProperties", True)
         for key, item_val in value.items():
             if not isinstance(key, str):
                 raise ContractValidationError(f"{pointer}: non-string object key")
             child_ptr = f"{pointer}.{key}"
-            if key in prop_map and isinstance(prop_map[key], dict):
-                _validate_against_schema(item_val, prop_map[key], root_schema, child_ptr)
+            child_schema = prop_map.get(key)
+            if _is_object(child_schema):
+                _validate_against_schema(item_val, child_schema, root_schema, child_ptr)
             elif additional is False:
                 raise ContractValidationError(f"{child_ptr}: unknown additional property forbidden")
-            elif isinstance(additional, dict):
+            elif _is_object(additional):
                 _validate_against_schema(item_val, additional, root_schema, child_ptr)
 
 
@@ -333,7 +353,7 @@ def _validate_schemas(contracts_dir: Path) -> dict[str, dict[str, object]]:
         if not schema_path.is_file():
             raise ContractValidationError(f"missing required schema file: {filename}")
         doc = _load_strict_json(schema_path)
-        if not isinstance(doc, dict):
+        if not _is_object(doc):
             raise ContractValidationError(f"{filename} must decode to a JSON object")
         if doc.get("$schema") != EXPECTED_DRAFT:
             raise ContractValidationError(
@@ -356,14 +376,14 @@ def _validate_golden_vectors(
     if not vectors_path.is_file():
         raise ContractValidationError(f"missing required golden vectors file: {VECTORS_FILENAME}")
     payload = _load_strict_json(vectors_path)
-    if not isinstance(payload, dict):
+    if not _is_object(payload):
         raise ContractValidationError(f"{VECTORS_FILENAME} must decode to a JSON object")
     vectors = payload.get("vectors")
-    if not isinstance(vectors, list) or len(vectors) < 5:
+    if not _is_array(vectors) or len(vectors) < 5:
         raise ContractValidationError(f"{VECTORS_FILENAME} must contain at least 5 vectors")
 
     for index, entry in enumerate(vectors):
-        if not isinstance(entry, dict):
+        if not _is_object(entry):
             raise ContractValidationError(f"vector[{index}] must be a JSON object")
         vector_id = entry.get("id")
         expected_canonical = entry.get("canonical_json")
@@ -405,25 +425,31 @@ def _validate_golden_vectors(
     return len(vectors)
 
 
+def _integer(value: object) -> int:
+    # The v1 schema assigns integers to these fields. Keep int's conversion
+    # and failure semantics when a caller supplies an unchecked document.
+    return int(cast(int, value))
+
+
 def _utf16_key(text: str) -> bytes:
     return text.encode("utf-16-be")
 
 
 def _obs_sort_key(obs: dict[str, object]) -> tuple[object, ...]:
     occ = obs.get("occurrence_tick")
-    occ_rank = (0, 0) if "occurrence_tick" not in obs else ((1, 0) if occ is None else (2, int(occ)))  # type: ignore[arg-type]
+    occ_rank = (0, 0) if "occurrence_tick" not in obs else ((1, 0) if occ is None else (2, _integer(occ)))
     return (
         _utf16_key(str(obs["identity"])),
         _utf16_key(str(obs["obligation"])),
         _utf16_key(str(obs["producer"])),
-        int(obs["attempt"]),  # type: ignore[arg-type]
-        int(obs["tick"]),  # type: ignore[arg-type]
+        _integer(obs["attempt"]),
+        _integer(obs["tick"]),
         _utf16_key(str(obs["head"])),
         _utf16_key(str(obs["integration"])),
         _utf16_key(str(obs["collection"])),
         _utf16_key(str(obs["outcome"])),
         _utf16_key(str(obs["repository"])),
-        int(obs["pull_request"]),  # type: ignore[arg-type]
+        _integer(obs["pull_request"]),
         _utf16_key(str(obs["target"])),
         _utf16_key(str(obs["base"])),
         occ_rank,
@@ -437,21 +463,23 @@ def compute_merge_evaluation_input_digest(merge_input: dict[str, object]) -> str
     policy = merge_input.get("policy")
     observations = merge_input.get("observations")
     if (
-        not isinstance(subject, dict)
-        or not isinstance(context, dict)
-        or not isinstance(policy, dict)
-        or not isinstance(observations, list)
+        not _is_object(subject)
+        or not _is_object(context)
+        or not _is_object(policy)
+        or not _is_array(observations)
         or "grant" not in merge_input
     ):
         raise ContractValidationError("MergeInput missing required top-level structures")
     grant = merge_input["grant"]
     raw_producers = context.get("trusted_producers")
     raw_issuers = context.get("trusted_grant_issuers")
-    if not isinstance(raw_producers, dict) or not isinstance(raw_issuers, list):
+    if not _is_object(raw_producers) or not _is_array(raw_issuers):
         raise ContractValidationError("MergeInput context missing trust rosters")
+    checked_observations: list[dict[str, object]] = []
     for obs in observations:
-        if not isinstance(obs, dict):
+        if not _is_object(obs):
             raise ContractValidationError("MergeInput observations entries must be objects")
+        checked_observations.append(obs)
 
     canonical_context: dict[str, object] = {
         "evaluation_tick": context["evaluation_tick"],
@@ -460,11 +488,11 @@ def compute_merge_evaluation_input_digest(merge_input: dict[str, object]) -> str
         "trusted_producers": {
             str(k): sorted((str(item) for item in v), key=_utf16_key)
             for k, v in raw_producers.items()
-            if isinstance(v, list)
+            if _is_array(v)
         },
         "trusted_grant_issuers": sorted((str(item) for item in raw_issuers), key=_utf16_key),
     }
-    sorted_obs = sorted(observations, key=_obs_sort_key)
+    sorted_obs = sorted(checked_observations, key=_obs_sort_key)
     preimage: dict[str, object] = {
         "domain": "axio.merge.evaluation_input/1",
         "schema": merge_input["schema"],
@@ -484,8 +512,8 @@ def _make_merge_eval_error(
 ) -> dict[str, object]:
     subj = merge_input.get("subject")
     pol = merge_input.get("policy")
-    subj_id = subj.get("id") if isinstance(subj, dict) and isinstance(subj.get("id"), str) and subj.get("id") else None
-    pol_id = pol.get("id") if isinstance(pol, dict) and isinstance(pol.get("id"), str) and pol.get("id") else None
+    subj_id = subj.get("id") if _is_object(subj) and isinstance(subj.get("id"), str) and subj.get("id") else None
+    pol_id = pol.get("id") if _is_object(pol) and isinstance(pol.get("id"), str) and pol.get("id") else None
     return {
         "schema": "axio.merge.error/1",
         "evaluator_semantics": "axio.merge.eval/1",
@@ -498,12 +526,12 @@ def _make_merge_eval_error(
 
 
 def _check_dependency_graph(
-    deps: dict[str, object],
+    deps: Mapping[str, object],
 ) -> tuple[str, str] | None:
     nodes: set[str] = set()
     adj: dict[str, list[str]] = {}
     for k, targets in deps.items():
-        if not isinstance(targets, list):
+        if not _is_array(targets):
             return ("invalid-policy", "policy.unknown_dependency")
         nodes.add(str(k))
         adj[str(k)] = [str(t) for t in targets]
@@ -602,7 +630,7 @@ def _check_merge_int(val: object) -> tuple[bool, bool, int]:
 
 
 def _check_unique_non_empty_strings(items: object) -> bool:
-    if not isinstance(items, list):
+    if not _is_array(items):
         return False
     seen: set[str] = set()
     for x in items:
@@ -621,14 +649,14 @@ def _validate_merge_input_structural_fields(
     observations = merge_input.get("observations")
     grant = merge_input.get("grant")
     if (
-        not isinstance(subject, dict)
-        or set(subject.keys()) != MERGE_SUBJECT_KEYS
-        or not isinstance(context, dict)
-        or set(context.keys()) != MERGE_CONTEXT_KEYS
-        or not isinstance(policy, dict)
+        not _is_object(subject)
+        or frozenset(subject.keys()) != MERGE_SUBJECT_KEYS
+        or not _is_object(context)
+        or frozenset(context.keys()) != MERGE_CONTEXT_KEYS
+        or not _is_object(policy)
         or not MERGE_POLICY_REQ_KEYS.issubset(policy.keys())
         or not set(policy.keys()).issubset(MERGE_POLICY_ALLOWED_KEYS)
-        or not isinstance(observations, list)
+        or not _is_array(observations)
     ):
         return ("invalid-input", "input.validation_failed")
 
@@ -652,20 +680,20 @@ def _validate_merge_input_structural_fields(
     if not _check_unique_non_empty_strings(policy.get("nonwaivable")):
         return ("invalid-input", "input.validation_failed")
     deps = policy.get("dependencies")
-    if not isinstance(deps, dict):
+    if not _is_mapping(deps):
         return ("invalid-input", "input.validation_failed")
     for dk, dv in deps.items():
         if not isinstance(dk, str) or not dk or not _check_unique_non_empty_strings(dv):
             return ("invalid-input", "input.validation_failed")
     if "obligation_specs" in policy:
         ob_specs = policy["obligation_specs"]
-        if not isinstance(ob_specs, dict):
+        if not _is_mapping(ob_specs):
             return ("invalid-input", "input.validation_failed")
         for sk, sv in ob_specs.items():
             if (
                 not isinstance(sk, str)
                 or not sk
-                or not isinstance(sv, dict)
+                or not _is_object(sv)
                 or set(sv.keys()) != {"positive_outcomes", "adverse_outcomes"}
                 or not _check_unique_non_empty_strings(sv.get("positive_outcomes"))
                 or not _check_unique_non_empty_strings(sv.get("adverse_outcomes"))
@@ -684,12 +712,12 @@ def _validate_merge_input_structural_fields(
 
     trusted_producers = context.get("trusted_producers")
     trusted_issuers = context.get("trusted_grant_issuers")
-    if not isinstance(trusted_producers, dict) or not isinstance(trusted_issuers, list):
+    if not _is_mapping(trusted_producers) or not _is_array(trusted_issuers):
         return ("invalid-input", "input.validation_failed")
     if len(trusted_producers) > 64:
         return ("resource-limit-exceeded", "input.resource_limit_exceeded")
     for ob_key, prod_list in trusted_producers.items():
-        if not isinstance(ob_key, str) or not ob_key or not isinstance(prod_list, list):
+        if not isinstance(ob_key, str) or not ob_key or not _is_array(prod_list):
             return ("invalid-input", "input.validation_failed")
         if len(prod_list) > 64:
             return ("resource-limit-exceeded", "input.resource_limit_exceeded")
@@ -702,7 +730,7 @@ def _validate_merge_input_structural_fields(
 
     for obs in observations:
         if (
-            not isinstance(obs, dict)
+            not _is_object(obs)
             or not MERGE_OBS_REQ_KEYS.issubset(obs.keys())
             or not set(obs.keys()).issubset(MERGE_OBS_ALLOWED_KEYS)
         ):
@@ -739,7 +767,7 @@ def _validate_merge_input_structural_fields(
                 return ("invalid-input", "input.unsafe_integer")
 
     if grant is not None:
-        if not isinstance(grant, dict) or set(grant.keys()) != MERGE_GRANT_KEYS:
+        if not _is_object(grant) or frozenset(grant.keys()) != MERGE_GRANT_KEYS:
             return ("invalid-input", "input.validation_failed")
         for gk in ("issuer", "policy", "subject", "obligation", "reason", "remediation"):
             if not isinstance(grant.get(gk), str) or not grant.get(gk):
@@ -755,11 +783,11 @@ def _validate_merge_input_structural_fields(
 
 
 def _evaluate_merge_input_independent(
-    merge_input: dict[str, object],
+    merge_input: object,
     builtin_merge_specs: dict[str, dict[str, list[str]]],
 ) -> dict[str, object]:
     """Independent Python 3 stdlib v1 merge evaluator (receipt or structured evaluation_error)."""
-    if not isinstance(merge_input, dict):
+    if not _is_object(merge_input):
         return {
             "schema": "axio.merge.error/1",
             "evaluator_semantics": "axio.merge.eval/1",
@@ -771,7 +799,7 @@ def _evaluate_merge_input_independent(
         }
     if merge_input.get("schema") != "axio.merge.input/1":
         return _make_merge_eval_error(merge_input, "unsupported-schema", "input.unsupported_schema")
-    if set(merge_input.keys()) != MERGE_ROOT_KEYS:
+    if frozenset(merge_input.keys()) != MERGE_ROOT_KEYS:
         return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
 
     subject = merge_input.get("subject")
@@ -780,10 +808,10 @@ def _evaluate_merge_input_independent(
     observations = merge_input.get("observations")
     grant = merge_input["grant"]
     if (
-        not isinstance(subject, dict)
-        or not isinstance(context, dict)
-        or not isinstance(policy, dict)
-        or not isinstance(observations, list)
+        not _is_object(subject)
+        or not _is_object(context)
+        or not _is_object(policy)
+        or not _is_array(observations)
     ):
         return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
 
@@ -796,9 +824,9 @@ def _evaluate_merge_input_independent(
     deps = policy.get("dependencies")
     nonwaivable_list = policy.get("nonwaivable")
     if (
-        not isinstance(req_list, list)
-        or not isinstance(deps, dict)
-        or not isinstance(nonwaivable_list, list)
+        not _is_array(req_list)
+        or not _is_mapping(deps)
+        or not _is_array(nonwaivable_list)
     ):
         return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
 
@@ -817,7 +845,7 @@ def _evaluate_merge_input_independent(
         return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
     declared_specs = policy.get("obligation_specs")
     if declared_specs is not None:
-        if not isinstance(declared_specs, dict):
+        if not _is_mapping(declared_specs):
             return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
         if len(declared_specs) > 64:
             return _make_merge_eval_error(
@@ -826,7 +854,7 @@ def _evaluate_merge_input_independent(
         for k, v in declared_specs.items():
             if (
                 not isinstance(k, str)
-                or not isinstance(v, dict)
+                or not _is_object(v)
                 or set(v.keys()) != {"positive_outcomes", "adverse_outcomes"}
             ):
                 return _make_merge_eval_error(
@@ -835,8 +863,8 @@ def _evaluate_merge_input_independent(
             pos_out = v["positive_outcomes"]
             adv_out = v["adverse_outcomes"]
             if (
-                not isinstance(pos_out, list)
-                or not isinstance(adv_out, list)
+                not _is_array(pos_out)
+                or not _is_array(adv_out)
                 or not all(isinstance(x, str) for x in pos_out)
                 or not all(isinstance(x, str) for x in adv_out)
             ):
@@ -855,7 +883,8 @@ def _evaluate_merge_input_independent(
                 return _make_merge_eval_error(
                     merge_input, "invalid-policy", "policy.invalid_obligation_spec"
                 )
-            specs[str(k)] = v  # type: ignore[assignment]
+            # Both outcome arrays were checked for string elements.
+            specs[str(k)] = cast(dict[str, list[str]], v)
 
     for req_ob in req_list:
         if not isinstance(req_ob, str):
@@ -867,7 +896,7 @@ def _evaluate_merge_input_independent(
     for dep_from, dep_targets in deps.items():
         if (
             not isinstance(dep_from, str)
-            or not isinstance(dep_targets, list)
+            or not _is_array(dep_targets)
             or not all(isinstance(t, str) for t in dep_targets)
         ):
             return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
@@ -892,7 +921,9 @@ def _evaluate_merge_input_independent(
                 merge_input, "invalid-policy", "policy.unknown_nonwaivable"
             )
 
-    graph_err = _check_dependency_graph(deps)
+    # The preceding loop checked every dependency key and target list.
+    dependencies = cast(dict[str, list[str]], deps)
+    graph_err = _check_dependency_graph(dependencies)
     if graph_err is not None:
         return _make_merge_eval_error(merge_input, graph_err[0], graph_err[1])
 
@@ -900,7 +931,7 @@ def _evaluate_merge_input_independent(
     worklist = list(required_set)
     while worklist:
         cur = worklist.pop()
-        for prereq in deps.get(cur, []):
+        for prereq in dependencies.get(cur, []):
             if prereq not in required_set:
                 required_set.add(prereq)
                 worklist.append(prereq)
@@ -910,11 +941,12 @@ def _evaluate_merge_input_independent(
         )
     ordered_required = sorted(required_set, key=_utf16_key)
 
+    checked_observations: list[dict[str, object]] = []
     seen_obs_by_id: dict[str, object] = {}
     for obs in observations:
-        if not isinstance(obs, dict) or not isinstance(obs.get("identity"), str):
+        if not _is_object(obs) or not isinstance(obs_id := obs.get("identity"), str):
             return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
-        obs_id = obs["identity"]
+        checked_observations.append(obs)
         if obs_id in seen_obs_by_id and seen_obs_by_id[obs_id] != obs:
             return _make_merge_eval_error(
                 merge_input, "duplicate-identity", "evidence.duplicate_identity"
@@ -925,16 +957,16 @@ def _evaluate_merge_input_independent(
     if struct_err is not None:
         return _make_merge_eval_error(merge_input, struct_err[0], struct_err[1])
 
-    eval_tick = int(context["evaluation_tick"])  # type: ignore[arg-type]
-    win_start = int(context["window_start_tick"])  # type: ignore[arg-type]
-    win_end = int(context["window_end_tick"])  # type: ignore[arg-type]
+    eval_tick = _integer(context["evaluation_tick"])
+    win_start = _integer(context["window_start_tick"])
+    win_end = _integer(context["window_end_tick"])
     trusted_producers = context["trusted_producers"]
-    if not isinstance(trusted_producers, dict):
+    if not _is_object(trusted_producers):
         return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
 
     try:
         policy_digest = hashlib.sha256(canonicalize_jcs(policy).encode("utf-8")).hexdigest()
-        sorted_obs = sorted(observations, key=_obs_sort_key)
+        sorted_obs = sorted(checked_observations, key=_obs_sort_key)
         evidence_manifest_digest = hashlib.sha256(
             canonicalize_jcs({"observations": sorted_obs}).encode("utf-8")
         ).hexdigest()
@@ -942,16 +974,18 @@ def _evaluate_merge_input_independent(
     except ContractValidationError:
         return _make_merge_eval_error(merge_input, "invalid-input", "input.validation_failed")
 
+    # Structural validation checked every trusted producer roster.
+    rosters = cast(dict[str, list[str]], trusted_producers)
     outcomes: list[dict[str, object]] = []
     for ob_id in ordered_required:
         spec = specs[ob_id]
         pos_set = set(spec["positive_outcomes"])
         adv_set = set(spec["adverse_outcomes"])
-        allowed_producers = set(trusted_producers.get(ob_id, []))
+        allowed_producers = set(rosters.get(ob_id, []))
         applicable = [
             obs
             for obs in observations
-            if isinstance(obs, dict)
+            if _is_object(obs)
             and obs["obligation"] == ob_id
             and obs["repository"] == subject["repository"]
             and obs["pull_request"] == subject["pull_request"]
@@ -960,18 +994,18 @@ def _evaluate_merge_input_independent(
             and obs["head"] == subject["head"]
             and obs["integration"] == subject["integration"]
             and obs["producer"] in allowed_producers
-            and win_start <= int(obs["tick"]) <= win_end  # type: ignore[arg-type]
+            and win_start <= _integer(obs["tick"]) <= win_end
         ]
         if not applicable:
             outcomes.append(
                 {"id": ob_id, "state": "unknown", "reason": "evidence.missing", "evidence": []}
             )
             continue
-        max_attempt = max(int(obs["attempt"]) for obs in applicable)  # type: ignore[arg-type]
+        max_attempt = max(_integer(obs["attempt"]) for obs in applicable)
         ev_ids: set[str] = set()
         has_pos = has_adv = has_unrec = has_incomplete = False
         for obs in applicable:
-            if int(obs["attempt"]) == max_attempt:  # type: ignore[arg-type]
+            if _integer(obs["attempt"]) == max_attempt:
                 if obs["collection"] == "incomplete":
                     has_incomplete = True
                     continue
@@ -1007,16 +1041,16 @@ def _evaluate_merge_input_independent(
 
     ordinary = bool(outcomes) and all(o["state"] in ("met", "na") for o in outcomes)
     applied_exc: dict[str, object] | None = None
-    if policy["exception_allowed"] is True and isinstance(grant, dict):
-        nonwaivable = set(policy["nonwaivable"])  # type: ignore[arg-type]
-        trusted_issuers = set(context["trusted_grant_issuers"])  # type: ignore[arg-type]
-        eval_tick = int(context["evaluation_tick"])  # type: ignore[arg-type]
+    if policy["exception_allowed"] is True and _is_object(grant):
+        nonwaivable = set(nonwaivable_list)
+        # Structural validation checked the issuer list.
+        trusted_issuers = set(cast(list[str], context["trusted_grant_issuers"]))
         if (
             grant["obligation"] not in nonwaivable
             and grant["issuer"] in trusted_issuers
             and grant["policy"] == policy["id"]
             and grant["subject"] == subject["id"]
-            and int(grant["first_tick"]) <= eval_tick <= int(grant["last_tick"])  # type: ignore[arg-type]
+            and _integer(grant["first_tick"]) <= eval_tick <= _integer(grant["last_tick"])
         ):
             target = next((o for o in outcomes if o["id"] == grant["obligation"]), None)
             if target is not None and target["state"] in ("failed", "unknown"):
@@ -1057,6 +1091,20 @@ def _evaluate_merge_input_independent(
     }
 
 
+class _Profile(TypedDict):
+    builtin_obligations: dict[str, dict[str, list[str]]]
+
+
+class _Registry(TypedDict):
+    evaluator_semantics: dict[str, _Profile]
+
+
+def _merge_builtins(registry: object) -> dict[str, dict[str, list[str]]]:
+    # This projection describes only the fields read from the bundled v1 registry.
+    profiles = cast(_Registry, registry)["evaluator_semantics"]
+    return profiles["axio.merge.eval/1"]["builtin_obligations"]
+
+
 def _reconstruct_and_verify_receipt_vectors(
     contracts_dir: Path,
     vectors: list[object],
@@ -1065,11 +1113,11 @@ def _reconstruct_and_verify_receipt_vectors(
     if not reg_path.is_file():
         raise ContractValidationError(f"missing required registry file: {OBLIGATION_REGISTRY_FILENAME}")
     reg = _load_strict_json(reg_path)
-    if not isinstance(reg, dict) or reg.get("schema") != "axio.obligation_registry/1":
+    if not _is_object(reg) or reg.get("schema") != "axio.obligation_registry/1":
         raise ContractValidationError(f"{OBLIGATION_REGISTRY_FILENAME} has invalid schema")
-    merge_builtins = reg["evaluator_semantics"]["axio.merge.eval/1"]["builtin_obligations"]  # type: ignore[index]
+    merge_builtins = _merge_builtins(reg)
 
-    by_id = {v["id"]: v for v in vectors if isinstance(v, dict) and isinstance(v.get("id"), str)}
+    by_id = {v["id"]: v for v in vectors if _is_object(v) and isinstance(v.get("id"), str)}
     receipt_triples = (
         ("merge-input-valid", "evidence-manifest", "positive-merge-receipt"),
         ("merge-input-negative", "evidence-manifest-negative", "negative-merge-receipt"),
@@ -1084,7 +1132,7 @@ def _reconstruct_and_verify_receipt_vectors(
         for req_id in (input_id, manifest_id, receipt_id):
             if req_id not in by_id:
                 raise ContractValidationError(f"missing required golden vector for reconstruction: {req_id!r}")
-        reconstructed = _evaluate_merge_input_independent(by_id[input_id]["document"], merge_builtins)  # type: ignore[arg-type]
+        reconstructed = _evaluate_merge_input_independent(by_id[input_id]["document"], merge_builtins)
         if reconstructed.get("result_kind") != "receipt":
             raise ContractValidationError(
                 f"{receipt_id} independent evaluation returned unexpected error: {reconstructed!r}"
@@ -1093,7 +1141,9 @@ def _reconstruct_and_verify_receipt_vectors(
             raise ContractValidationError(
                 f"{receipt_id} evidence_manifest_digest mismatch against {manifest_id}"
             )
-        expected_input_digest = compute_merge_evaluation_input_digest(by_id[input_id]["document"])  # type: ignore[arg-type]
+        # A successful independent evaluation requires an object input.
+        document = cast(dict[str, object], by_id[input_id]["document"])
+        expected_input_digest = compute_merge_evaluation_input_digest(document)
         if reconstructed["evaluation_input_digest"] != expected_input_digest:
             raise ContractValidationError(
                 f"{receipt_id} evaluation_input_digest mismatch against {input_id}"
@@ -1116,7 +1166,7 @@ def _validate_negative_conformance_cases(
     schemas: dict[str, dict[str, object]],
     vectors: list[object],
 ) -> None:
-    by_id = {v["id"]: v for v in vectors if isinstance(v, dict) and isinstance(v.get("id"), str)}
+    by_id = {v["id"]: v for v in vectors if _is_object(v) and isinstance(v.get("id"), str)}
     receipt_schema = schemas["receipt.schema.json"]
     in_toto_schema = schemas["in-toto-decision.schema.json"]
 
@@ -1160,7 +1210,7 @@ def _validate_negative_conformance_cases(
 
     # Negative case 3: trusted_grant_issuers > 64 must be rejected by both merge and release schemas
     merge_schema = schemas["merge-input.schema.json"]
-    release_schema = schemas["release-input.schema.json"]
+    _ = schemas["release-input.schema.json"]
     over_issuers = [f"issuer-{i}" for i in range(65)]
     mut_merge_issuers = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
     mut_merge_issuers["context"]["trusted_grant_issuers"] = over_issuers
@@ -1177,7 +1227,7 @@ def _validate_negative_conformance_cases(
     # on dependency cycles, unsupported semantics, conflicting duplicate observation identities,
     # inconsistent as-of contexts (evaluation_tick < window_end_tick), and 65 trusted_grant_issuers.
     reg_doc = _load_strict_json(Path(__file__).resolve().parent / OBLIGATION_REGISTRY_FILENAME)
-    merge_builtins = reg_doc["evaluator_semantics"]["axio.merge.eval/1"]["builtin_obligations"]  # type: ignore[index]
+    merge_builtins = _merge_builtins(reg_doc)
     eval_error_schema = schemas["evaluation-error.schema.json"]
 
     mut_cycle = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
@@ -1289,7 +1339,9 @@ def _validate_negative_conformance_cases(
         if cand_jcs != baseline_perm_jcs:
             raise ContractValidationError("3-observation permutation altered canonical MergeReceipt")
 
-    base_digest = compute_merge_evaluation_input_digest(by_id["merge-input-valid"]["document"])
+    # The positive merge vector has already passed schema verification.
+    base_input = cast(dict[str, object], by_id["merge-input-valid"]["document"])
+    base_digest = compute_merge_evaluation_input_digest(base_input)
     mut_unused_prod = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
     mut_unused_prod["context"]["trusted_producers"]["security"] = ["sec-bot"]
     mut_unused_iss = json.loads(json.dumps(by_id["merge-input-valid"]["document"]))
@@ -1348,19 +1400,21 @@ def _parse_graphql_sdl(
         obj_match = re.match(r"^(input|type)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{$", line)
         if obj_match:
             current_kind = "object"
-            current_name = obj_match.group(2)
-            if current_name in object_types or current_name in enums:
+            name = obj_match.group(2)
+            current_name = name
+            if name in object_types or name in enums:
                 raise ContractValidationError(f"duplicate GraphQL SDL declaration: {current_name}")
-            object_types[current_name] = {}
+            object_types[name] = {}
             continue
 
         enum_match = re.match(r"^enum\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{$", line)
         if enum_match:
             current_kind = "enum"
-            current_name = enum_match.group(1)
-            if current_name in object_types or current_name in enums:
+            name = enum_match.group(1)
+            current_name = name
+            if name in object_types or name in enums:
                 raise ContractValidationError(f"duplicate GraphQL SDL declaration: {current_name}")
-            enums[current_name] = []
+            enums[name] = []
             continue
 
         if current_kind == "object" and current_name is not None:
@@ -1383,13 +1437,13 @@ def _parse_graphql_sdl(
 
 
 def _schema_property_allows_null(prop_schema: object) -> bool:
-    if not isinstance(prop_schema, dict):
+    if not _is_object(prop_schema):
         return False
     if prop_schema.get("type") == "null":
         return True
     one_of = prop_schema.get("oneOf")
-    if isinstance(one_of, list):
-        return any(isinstance(b, dict) and b.get("type") == "null" for b in one_of)
+    if _is_array(one_of):
+        return any(_is_object(b) and b.get("type") == "null" for b in one_of)
     return False
 
 
@@ -1413,9 +1467,9 @@ def _validate_sdl_schema_drift(
 
     def _def(schema_doc: dict[str, object], name: str) -> dict[str, object]:
         defs = schema_doc.get("$defs")
-        if not isinstance(defs, dict) or not isinstance(defs.get(name), dict):
+        if not _is_object(defs) or not _is_object(definition := defs.get(name)):
             raise ContractValidationError(f"missing $defs.{name} in {schema_doc.get('$id')}")
-        return defs[name]  # type: ignore[return-value]
+        return definition
 
     type_mappings: dict[str, list[tuple[str, dict[str, object]]]] = {
         "Subject": [("merge-input.schema.json/$defs/subject", _def(merge_input, "subject"))],
@@ -1484,11 +1538,11 @@ def _validate_sdl_schema_drift(
         sdl_fields = object_types[type_name]
         for label, schema_node in targets:
             props = schema_node.get("properties")
-            if not isinstance(props, dict):
+            if not _is_object(props):
                 raise ContractValidationError(f"{label}: missing properties object")
             required_list = schema_node.get("required")
-            required_set = (
-                set(required_list) if isinstance(required_list, list) else set()
+            required_set: set[object] = (
+                set(required_list) if _is_array(required_list) else set()
             )
             sdl_names = set(sdl_fields.keys())
             schema_names = set(props.keys())
@@ -1538,8 +1592,9 @@ def _validate_sdl_schema_drift(
     ]
     for label, schema_node, field_name, exp_req, exp_null in extra_wire_contracts:
         props = schema_node.get("properties")
-        req_set = set(schema_node.get("required") or [])  # type: ignore[arg-type]
-        if not isinstance(props, dict) or field_name not in props:
+        # JSON Schema defines required as an array of property names.
+        req_set = set(cast(list[str], schema_node.get("required") or []))
+        if not _is_object(props) or field_name not in props:
             raise ContractValidationError(f"{label}: missing expected property {field_name!r}")
         got = (field_name in req_set, _schema_property_allows_null(props[field_name]))
         if got != (exp_req, exp_null):
@@ -1549,7 +1604,7 @@ def _validate_sdl_schema_drift(
             )
 
     obs_props = _def(merge_input, "observation").get("properties")
-    collection_schema = obs_props["collection"] if isinstance(obs_props, dict) else {}
+    collection_schema: object = obs_props["collection"] if _is_object(obs_props) else {}
     enum_mappings: dict[str, list[tuple[str, object]]] = {
         "ObligationState": [
             ("receipt.schema.json/$defs/obligation_state", _def(receipt, "obligation_state").get("enum")),
@@ -1564,7 +1619,7 @@ def _validate_sdl_schema_drift(
         "CollectionState": [
             (
                 "merge-input.schema.json/$defs/observation.properties.collection",
-                collection_schema.get("enum") if isinstance(collection_schema, dict) else None,
+                collection_schema.get("enum") if _is_object(collection_schema) else None,
             ),
         ],
     }
@@ -1576,7 +1631,7 @@ def _validate_sdl_schema_drift(
     for enum_name, targets in enum_mappings.items():
         sdl_vals = enums[enum_name]
         for label, schema_vals in targets:
-            if not isinstance(schema_vals, list) or sdl_vals != schema_vals:
+            if not _is_array(schema_vals) or sdl_vals != schema_vals:
                 raise ContractValidationError(
                     f"SDL<->JSON Schema enum drift on {enum_name} ({label}): "
                     f"sdl={sdl_vals!r}, schema={schema_vals!r}"
