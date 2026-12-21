@@ -11,14 +11,68 @@ enum Runtime {
 
 use Runtime::{Fail, Missing, Pass};
 
-fn inputs(_file: Runtime, _ci: Runtime, _schema: &str) -> [Value; 2] {
-    [Value::Null, Value::Null]
+fn inputs(file: Runtime, ci: Runtime, schema: &str) -> [Value; 2] {
+    let mut frozen = crate::frozen_inputs();
+    assert_eq!(frozen["context"]["evaluation_tick"], 20);
+    for family in FAMILIES {
+        assert_eq!(
+            frozen["context"]["trusted_producers"][family],
+            json!(["fixture-collector", "outside-collector"])
+        );
+    }
+    frozen["schema"] = json!(schema);
+    let saved: Value = serde_json::from_slice(crate::FIRST_PARTY).unwrap();
+    assert_eq!(saved["subject"], frozen["subject"]);
+    assert_eq!(crate::facts(&saved), crate::facts(&crate::wire()));
+    let mut direct = frozen.clone();
+    direct["observations"] = saved["observations"].clone();
+    let rows = direct["observations"].as_array_mut().unwrap();
+    match file {
+        Pass => {}
+        Fail => {
+            rows.iter_mut()
+                .find(|r| r["obligation"] == "runtime")
+                .unwrap()["outcome"] = json!("fail");
+        }
+        Missing => rows.retain(|r| r["obligation"] != "runtime"),
+    }
+
+    let mut report: Value = serde_json::from_slice(crate::JOBS).unwrap();
+    let jobs = report["jobs"].as_array_mut().unwrap();
+    match ci {
+        Pass => {}
+        Fail => {
+            jobs.iter_mut()
+                .find(|job| job["name"] == "runtime")
+                .unwrap()["conclusion"] = json!("failure");
+        }
+        Missing => jobs.retain(|job| job["name"] != "runtime"),
+    }
+    let imported = crate::import_jobs(frozen.clone(), &report).expect("valid CI job report");
+    for input in [&direct, &imported] {
+        let mut envelope = input.clone();
+        envelope
+            .as_object_mut()
+            .unwrap()
+            .remove("observations")
+            .unwrap();
+        assert_eq!(envelope, frozen);
+    }
+    println!(
+        "{}",
+        json!({"probe":"ax06-pair","file":direct,"ci":imported,"jobs":report})
+    );
+    [direct, imported]
 }
 
 fn check(input: &Value, expected: Runtime, producer: &str) -> Value {
     let rows = input["observations"]
         .as_array()
         .expect("adapter observations");
+    assert_eq!(
+        rows.len(),
+        FAMILIES.len() - usize::from(expected == Missing)
+    );
     assert!(rows.iter().all(|row| row["producer"] == producer));
     let bytes = evaluated_receipt(
         &serde_json::to_vec(input).unwrap(),
@@ -67,32 +121,27 @@ fn compare(file: Runtime, ci: Runtime) -> [Value; 2] {
 }
 
 #[test]
-#[ignore = "AX06 RED, awaiting paired adapter inputs"]
 fn paired_success() {
     compare(Pass, Pass);
 }
 
 #[test]
-#[ignore = "AX06 RED, awaiting paired adapter inputs"]
 fn paired_adverse() {
     compare(Fail, Fail);
 }
 
 #[test]
-#[ignore = "AX06 RED, awaiting paired adapter inputs"]
 fn paired_absence() {
     compare(Missing, Missing);
 }
 
 #[test]
-#[ignore = "AX06 RED, awaiting paired adapter inputs"]
 fn one_sided_failure_changes_only_that_decision() {
     compare(Pass, Fail);
     compare(Fail, Pass);
 }
 
 #[test]
-#[ignore = "AX06 RED, awaiting paired adapter inputs"]
 fn optional_attestation_preserves_both_decisions() {
     for (mut input, producer) in compare(Pass, Pass)
         .into_iter()
@@ -114,7 +163,6 @@ fn optional_attestation_preserves_both_decisions() {
 }
 
 #[test]
-#[ignore = "AX06 RED, awaiting paired adapter inputs"]
 fn unsupported_wire_version_never_yields_a_decision() {
     for input in inputs(Pass, Pass, "axio.release.input/2") {
         assert_eq!(input["schema"], "axio.release.input/2");

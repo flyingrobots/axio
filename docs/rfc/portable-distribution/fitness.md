@@ -1,6 +1,6 @@
 ---
 title: Check the distribution boundary against HEXAGON
-summary: Repeat the six offline AX05 experiments and distinguish independent release replay from a second call to the same kernel.
+summary: Repeat AX05 fitness checks and the AX06 file and CI comparison under fixed trust.
 type: how-to
 visibility: public
 created: 2026-12-21T01:07:09-08:00
@@ -23,7 +23,7 @@ cargo test --offline --locked -p axio --test m3_release_acceptance m3_golden_exa
 cargo test --offline --locked -p axio --test distribution_hexagon -- --show-output
 ```
 
-_Listing 1.1. The two quickstart tests and all 18 fitness checks passed locally with zero ignored tests. The last command prints the observations grouped by test._
+_Listing 1.1. The two quickstart tests and all 24 AX05 and AX06 checks passed locally with zero ignored tests. The last command prints the observations grouped by test._
 
 Each evaluation runs in a new directory with a cleared environment and an empty executable search directory. The verifier gets a fresh copy of the bundle, receipt and six payloads. The Python process also gets its script and the public registry. It runs with isolated imports, site packages disabled and bytecode writes disabled. The test harness itself uses Cargo and Python. This setup exercises file and environment isolation on the host. It provides no network or filesystem sandbox.
 
@@ -59,6 +59,27 @@ _Listing 3.1. The fixture reproduced exactly. The SHA-256 of the checked-in inpu
 If the comparison fails, inspect the candidate and the fixed subject and manifest digests before changing the fixture. For a dependency failure, review the normal and build edges with `cargo tree --offline --locked -p axio-core --edges normal,build`. The [Python inspection](../../../tests/hexagon/imports.py) checks direct import declarations. Dynamic imports, native linkage, other targets and independent human authorship remain outside that check.
 
 The experiment covers the public release boundary. Use [AX04 replay](projection.md#4-replay-a-historical-decision) to reconstruct the full profile from original records. No live CI report, authenticated collector, enforcement or publication was involved. The [existing controller](../../adr/portable-distribution/eligibility.md) retains authority.
+
+## 4. Compare two adapters under the same policy
+
+Run `cargo test --offline --locked -p axio --test distribution_hexagon differential -- --show-output` at the revision under review. Retain the revision, the [paired test source](../../../tests/hexagon/differential.rs) and the transcript together. Each `ax06-pair` record includes the raw job report and both submitted envelopes before any optional attestation upgrade. The evaluator records input and receipt hashes for each invocation.
+
+The file path takes observations from the [first-party input](fixtures/complete/release-input.json). The CI importer reads [job conclusions](../../../tests/hexagon/jobs.json) in a different order. Both use the [public fixture](../../../tests/hexagon/public-wire.json) for the subject, policy and trust at tick 20. Each receipt must cite its own observation identities. The input and evidence digests differ across producers.
+
+Table 4.1 shows the expected results. Each path checks all seven obligations against its own input. The six other families remain met in every v1 case.
+
+| Runtime input | Evaluator exit | Runtime state and reason | Ordinary and effective eligibility |
+| --- | --- | --- | --- |
+| Success | 0 | met, `evidence.satisfied` | Both true |
+| Failure | 1 | failed, `evidence.adverse` | Both false |
+| Absent | 1 | unknown, `evidence.missing` with no evidence | Both false |
+| Unsupported input schema v2 | 2 | `input.unsupported_schema` without a receipt | No decision |
+
+_Table 4.1. The evaluator exit belongs to one submission. A successful test run includes expected refusals._
+
+Change only one side to failure and then reverse the sides. Only the changed side loses eligibility. Adding optional `attestation_uri` values to each successful v1 submission changes its input and evidence digests while preserving the obligation results. The v2 control changes the release envelope version, leaving the synthetic job format alone.
+
+These checks exercise synthetic observations. A live comparison still needs the frozen candidate export, the current controller’s decision and independent examination of discrepancies. The controller retains authority.
 
 ### Colophon
 

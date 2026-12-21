@@ -2,6 +2,7 @@
 
 mod ci;
 mod dependencies;
+mod differential;
 mod files;
 
 pub(super) use dependencies::{checker_imports, dependencies};
@@ -42,4 +43,3 @@ pub(super) fn pure_receipt(input: &Value) -> Value {
     );
     receipt
 }
-mod differential;
