@@ -497,3 +497,19 @@ fn an_empty_observation_set_cannot_establish_a_single_key() {
     );
     assert!(matches!(report.rows[3], KeyBinding::Excluded));
 }
+
+// Fixture protocol §4 excludes separators from canonical observation bytes.
+#[test]
+#[ignore = "AX02 red until JSON separators are excluded"]
+fn separator_whitespace_preserves_repeated_observations() {
+    let original = std::str::from_utf8(MISSING).unwrap();
+    let separated = original.replace("},\n", "} \t,\n");
+    let record = separated.as_bytes();
+    assert_ne!(record, MISSING);
+    let report = bind_distribution(&files(record), &capture(record)).unwrap();
+    let join: Value = serde_json::from_slice(fixture!("missing-windows/join.json")).unwrap();
+    assert_eq!(report.record, record);
+    assert_eq!(report.record_digest, join["record_sha256"]);
+    assert!(matches!(&report.rows[6], KeyBinding::Bound(item)
+        if item.row == 6 && item.repeats == [22]));
+}
