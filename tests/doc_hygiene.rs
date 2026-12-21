@@ -1388,19 +1388,7 @@ fn maintained_markdown_conforms_to_markdown_and_documentation_standards() -> Res
         let body_offset = match parse_frontmatter(&lines) {
             Ok((fm, offset)) => {
                 validate_frontmatter(doc, &fm, &mut errors);
-                if fm
-                    .get("authors")
-                    .is_some_and(|a| a.contains("Gemini") || a.contains("Antigravity"))
-                {
-                    let lower = content.to_ascii_lowercase();
-                    if !lower.contains("ready for human")
-                        && !lower.contains("not yet human-reviewed")
-                    {
-                        errors.push(format!(
-                            "{doc}: agent-authored page must disclose pending human review (`ready for human review` / `not yet human-reviewed`)"
-                        ));
-                    }
-                }
+                validate_agent_credit(doc, &fm, &content, &mut errors);
                 offset
             }
             Err(err) => {
@@ -1603,4 +1591,68 @@ fn collect_prose_link_targets(markdown: &str) -> BTreeSet<String> {
         }
     }
     targets
+}
+
+fn validate_agent_credit(
+    doc: &str,
+    fm: &BTreeMap<String, String>,
+    content: &str,
+    errors: &mut Vec<String>,
+) {
+    if fm
+        .get("authors")
+        .is_some_and(|a| a.contains("Gemini") || a.contains("Antigravity"))
+    {
+        let lower = content.to_ascii_lowercase();
+        if !lower.contains("ready for human") && !lower.contains("not yet human-reviewed") {
+            errors.push(format!(
+                            "{doc}: agent-authored page must disclose pending human review (`ready for human review` / `not yet human-reviewed`)"
+                        ));
+        }
+    }
+}
+
+#[test]
+#[ignore = "issue #69 regression reproduced before correction"]
+fn shell_hash_inside_a_word_keeps_the_expansion_visible() {
+    let mut errors = Vec::new();
+    let lines = ["```bash", "printf '%s' prefix#$SCHEMA # $COMMENT", "```"].map(str::to_owned);
+    validate_shell_fence("docs/quickstart.md", 1, &lines, &mut errors);
+    assert_eq!(errors.len(), 1);
+    assert!(errors.iter().any(|e| e.contains("$SCHEMA")));
+}
+
+#[test]
+#[ignore = "issue #69 regression reproduced before correction"]
+fn spine_normalizes_relative_components_without_matching_sibling_routes() {
+    let sibling = collect_prose_link_targets("[other](../experiments/m0/README.md)");
+    assert!(!sibling.contains("m0/README.md"));
+    for route in ["./m0/README.md#intro", "profiles/../m0/README.md"] {
+        assert!(
+            collect_prose_link_targets(&format!("[charter]({route})")).contains("m0/README.md"),
+            "{route}"
+        );
+    }
+}
+
+#[test]
+#[ignore = "issue #69 regression reproduced before correction"]
+fn agent_credit_cannot_disappear_with_the_authors_field() {
+    let mut errors = Vec::new();
+    validate_agent_credit(
+        "docs/quickstart.md",
+        &BTreeMap::new(),
+        "No credit.",
+        &mut errors,
+    );
+    assert!(errors.iter().any(|e| e.contains("authors")));
+}
+
+#[test]
+#[ignore = "issue #69 regression reproduced before correction"]
+fn agent_disclosure_applies_to_codex() {
+    let authors = BTreeMap::from([("authors".to_owned(), "[Codex]".to_owned())]);
+    let mut errors = Vec::new();
+    validate_agent_credit("guide.md", &authors, "No disclosure.", &mut errors);
+    assert!(errors.iter().any(|e| e.contains("pending human review")));
 }
