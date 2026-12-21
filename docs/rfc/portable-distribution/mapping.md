@@ -4,7 +4,6 @@ summary: Review the proposed mapping of an omitted platform into a closed Axio v
 type: reference
 visibility: public
 created: 2026-12-20T15:40:26-08:00
-status: draft
 ---
 
 # AX01 mapping fixture for release v1
