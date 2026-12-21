@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from typing import cast
 
 _SIMPLE_ESCAPES: dict[str, str] = {
     '"': '\\"',
@@ -119,9 +120,11 @@ def canonicalize(value: object) -> str:
     if isinstance(value, str):
         return _encode_string(value)
     if isinstance(value, Mapping):
-        return _encode_mapping(value)
+        # The encoder checks each key before treating it as text.
+        return _encode_mapping(cast(Mapping[object, object], value))
     if isinstance(value, (list, tuple)):
-        return _encode_sequence(value)
+        # Both accepted containers expose a read-only sequence of arbitrary items.
+        return _encode_sequence(cast(Sequence[object], value))
     raise TypeError(f"unsupported JSON value type: {type(value).__name__}")
 
 

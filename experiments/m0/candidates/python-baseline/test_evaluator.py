@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import cast
 
 import evaluator
 import jcs
@@ -189,6 +190,11 @@ class TestJcsCanonicalization(unittest.TestCase):
                 jcs.canonicalize(bad)
 
 
+def obligations(receipt: dict[str, object]) -> list[dict[str, object]]:
+    # Callers check for exit code 0, which returns a receipt with an obligation list.
+    return cast(list[dict[str, object]], receipt["obligations"])
+
+
 class TestEvaluatorSemantics(unittest.TestCase):
     """Oracle: docs/m0/cases.csv and M0.2 experimental contract."""
 
@@ -204,7 +210,7 @@ class TestEvaluatorSemantics(unittest.TestCase):
         self.assertIs(receipt["effective_eligibility"], True)
         self.assertIsNone(receipt["exception"])
         self.assertEqual(
-            receipt["obligations"],
+            obligations(receipt),
             [
                 {
                     "evidence": ["c2"],
@@ -233,7 +239,7 @@ class TestEvaluatorSemantics(unittest.TestCase):
         self.assertIs(receipt["ordinary_eligibility"], False)
         self.assertIs(receipt["effective_eligibility"], False)
         self.assertEqual(
-            receipt["obligations"][0],
+            obligations(receipt)[0],
             {
                 "evidence": ["f2"],
                 "id": "ci",
@@ -248,7 +254,7 @@ class TestEvaluatorSemantics(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIs(receipt["ordinary_eligibility"], False)
         self.assertEqual(
-            receipt["obligations"][1],
+            obligations(receipt)[1],
             {
                 "evidence": [],
                 "id": "review",
@@ -265,8 +271,8 @@ class TestEvaluatorSemantics(unittest.TestCase):
         code, receipt = evaluator.evaluate_document(doc)
         self.assertEqual(code, 0)
         self.assertIs(receipt["ordinary_eligibility"], True)
-        self.assertEqual(len(receipt["obligations"]), 1)
-        self.assertEqual(receipt["obligations"][0]["id"], "ci")
+        self.assertEqual(len(obligations(receipt)), 1)
+        self.assertEqual(obligations(receipt)[0]["id"], "ci")
 
     def test_subject_mismatches_make_observation_inapplicable(self) -> None:
         for field, bad_value in (
@@ -286,7 +292,7 @@ class TestEvaluatorSemantics(unittest.TestCase):
                 )
                 code, receipt = evaluator.evaluate_document(doc)
                 self.assertEqual(code, 0)
-                self.assertEqual(receipt["obligations"][0]["state"], "unknown")
+                self.assertEqual(obligations(receipt)[0]["state"], "unknown")
                 self.assertIs(receipt["ordinary_eligibility"], False)
 
     def test_incomplete_collection_cannot_establish_obligation(self) -> None:
@@ -298,7 +304,7 @@ class TestEvaluatorSemantics(unittest.TestCase):
         )
         code, receipt = evaluator.evaluate_document(doc)
         self.assertEqual(code, 0)
-        self.assertEqual(receipt["obligations"][0]["state"], "unknown")
+        self.assertEqual(obligations(receipt)[0]["state"], "unknown")
         self.assertIs(receipt["ordinary_eligibility"], False)
 
     def test_untrusted_producer_is_ignored(self) -> None:
@@ -310,7 +316,7 @@ class TestEvaluatorSemantics(unittest.TestCase):
         )
         code, receipt = evaluator.evaluate_document(doc)
         self.assertEqual(code, 0)
-        self.assertEqual(receipt["obligations"][1]["state"], "unknown")
+        self.assertEqual(obligations(receipt)[1]["state"], "unknown")
         self.assertIs(receipt["ordinary_eligibility"], False)
 
     def test_freshness_window_bounds_are_inclusive(self) -> None:
@@ -329,7 +335,7 @@ class TestEvaluatorSemantics(unittest.TestCase):
                 )
                 code, receipt = evaluator.evaluate_document(doc)
                 self.assertEqual(code, 0)
-                self.assertEqual(receipt["obligations"][1]["state"], expected_state)
+                self.assertEqual(obligations(receipt)[1]["state"], expected_state)
 
     def test_higher_attempt_supersedes_earlier_success(self) -> None:
         doc = make_input(
@@ -341,8 +347,8 @@ class TestEvaluatorSemantics(unittest.TestCase):
         )
         code, receipt = evaluator.evaluate_document(doc)
         self.assertEqual(code, 0)
-        self.assertEqual(receipt["obligations"][0]["state"], "failed")
-        self.assertEqual(receipt["obligations"][0]["evidence"], ["f2"])
+        self.assertEqual(obligations(receipt)[0]["state"], "failed")
+        self.assertEqual(obligations(receipt)[0]["evidence"], ["f2"])
         self.assertIs(receipt["ordinary_eligibility"], False)
 
     def test_same_attempt_contradiction_yields_unknown_with_sorted_evidence(
@@ -358,7 +364,7 @@ class TestEvaluatorSemantics(unittest.TestCase):
         code, receipt = evaluator.evaluate_document(doc)
         self.assertEqual(code, 0)
         self.assertEqual(
-            receipt["obligations"][0],
+            obligations(receipt)[0],
             {
                 "evidence": ["c2", "c5"],
                 "id": "ci",
@@ -377,8 +383,8 @@ class TestEvaluatorSemantics(unittest.TestCase):
         )
         code, receipt = evaluator.evaluate_document(doc)
         self.assertEqual(code, 0)
-        self.assertEqual(receipt["obligations"][1]["state"], "failed")
-        self.assertEqual(receipt["obligations"][1]["reason"], "evidence.failed")
+        self.assertEqual(obligations(receipt)[1]["state"], "failed")
+        self.assertEqual(obligations(receipt)[1]["reason"], "evidence.failed")
         self.assertIs(receipt["ordinary_eligibility"], False)
 
     def test_authorized_exception_establishes_effective_eligibility_only(self) -> None:
@@ -391,7 +397,7 @@ class TestEvaluatorSemantics(unittest.TestCase):
         )
         code, receipt = evaluator.evaluate_document(doc)
         self.assertEqual(code, 0)
-        self.assertEqual(receipt["obligations"][0]["state"], "failed")
+        self.assertEqual(obligations(receipt)[0]["state"], "failed")
         self.assertIs(receipt["ordinary_eligibility"], False)
         self.assertIs(receipt["effective_eligibility"], True)
         self.assertEqual(
