@@ -37,8 +37,13 @@ Call [`evaluate_distribution`](../../../crates/axio-adapters/src/distribution/pr
 | Missing observation, incomplete latest attempt or unrecognized latest outcome | `Missing`, `Incomplete` or `Unrecognized` | `unknown` unless another key in the family fails |
 | Policy excludes vendor approval | `Excluded` with issuer and reason | Vendor coverage still applies. No new receipt state |
 | Missing payload, mismatched capture or unsupported revision | Operational error | No receipt |
+| Contradictory success template or a projected input exceeding 16 MiB | Operational error | No receipt |
 
 _Table 2.1. The AX03 truth table distinguishes confirmed adverse facts, unresolved evidence, authorized exclusions and faults that prevent evaluation._
+
+A pinned template can name states and diagnostics. It must still describe the scenario. Refusal and preview preserve state. Creation changes it. Installation runs outside the workspace, and installed creation uses the package. Successful operations exit with zero. Isolation hides the forbidden tool and detects its deliberate injection. Regeneration requires at least two clean runs, all matching, with an unchanged checkout. Governance counts must be zero, including the vendor count under this exclusion.
+
+If the policy expects outside installation and the observation shows inside installation, the key fails. If the policy itself calls inside installation a success, evaluation stops with a policy error. The adapter also measures the compact v1 representation before copying repeated strings into family claims. Both input and receipt must fit the public reader's 16 MiB limit.
 
 Inspect `rows` in expected-key order. Each `observation_rows` list points to all matching one-based positions in the original record. The `current_rows` list keeps the first position of each byte-distinct observation at the highest attempt within that key. The adapter validates earlier attempts too. A new attempt cannot supersede another participant or platform.
 

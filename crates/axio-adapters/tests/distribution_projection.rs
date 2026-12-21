@@ -403,7 +403,6 @@ fn repinned_evaluation(
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint for review findings"]
 fn repinning_cannot_turn_adverse_effects_into_success() {
     let cases = [
         ("install", json!({"outside_workspace":false})),
@@ -482,7 +481,6 @@ fn with_repository_length(length: usize) -> Result<DistributionEvaluation, Distr
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint for review findings"]
 fn projection_respects_the_replay_readers_byte_limit() {
     // The complete fixture repeats the repository in its subject and seven claims.
     let base = encode_canonical_jcs(&evaluate(COMPLETE).input)

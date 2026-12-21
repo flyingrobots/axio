@@ -11,6 +11,8 @@ use axio_core::{
 use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
 
+mod wire;
+
 /// Result for one key in the independently frozen matrix.
 #[derive(Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -104,6 +106,7 @@ pub fn evaluate_distribution(
             return Err(DistributionError::Evaluation(Box::new(error)));
         }
     };
+    wire::check_receipt(&receipt)?;
     Ok(DistributionEvaluation {
         record_digest: checked.record_digest,
         missing_inventory,
@@ -119,15 +122,12 @@ fn evaluate_keys(
     missing_inventory: &[String],
 ) -> Result<Vec<KeyOutcome>, BindingError> {
     let policy = &checked.policy;
-    // A policy can choose the protected state but cannot make a write a refusal.
-    for control in ["transition", "capability", "tool"] {
-        let template = policy
-            .expected_evidence
-            .get(control)
-            .ok_or(BindingError::PolicyMismatch)?;
-        if template.get("before") != template.get("after") {
-            return Err(BindingError::PolicyMismatch);
-        }
+    if !policy
+        .expected_evidence
+        .iter()
+        .all(|(control, fields)| valid_success(control, fields))
+    {
+        return Err(BindingError::PolicyMismatch);
     }
     let keys = &checked.matrix.rows;
     let mut histories = keys.each_ref().map(|_| Vec::new());
@@ -212,6 +212,46 @@ fn assess(
     )
 }
 
+// AX01 binding already checked the full set of keys, field types and package.
+// A pin chooses the expected values within a scenario, never its opposite.
+fn valid_success(control: &str, fields: &BTreeMap<String, serde_json::Value>) -> bool {
+    use serde_json::Value;
+
+    let number = |key: &str| fields.get(key).and_then(Value::as_i64);
+    let flag = |key: &str| fields.get(key).and_then(Value::as_bool);
+    let named = |key: &str| {
+        fields
+            .get(key)
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.trim().is_empty())
+    };
+    let state = |changed| {
+        named("before")
+            && named("after")
+            && (fields.get("before") != fields.get("after")) == changed
+    };
+    match control {
+        "install" => number("exit") == Some(0) && flag("outside_workspace") == Some(true),
+        "isolate" => {
+            flag("forbidden_tool_visible") == Some(false)
+                && flag("injection_detected") == Some(true)
+        }
+        "transition" | "capability" | "tool" => state(false) && named("diagnostic"),
+        "read" => number("exit") == Some(0) && state(false),
+        "mutate" => number("exit") == Some(0) && state(true),
+        "source" => number("exit") == Some(0) && state(true) && flag("from_package") == Some(true),
+        "regenerate" => {
+            number("clean_runs").is_some_and(|n| n >= 2 && number("matching_runs") == Some(n))
+                && flag("checkout_changed") == Some(false)
+        }
+        "license" => number("unresolved") == Some(0) && number("violations") == Some(0),
+        "sources" => number("unclassified") == Some(0) && number("unapproved") == Some(0),
+        // The only AX01 vendor approval exclusion requires zero vendors.
+        "vendor-coverage" => number("unlisted") == Some(0) && number("vendors") == Some(0),
+        _ => false,
+    }
+}
+
 fn family_claim(keys: &[&KeyDisposition]) -> Option<(CollectionState, &'static str)> {
     if keys.iter().all(|k| matches!(k, KeyDisposition::Missing)) {
         None
@@ -250,7 +290,7 @@ fn project(checked: &CheckedCapture, rows: &[KeyOutcome]) -> Result<ReleaseInput
         trusted_producers: policy
             .required
             .iter()
-            .map(|id| (id.clone(), vec![checked.policy.collector.clone()]))
+            .map(|id| (id.clone(), vec![String::new()]))
             .collect(),
         trusted_grant_issuers: Vec::new(),
     };
@@ -265,14 +305,17 @@ fn project(checked: &CheckedCapture, rows: &[KeyOutcome]) -> Result<ReleaseInput
             ))
         })
         .collect();
-    Ok(ReleaseInput {
-        schema: RELEASE_INPUT_SCHEMA.to_owned(),
-        subject: checked.subject.clone(),
-        context,
-        policy,
-        observations,
-        grant: None,
-    })
+    wire::expand(
+        ReleaseInput {
+            schema: RELEASE_INPUT_SCHEMA.to_owned(),
+            subject: checked.subject.clone(),
+            context,
+            policy,
+            observations,
+            grant: None,
+        },
+        &checked.policy.collector,
+    )
 }
 
 fn release_policy(checked: &CheckedCapture, required: Vec<String>) -> Policy {
@@ -306,12 +349,13 @@ fn family_observation(
     ReleaseObservation {
         identity: format!("ax-evidence/1:{family}:{}", checked.record_digest),
         obligation: family.to_owned(),
-        producer: checked.policy.collector.clone(),
+        // Fill repeated strings only after wire::expand has measured the bundle.
+        producer: String::new(),
         subject_id: subject.id.clone(),
-        repository: subject.repository.clone(),
-        version: subject.version.clone(),
-        source_commit: subject.source_commit.clone(),
-        target_registry: subject.target_registry.clone(),
+        repository: String::new(),
+        version: String::new(),
+        source_commit: String::new(),
+        target_registry: String::new(),
         artifact_manifest_digest: digest.to_owned(),
         attempt: checked.record.attempt,
         tick: checked.record.tick,
