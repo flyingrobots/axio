@@ -1,0 +1,16 @@
+{
+  "issuer": "outside-collector",
+  "candidate": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+  "manifest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+  "attempt": 1,
+  "tick": 20,
+  "jobs": [
+    {"name": "runtime", "id": "outside/runtime/1", "conclusion": "success"},
+    {"name": "installation", "id": "outside/installation/1", "conclusion": "success"},
+    {"name": "refusal", "id": "outside/refusal/1", "conclusion": "success"},
+    {"name": "inventory", "id": "outside/inventory/1", "conclusion": "success"},
+    {"name": "governance", "id": "outside/governance/1", "conclusion": "success"},
+    {"name": "isolation", "id": "outside/isolation/1", "conclusion": "success"},
+    {"name": "generation", "id": "outside/generation/1", "conclusion": "success"}
+  ]
+}

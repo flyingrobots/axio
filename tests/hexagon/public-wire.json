@@ -1,0 +1,262 @@
+{
+  "schema": "axio.release.input/1",
+  "subject": {
+    "repository": "example/demo",
+    "source_commit": "1111111111111111111111111111111111111111",
+    "version": "1.0.0",
+    "target_registry": "example.invalid",
+    "artifacts": [
+      {
+        "name": "archive",
+        "size_bytes": 7,
+        "sha256": "0eb3e36bfb24dcd9bb1d1bece1531216b59539a8fde17ee80224af0653c92aa3"
+      },
+      {
+        "name": "contract",
+        "size_bytes": 8,
+        "sha256": "cc8321d6375c494d043fdd0260f21bc0ec51dacc9f6abb7f909cdcd3041b78bf"
+      },
+      {
+        "name": "linux",
+        "size_bytes": 5,
+        "sha256": "caf90169eefa5f807d577486b9f795ab86ae2983c5c20806cff959117e90af18"
+      },
+      {
+        "name": "macos",
+        "size_bytes": 5,
+        "sha256": "a0c0485eff9c817deee7190edf264622b1677fc992920657411b36a6aed48f83"
+      },
+      {
+        "name": "package",
+        "size_bytes": 7,
+        "sha256": "bc4a71180870f7945155fbb02f4b0a2e3faa2a62d6d31b7039013055ed19869a"
+      },
+      {
+        "name": "windows",
+        "size_bytes": 7,
+        "sha256": "340d600392818df2413382dc7d8325c360d83ea49a262d31760348484bbc10b5"
+      }
+    ],
+    "id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a"
+  },
+  "context": {
+    "window_start_tick": 10,
+    "window_end_tick": 20,
+    "evaluation_tick": 20,
+    "trusted_producers": {
+      "generation": [
+        "fixture-collector",
+        "outside-collector"
+      ],
+      "governance": [
+        "fixture-collector",
+        "outside-collector"
+      ],
+      "installation": [
+        "fixture-collector",
+        "outside-collector"
+      ],
+      "inventory": [
+        "fixture-collector",
+        "outside-collector"
+      ],
+      "isolation": [
+        "fixture-collector",
+        "outside-collector"
+      ],
+      "refusal": [
+        "fixture-collector",
+        "outside-collector"
+      ],
+      "runtime": [
+        "fixture-collector",
+        "outside-collector"
+      ]
+    },
+    "trusted_grant_issuers": []
+  },
+  "policy": {
+    "id": "hexagon:two-collectors:1",
+    "semantics": "axio.release.eval/1",
+    "required": [
+      "generation",
+      "governance",
+      "installation",
+      "inventory",
+      "isolation",
+      "refusal",
+      "runtime"
+    ],
+    "dependencies": {},
+    "exception_allowed": false,
+    "nonwaivable": [
+      "inventory"
+    ],
+    "obligation_specs": {
+      "generation": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "governance": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "installation": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "inventory": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "isolation": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "refusal": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      },
+      "runtime": {
+        "positive_outcomes": [
+          "pass"
+        ],
+        "adverse_outcomes": [
+          "fail"
+        ]
+      }
+    }
+  },
+  "observations": [
+    {
+      "identity": "outside/generation/1",
+      "obligation": "generation",
+      "producer": "outside-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "version": "1.0.0",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "outside/governance/1",
+      "obligation": "governance",
+      "producer": "outside-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "version": "1.0.0",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "outside/installation/1",
+      "obligation": "installation",
+      "producer": "outside-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "version": "1.0.0",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "outside/inventory/1",
+      "obligation": "inventory",
+      "producer": "outside-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "version": "1.0.0",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "outside/isolation/1",
+      "obligation": "isolation",
+      "producer": "outside-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "version": "1.0.0",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "outside/refusal/1",
+      "obligation": "refusal",
+      "producer": "outside-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "version": "1.0.0",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    },
+    {
+      "identity": "outside/runtime/1",
+      "obligation": "runtime",
+      "producer": "outside-collector",
+      "subject_id": "ax-subject/1:83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a",
+      "repository": "example/demo",
+      "version": "1.0.0",
+      "source_commit": "1111111111111111111111111111111111111111",
+      "target_registry": "example.invalid",
+      "artifact_manifest_digest": "9cb0a52f5a0d57f8b5e526d3f7649caf424a8bd9033622fe20f76fc28ea589c7",
+      "attempt": 1,
+      "tick": 20,
+      "collection": "complete",
+      "outcome": "pass"
+    }
+  ],
+  "grant": null
+}
