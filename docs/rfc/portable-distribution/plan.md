@@ -4,7 +4,6 @@ summary: Proposed controls and evidence for AX01 through AX06 under Axio RFC III
 type: reference
 visibility: public
 created: 2026-12-20T15:38:01-08:00
-status: draft
 ---
 
 # Portable distribution eligibility plan

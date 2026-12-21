@@ -1,6 +1,6 @@
 {
   "format": "ax01-fixture/1",
-  "record_sha256": "f44f8444c48c9cf1b88ae0c2a801cc267b6e137c60f1d7a602886ce283bb6080",
+  "record_sha256": "e40c2c70ac56586564b9bd8f028b3bd9275b45da7fb3f66917118f457c5a93e7",
   "expected_keys_sha256": "2ca76d7d61f43dc3e0caee4b47fb74899f3a15d5ce7e42348cf55c673297be8f",
   "missing_inventory": [],
   "columns": ["expected_row", "observation_rows", "state", "reason"],

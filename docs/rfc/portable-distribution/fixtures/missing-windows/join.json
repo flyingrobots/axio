@@ -1,6 +1,6 @@
 {
   "format": "ax01-fixture/1",
-  "record_sha256": "48b34dd2ee73d2dd4dace904e540302cbb71130ea8b2de904eda05cdaab84269",
+  "record_sha256": "604a77ff25e147d14de410526f8526de48a4fb6631bb810ed7920bf3446a2526",
   "expected_keys_sha256": "2ca76d7d61f43dc3e0caee4b47fb74899f3a15d5ce7e42348cf55c673297be8f",
   "missing_inventory": ["windows"],
   "columns": ["expected_row", "observation_rows", "state", "reason"],

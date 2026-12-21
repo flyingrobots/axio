@@ -8,8 +8,8 @@
     "contracts/v1/obligation-registry.json": "261cd4e05f0e57a66665f65fb4574c9521967e82978609edbbf39cc2906c3eda",
     "contracts/v1/release-input.schema.json": "ed9b3b95aaf4b506ec145230b4da47ab9f4252d237765a42c1ac51048b16eea2",
     "contracts/v1/release-receipt.schema.json": "3a012d96426bbfc5e8c8d754a38c1a0dd2ed383c60640645693f05a5ca71490b",
-    "docs/rfc/portable-distribution/eligibility.md": "39b564d7e2454093c0aa18b1d5d8257d221e557670c33890f8342ee111bcd4ad",
-    "docs/rfc/portable-distribution/mapping.md": "13b954931eb9611bf95f5669d5a823e369aa388785c14e2530343ad176046117"
+    "docs/rfc/portable-distribution/eligibility.md": "8298428d0a7b31ce711960a90d843b951ac8c1d7b757b5840e3e36078bcbc7e8",
+    "docs/rfc/portable-distribution/mapping.md": "419330a49e179a156994ea960fe686dba69737dcd0e330cc317f266b07b37728"
   },
   "semantics": "axio.release.eval/1",
   "source": "package",

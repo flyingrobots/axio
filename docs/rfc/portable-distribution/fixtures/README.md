@@ -4,7 +4,6 @@ summary: Compare two synthetic reports against one frozen matrix and replay the 
 type: how-to
 visibility: public
 created: 2026-12-20T15:50:31-08:00
-status: draft
 ---
 
 # Reproduce the AX01 distribution fixtures
@@ -20,10 +19,10 @@ Run this read-only query from the repository root with jq. It computes set diffe
 ```bash
 set -euo pipefail
 fixtures=docs/rfc/portable-distribution/fixtures
-jq -cs '(.[0].rows - [.[1].exclusions[].key]) as $required |
-  .[2:][] | {reported, received: (.observations | length),
-  distinct: ([.observations[].key] | unique | length),
-  missing: ($required - [.observations[].key])}' \
+jq -cs '{required: (.[0].rows - [.[1].exclusions[].key]), report: .[2:][]} |
+  {reported: .report.reported, received: (.report.observations | length),
+  distinct: ([.report.observations[].key] | unique | length),
+  missing: (.required - [.report.observations[].key])}' \
   "$fixtures/expected-keys.json" "$fixtures/snapshot.json" \
   "$fixtures/complete/record.json" "$fixtures/missing-windows/record.json"
 ```
@@ -60,8 +59,8 @@ _Listing 2.1. Runnable offline replay. Both commands exited 0 and returned `veri
 
 | Projected input and canonical result | Ordinary and effective eligibility | SHA-256 of receipt bytes |
 | --- | --- | --- |
-| [Complete input](complete/release-input.json) and [receipt](complete/release-receipt.json) | Both true | `216a6173b6f358dc622c694fb8080d92a70f7f54c20fc17124f19677eceb0110` |
-| [Missing Windows input](missing-windows/release-input.json) and [receipt](missing-windows/release-receipt.json) | Both false | `24f313fc676423af4de4db78c0f0cb4c904f830077c64f8a9dcfcee00eaa9522` |
+| [Complete input](complete/release-input.json) and [receipt](complete/release-receipt.json) | Both true | `c31a0fd00ef4479e166b7c81a26324a77e10a8ab56b83a4db45ab87a837d36b4` |
+| [Missing Windows input](missing-windows/release-input.json) and [receipt](missing-windows/release-receipt.json) | Both false | `5664a50539567de0dfbfb1fe5fa01cd8d03ea44acca448d0582d7d7b3c15f2c2` |
 
 _Table 2.1. A negative decision can reproduce exactly. Each receipt has a null exception._
 
@@ -81,13 +80,13 @@ The external format `ax01-fixture/1` narrows [the reviewed mapping](../mapping.m
 
 _Table 3.1. The snapshot fixes the expected rows before either report is read. The collector cannot reduce the policy to submitted names._
 
-Let `H` denote SHA-256 of RFC 8785 canonical UTF-8 JSON with no final newline, encoded in lowercase hex. The subject ID is `ax-subject/1:` plus `H(candidate)`. Require the exact value in both the keys and snapshot. Check `expected_keys_sha256` against `H(expected-keys)`. The policy ID is `ax-policy/1:` plus `H(snapshot)`. The snapshot pins the raw bytes of contract files at Axio `e7d90903bf7545df192d288f03bab48a360e8dad`. Use the original file bytes if checkout line endings differ.
+Let `H` denote SHA-256 of RFC 8785 canonical UTF-8 JSON with no final newline, encoded in lowercase hex. The subject ID is `ax-subject/1:` plus `H(candidate)`. Require the exact value in both the keys and snapshot. Check `expected_keys_sha256` against `H(expected-keys)`. The policy ID is `ax-policy/1:` plus `H(snapshot)`. The snapshot pins the raw bytes of contract files at Axio `236119e9084fd97001e5ed12f81c6052f65fc065`. Use the original file bytes if checkout line endings differ.
 
 | Value fixed before collection | Digest |
 | --- | --- |
 | `H(candidate)` | `83c63488d49420626f9f7600d2761ecb2cb9494d95e1382fb24a1ec2ebf4a70a` |
 | `H(expected-keys)` | `2ca76d7d61f43dc3e0caee4b47fb74899f3a15d5ce7e42348cf55c673297be8f` |
-| `H(snapshot)` | `2b0e73510396fa6dbc7028ec7906593873f77b668b90c9b6e43aed0796197d04` |
+| `H(snapshot)` | `1ac2f0ea25ad23151b741743dd55541ec9dea25ce53e6c0cf4ad86888ce1185e` |
 
 _Table 3.2. Shared reference values for the two cases. These digests identify fixture content. Production use would require an independently authenticated policy source._
 
