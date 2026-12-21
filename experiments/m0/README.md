@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [Gemini 3.1 Pro]
 created: 2026-12-14T09:30:00-08:00
-updated: 2026-12-15T01:20:00-08:00
+updated: 2026-12-21T14:53:00Z
 related: [flyingrobots/axio#8, flyingrobots/axio#16, ../../docs/m0/README.md, ../../ROADMAP.md]
 ---
 
@@ -84,12 +84,12 @@ The separate `docs/m0/provider.json` scenario stays excluded from the 18-case ca
 
 ```sh
 cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- provider-demo .
-cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- grade --repo . --out /tmp/m0-grade --candidate "python-baseline=python3 $(pwd)/experiments/m0/candidates/python-baseline/evaluator.py"
+cargo run --manifest-path experiments/m0/harness/Cargo.toml --locked -- grade --repo . --out /tmp/m0-grade --candidate "python-baseline=python3 $(pwd -P)/experiments/m0/candidates/python-baseline/evaluator.py"
 ```
 
 _Listing 6.1. Harness entrypoints for the separate provider-boundary demo and isolated candidate grading._
 
-Passing additional `--candidate` flags grades all three candidates side by side without exposing expected outcomes to any candidate process.
+Run from the repository root in a checkout whose absolute path contains no whitespace. The harness splits each `--candidate` command on whitespace, then launches the evaluator in a fresh working directory. The absolute script path keeps the evaluator reachable. Pass additional `--candidate` flags to compare candidates without exposing expected outcomes.
 
 ## 7. Portability and execution-phase measurements
 

@@ -213,6 +213,6 @@ Taskalisk issue decomposition follows five rules so speculative work never outru
 - Record rejected alternatives and negative results; do not promote architecture claims to implementation facts.
 - Reassess the kill criteria at M0, M1 and before enforcement.
 
-The first actionable task is the M0 experiment charter. Everything else depends on earning the next decision.
+The first actionable task is the M0 experiment charter, and everything else depends on earning the next decision (agent-updated milestone status sections in this roadmap are ready for human review).
 
 **Nothing advances without evidence. That includes Axio itself.**

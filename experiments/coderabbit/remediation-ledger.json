@@ -422,16 +422,17 @@
           "notes": "Arrived 5m17s after PR #64 merged at 2026-12-14T22:11:16Z."
         }
       ],
-      "disposition": "tracked_in_repo",
+      "disposition": "remediated_in_pr",
       "corrective_task_or_pr": "flyingrobots/axio#66",
       "verification_evidence": {
         "status": "verified",
         "references": [
           "issue:flyingrobots/axio#65",
           "pr:flyingrobots/axio#66",
+          "commit:flyingrobots/axio@4545313ea71ec8d5b424e60d5bd64bbe1ce96734",
           "test:pre_ratification_final::adr_status_parser_accepts_both_valid_pairs_and_rejects_quoted_body_mismatches"
         ],
-        "summary": "Replaced substring checks across tests/m0_4_contracts.rs, tests/d1_contract_conformance.rs, and tests/pre_ratification_final.rs with tests/common/mod.rs::validate_adr_ratification_status parsing exact frontmatter status and preamble **Status:** header."
+        "summary": "Replaced substring checks across tests/m0_4_contracts.rs, tests/d1_contract_conformance.rs, and tests/pre_ratification_final.rs with tests/common/mod.rs::validate_adr_ratification_status parsing exact frontmatter status and preamble **Status:** header; merged to main in flyingrobots/axio#66 (4545313ea71ec8d5b424e60d5bd64bbe1ce96734)."
       }
     },
     {
@@ -454,16 +455,17 @@
           "notes": "Arrived 5m17s after PR #64 merged at 2026-12-14T22:11:16Z."
         }
       ],
-      "disposition": "tracked_in_repo",
+      "disposition": "remediated_in_pr",
       "corrective_task_or_pr": "flyingrobots/axio#66",
       "verification_evidence": {
         "status": "verified",
         "references": [
           "issue:flyingrobots/axio#65",
           "pr:flyingrobots/axio#66",
+          "commit:flyingrobots/axio@4545313ea71ec8d5b424e60d5bd64bbe1ce96734",
           "test:pre_ratification_final::decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints"
         ],
-        "summary": "Updated assert_eval_error_exit_2 to verify exact expected reason codes across all seven CLI entry points; doing so exposed and repaired a production serde_json/arbitrary_precision feature-unification defect in StrictJsonVisitor (crates/axio-core/src/parse.rs) where float and unsafe-integer tokens arrived via pseudo-maps and rejected reserved-key spoofing."
+        "summary": "Updated assert_eval_error_exit_2 to verify exact expected reason codes across all seven CLI entry points; doing so exposed and repaired a production serde_json/arbitrary_precision feature-unification defect in StrictJsonVisitor (crates/axio-core/src/parse.rs) where float and unsafe-integer tokens arrived via pseudo-maps and rejected reserved-key spoofing; merged to main in flyingrobots/axio#66 (4545313ea71ec8d5b424e60d5bd64bbe1ce96734)."
       }
     },
     {
@@ -486,16 +488,114 @@
           "notes": "Arrived 5m17s after PR #64 merged at 2026-12-14T22:11:16Z."
         }
       ],
-      "disposition": "tracked_in_repo",
+      "disposition": "remediated_in_pr",
       "corrective_task_or_pr": "flyingrobots/axio#66",
       "verification_evidence": {
         "status": "verified",
         "references": [
           "issue:flyingrobots/axio#65",
           "pr:flyingrobots/axio#66",
+          "commit:flyingrobots/axio@4545313ea71ec8d5b424e60d5bd64bbe1ce96734",
           "test:pre_ratification_final::decision_3_strict_json_decoding_enforced_across_all_seven_cli_entrypoints"
         ],
-        "summary": "Added unsafe-integer cases for diff-policy (policy.unsafe_integer) and verify-release release receipt size_bytes (input.unsafe_integer) in tests/pre_ratification_final.rs."
+        "summary": "Added unsafe-integer cases for diff-policy (policy.unsafe_integer) and verify-release release receipt size_bytes (input.unsafe_integer) in tests/pre_ratification_final.rs; merged to main in flyingrobots/axio#66 (4545313ea71ec8d5b424e60d5bd64bbe1ce96734)."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/axio",
+        "number": 68
+      },
+      "reviewed_head": "01e78a3cf5742aaae3d077e5e3cfcc84e7935489",
+      "finding_id": "cr-axio-68-PRRT_kwDOWTHGrc7EUH5i",
+      "underlying_defect_id": "defect-axio-68-doc-hygiene-datetime-ranges",
+      "defect_description": "tests/doc_hygiene.rs:191-219 checked digit positions without validating ISO 8601 calendar dates, clock bounds, or UTC offset ranges, accepting out-of-range strings such as 2026-99-99T99:99:99Z and +99:99.",
+      "category": "correctness_or_reliability_risk",
+      "severity": "low",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-15T10:01:35Z",
+          "reference": "github:flyingrobots/axio#68#thread_PRRT_kwDOWTHGrc7EUH5i",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Post-merge CodeRabbit review on PR #68."
+        }
+      ],
+      "disposition": "tracked_in_repo",
+      "corrective_task_or_pr": "flyingrobots/axio#70",
+      "verification_evidence": {
+        "status": "verified",
+        "references": [
+          "issue:flyingrobots/axio#69",
+          "pr:flyingrobots/axio#70",
+          "test:doc_hygiene::frontmatter_datetime_validator_rejects_out_of_range_calendar_clock_and_offsets"
+        ],
+        "summary": "Added leap-year-aware calendar date, 24-hour clock, and UTC offset range validation to is_iso8601_with_offset in tests/doc_hygiene.rs."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/axio",
+        "number": 68
+      },
+      "reviewed_head": "01e78a3cf5742aaae3d077e5e3cfcc84e7935489",
+      "finding_id": "cr-axio-68-PRRT_kwDOWTHGrc7EUH59",
+      "underlying_defect_id": "defect-axio-68-doc-hygiene-commonmark-fences",
+      "defect_description": "tests/doc_hygiene.rs:336,1074 required exact delimiter string equality in try_consume_delimited_block and toggled fence state on any fence opener in validate_links_dates_and_paths, mishandling longer closing fences and tilde lines inside backtick fences.",
+      "category": "correctness_or_reliability_risk",
+      "severity": "low",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-15T10:01:35Z",
+          "reference": "github:flyingrobots/axio#68#thread_PRRT_kwDOWTHGrc7EUH59",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Covers coupled CommonMark closing-fence findings PRRT_kwDOWTHGrc7EUH59 and PRRT_kwDOWTHGrc7EUH6U."
+        }
+      ],
+      "disposition": "tracked_in_repo",
+      "corrective_task_or_pr": "flyingrobots/axio#70",
+      "verification_evidence": {
+        "status": "verified",
+        "references": [
+          "issue:flyingrobots/axio#69",
+          "pr:flyingrobots/axio#70",
+          "test:doc_hygiene::fence_and_inline_code_scanners_follow_commonmark_delimiter_rules"
+        ],
+        "summary": "Shared is_fence_closer across try_consume_delimited_block, validate_links_dates_and_paths, and collect_prose_link_targets."
+      }
+    },
+    {
+      "original_pr": {
+        "repository": "flyingrobots/axio",
+        "number": 68
+      },
+      "reviewed_head": "01e78a3cf5742aaae3d077e5e3cfcc84e7935489",
+      "finding_id": "cr-axio-68-PRRT_kwDOWTHGrc7EUH6E",
+      "underlying_defect_id": "defect-axio-68-doc-hygiene-inline-code-and-shell-quoting",
+      "defect_description": "tests/doc_hygiene.rs:558,774,1268 toggled inline code per backtick rather than matching delimiter run lengths, flagged single-quoted shell $ literals, and used substring .contains() on docs/README.md spine routes without checking agent review disclosures.",
+      "category": "correctness_or_reliability_risk",
+      "severity": "low",
+      "independent_detection_history": [
+        {
+          "detector": "coderabbit",
+          "observed_at": "2026-12-15T10:01:35Z",
+          "reference": "github:flyingrobots/axio#68#thread_PRRT_kwDOWTHGrc7EUH6E",
+          "timing_relative_to_merge": "post_merge",
+          "notes": "Covers coupled scanner/conformance findings PRRT_kwDOWTHGrc7EUH6E, PRRT_kwDOWTHGrc7EUH6N, and PRRT_kwDOWTHGrc7EUH6g."
+        }
+      ],
+      "disposition": "tracked_in_repo",
+      "corrective_task_or_pr": "flyingrobots/axio#70",
+      "verification_evidence": {
+        "status": "verified",
+        "references": [
+          "issue:flyingrobots/axio#69",
+          "pr:flyingrobots/axio#70",
+          "test:doc_hygiene::fence_and_inline_code_scanners_follow_commonmark_delimiter_rules",
+          "test:doc_hygiene::contracts_v1_readme_documents_same_attempt_contradiction_rule"
+        ],
+        "summary": "Matched complete backtick delimiter runs in strip_inline_code, excluded single-quoted and escaped shell literals in validate_shell_fence, checked exact parsed link targets on docs/README.md, and enforced pending human review disclosures on agent-authored pages."
       }
     }
   ]

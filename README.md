@@ -107,4 +107,4 @@ The following records define Axio's proposed role in merge decisions.
 
 _Table 3. Start with the ratified founding design; the RFC and ADR apply it without replacing it._
 
-The [documentation index](docs/README.md) links the design records and comparison charter. The binary links the native Parley-vous adapter and runs independently of Taskalisk. Only generation and tests need Wesley.
+The [documentation index](docs/README.md) links the design records and comparison charter. The binary links the native Parley-vous adapter and runs independently of Taskalisk; only generation and tests need Wesley (agent-updated status sections in this README are ready for human review).

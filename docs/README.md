@@ -31,7 +31,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [Release acceptance walkthrough](../examples/release-acceptance/README.md) | Exact-byte M3 release evaluation, verification, and three-fact publication reconciliation example |
 | [M0.2 experiment harness charter](../experiments/m0/README.md) | Blind input assembly, three-candidate isolation, and operational benchmark reproduction |
 | [M0.2 comparative evaluation report](../experiments/m0/REPORT.md) | Unweighted ten-criterion results across Python, Regorus/Rego, and constrained Rust candidates |
-| [Cross-architecture canonical conformance](../experiments/cross-arch/README.md) | Offline Docker and native GitHub Actions `arm64`/`x86_64` RFC 8785 digest parity evidence |
+| [Cross-architecture canonical conformance](../experiments/cross-arch/README.md) | Offline Docker parity (`linux/arm64` plus locally emulated `linux/amd64`) paired with native `arm64`/`x86_64` GitHub Actions CI |
 | [CodeRabbit policy experiment protocol](../experiments/coderabbit/PROTOCOL.md) | Preregistered counterfactual research protocol, adjudication rubric, and causal boundaries |
 | [CodeRabbit initial feasibility report](../experiments/coderabbit/FEASIBILITY_REPORT.md) | Twelve-PR retrospective feasibility measurements, pre-/post-termination waiting split, and prospective hypotheses |
 | [RFC index](rfc/README.md) | Founding design, Taskalisk integration and distribution proposals |

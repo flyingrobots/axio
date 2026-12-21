@@ -149,4 +149,4 @@ cargo test --test d2_stage_a_standalone_demo --locked
 
 _Listing 7. Verify schema conformance, clean-environment byte-for-byte replay, link integrity, and sanitization._
 
-Running Listing 7 executes all eight steps in an isolated temporary directory with a cleared environment (this walkthrough is agent-written and ready for human review).
+Running Listing 7 validates the retained Step 1–2 subject and policy fixtures in-process and executes the `axio` CLI commands for Steps 3–8 in an isolated temporary directory via `Command::env_clear()` (this walkthrough is agent-written and ready for human review).
