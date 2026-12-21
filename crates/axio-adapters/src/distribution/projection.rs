@@ -95,10 +95,25 @@ pub fn evaluate_distribution(
     files: &DistributionFiles<'_>,
     capture: &TrustedCapture<'_>,
 ) -> Result<DistributionEvaluation, DistributionError> {
-    let checked = check_capture(files, capture, &[FORMAT, ATTEMPT_FORMAT])?;
+    evaluate_checked(check_for_evaluation(files, capture)?, files.record)
+}
+
+// Historical replay also verifies the public files pinned by this snapshot
+// before projecting the observations. Both paths accept the same formats.
+pub(super) fn check_for_evaluation(
+    files: &DistributionFiles<'_>,
+    capture: &TrustedCapture<'_>,
+) -> Result<CheckedCapture, BindingError> {
+    check_capture(files, capture, &[FORMAT, ATTEMPT_FORMAT])
+}
+
+pub(super) fn evaluate_checked(
+    checked: CheckedCapture,
+    record: &[u8],
+) -> Result<DistributionEvaluation, DistributionError> {
     let missing_inventory =
         observations::compare_inventory(&checked.record.reported, &checked.subject)?;
-    let rows = evaluate_keys(files.record, &checked, &missing_inventory)?;
+    let rows = evaluate_keys(record, &checked, &missing_inventory)?;
     let input = project(&checked, &rows)?;
     let receipt = match evaluate_release(&input) {
         ReleaseEvaluationOutcome::Receipt(receipt) => receipt,

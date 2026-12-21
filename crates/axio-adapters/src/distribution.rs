@@ -1,8 +1,9 @@
-//! Offline binding and evaluation of synthetic distribution observations.
+//! Offline binding, evaluation and replay of synthetic distribution observations.
 //!
 //! The caller independently obtains the capture and supplies the original bytes.
 //! Binding preserves facts for inspection. The separate evaluation path projects
-//! them onto release v1. Neither authenticates a live issuer or publishes anything.
+//! them onto release v1. Replay reconstructs that projection from retained
+//! evidence. No path authenticates a live issuer or publishes anything.
 
 #![deny(clippy::arithmetic_side_effects)]
 
@@ -10,10 +11,12 @@ mod documents;
 mod observations;
 mod policy;
 mod projection;
+mod replay;
 
 pub use projection::{
     DistributionError, DistributionEvaluation, KeyDisposition, KeyOutcome, evaluate_distribution,
 };
+pub use replay::{DistributionReplay, ReplayBundle, ReplayError, replay_distribution};
 
 use axio_core::{InputError, MAX_INPUT_BYTES, ReleaseSubject, sha256_hex};
 use serde_json::Value;
