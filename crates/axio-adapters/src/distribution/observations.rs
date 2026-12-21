@@ -1,18 +1,22 @@
 //! Record provenance and one-based joins against the independent matrix.
 
-use super::documents::{FORMAT, Matrix, Observation, Record, Snapshot, invalid};
-use super::{BindingError, BoundObservation, KeyBinding, TrustedCapture};
+use super::documents::{Observation, Record, Snapshot, invalid};
+use super::{BindingError, BoundObservation, CheckedCapture, KeyBinding, TrustedCapture};
 use axio_core::{
     InputError, ReleaseSubject, cmp_utf16, encode_canonical_jcs, sha256_hex, validate_artifact_name,
 };
 use serde_json::Value;
 
+// Only the experimental evaluator accepts this synthetic record variant.
+pub(super) const ATTEMPT_FORMAT: &str = "ax03-record/1";
+
 pub(super) fn verify_collection(
     record: &Record,
     policy: &Snapshot,
     capture: &TrustedCapture<'_>,
+    formats: &[&str],
 ) -> Result<(), BindingError> {
-    if record.format != FORMAT {
+    if !formats.contains(&record.format.as_str()) {
         return Err(BindingError::UnsupportedVersion);
     }
     if record.subject_id != capture.subject_id {
@@ -36,12 +40,11 @@ pub(super) fn verify_collection(
 
 pub(super) fn bind(
     bytes: &[u8],
-    record: &Record,
-    policy: &Snapshot,
-    matrix: &Matrix,
+    checked: &CheckedCapture,
 ) -> Result<Vec<KeyBinding>, BindingError> {
-    let [exclusion] = &policy.exclusions;
-    let mut rows: Vec<_> = matrix
+    let [exclusion] = &checked.policy.exclusions;
+    let mut rows: Vec<_> = checked
+        .matrix
         .rows
         .iter()
         .map(|key| {
@@ -52,23 +55,46 @@ pub(super) fn bind(
             }
         })
         .collect();
+    visit(bytes, checked, |index, item| {
+        let slot = rows
+            .get_mut(index)
+            .ok_or(BindingError::ExpectedKeysMismatch)?;
+        add_observation(slot, item.observation, item.row)
+    })?;
+    Ok(rows)
+}
+
+pub(super) enum EvidenceKind {
+    Complete,
+    Incomplete,
+    Unrecognized,
+}
+
+pub(super) struct Admitted<'a> {
+    pub(super) row: usize,
+    pub(super) source: &'a [u8],
+    pub(super) observation: &'a Observation,
+    pub(super) kind: EvidenceKind,
+}
+
+// AX02 admits one distinct observation per key. AX03 needs the full attempt
+// history, with exactly the same provenance checks, before reducing any key.
+pub(super) fn visit<'a>(
+    bytes: &'a [u8],
+    checked: &'a CheckedCapture,
+    mut accept: impl FnMut(usize, Admitted<'a>) -> Result<(), BindingError>,
+) -> Result<(), BindingError> {
+    let CheckedCapture {
+        record,
+        policy,
+        matrix,
+        ..
+    } = checked;
     let inventory =
         encode_canonical_jcs(&record.reported).map_err(|_| invalid("invalid inventory"))?;
     let digest = sha256_hex(&inventory);
 
-    // Strict decoding has already established the envelope. Only observation
-    // objects occupy their own lines, with indentation and separators outside.
-    let body = std::str::from_utf8(bytes)
-        .map_err(|_| InputError::InvalidUtf8)?
-        .trim_start()
-        .strip_prefix('{')
-        .ok_or_else(|| invalid("expected record object"))?;
-    let mut lines = body
-        .lines()
-        .map(str::trim)
-        // A separator can end the previous line or start this one.
-        .map(|line| line.strip_prefix(',').unwrap_or(line).trim_start())
-        .filter(|line| line.starts_with('{'));
+    let mut lines = observation_lines(bytes)?;
     for (row, observation) in (1..).zip(&record.observations) {
         let line = lines
             .next()
@@ -80,11 +106,11 @@ pub(super) fn bind(
         if canonical != source.as_bytes() {
             return Err(BindingError::NonCanonicalObservation { row });
         }
-        let (key, slot) = matrix
+        let (index, key) = matrix
             .rows
             .iter()
-            .zip(&mut rows)
-            .find(|(key, _)| key.target() == observation.key.target())
+            .enumerate()
+            .find(|(_, key)| key.target() == observation.key.target())
             .ok_or(BindingError::UnknownKey { row })?;
         if key.participant() != observation.key.participant() {
             return Err(BindingError::ParticipantMismatch { row });
@@ -96,10 +122,58 @@ pub(super) fn bind(
         if observation.attempt < 0 {
             return Err(BindingError::InvalidAttempt { row });
         }
-        verify_evidence(observation, policy, &digest)?;
-        add_observation(slot, observation, row)?;
+        let kind = evidence_kind(observation, checked, &digest)?;
+        accept(
+            index,
+            Admitted {
+                row,
+                source: source.as_bytes(),
+                observation,
+                kind,
+            },
+        )?;
     }
-    Ok(rows)
+    Ok(())
+}
+
+// Strict decoding has already established the envelope. Only observation
+// objects occupy their own lines, with indentation and separators outside.
+fn observation_lines(bytes: &[u8]) -> Result<impl Iterator<Item = &str>, BindingError> {
+    let body = std::str::from_utf8(bytes)
+        .map_err(|_| InputError::InvalidUtf8)?
+        .trim_start()
+        .strip_prefix('{')
+        .ok_or_else(|| invalid("expected record object"))?;
+    Ok(body
+        .lines()
+        .map(str::trim)
+        // A separator can end the previous line or start this one.
+        .map(|line| line.strip_prefix(',').unwrap_or(line).trim_start())
+        .filter(|line| line.starts_with('{')))
+}
+
+fn evidence_kind(
+    observation: &Observation,
+    checked: &CheckedCapture,
+    inventory_digest: &str,
+) -> Result<EvidenceKind, BindingError> {
+    let [exclusion] = &checked.policy.exclusions;
+    if checked.record.format == ATTEMPT_FORMAT
+        && observation.key != exclusion.key
+        && let Some(fields) = observation.evidence.as_object()
+        && fields.len() == 1
+    {
+        if fields.get("collection").and_then(Value::as_str) == Some("incomplete") {
+            return Ok(EvidenceKind::Incomplete);
+        }
+        if let Some(raw) = fields.get("unrecognized_outcome").and_then(Value::as_str)
+            && !matches!(raw.trim(), "" | "pass" | "fail")
+        {
+            return Ok(EvidenceKind::Unrecognized);
+        }
+    }
+    verify_evidence(observation, &checked.policy, inventory_digest)?;
+    Ok(EvidenceKind::Complete)
 }
 
 fn verify_evidence(

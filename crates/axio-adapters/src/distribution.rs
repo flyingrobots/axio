@@ -1,14 +1,19 @@
-//! Offline binding of the synthetic AX01 distribution fixtures.
+//! Offline binding and evaluation of synthetic distribution observations.
 //!
 //! The caller independently obtains the capture and supplies the original bytes.
-//! These types describe observations only. No live authentication, evaluation,
-//! or publication is performed.
+//! Binding preserves facts for inspection. The separate evaluation path projects
+//! them onto release v1. Neither authenticates a live issuer or publishes anything.
 
 #![deny(clippy::arithmetic_side_effects)]
 
 mod documents;
 mod observations;
 mod policy;
+mod projection;
+
+pub use projection::{
+    DistributionError, DistributionEvaluation, KeyDisposition, KeyOutcome, evaluate_distribution,
+};
 
 use axio_core::{InputError, MAX_INPUT_BYTES, ReleaseSubject, sha256_hex};
 use serde_json::Value;
@@ -218,6 +223,38 @@ pub fn bind_distribution<'a>(
     files: &DistributionFiles<'a>,
     capture: &TrustedCapture<'_>,
 ) -> Result<DistributionBindings<'a>, BindingError> {
+    let checked = check_capture(files, capture, &[documents::FORMAT])?;
+    let rows = observations::bind(files.record, &checked)?;
+    let missing_inventory =
+        observations::compare_inventory(&checked.record.reported, &checked.subject)?;
+    Ok(DistributionBindings {
+        subject: checked.subject,
+        candidate: files.candidate,
+        snapshot: files.snapshot,
+        expected_keys: files.expected_keys,
+        record: files.record,
+        record_digest: checked.record_digest,
+        collector_attempt: checked.record.attempt,
+        missing_inventory,
+        rows,
+    })
+}
+
+// Only the envelope is verified here. Both consumers must also validate
+// every observation before using the report.
+struct CheckedCapture {
+    subject: ReleaseSubject,
+    policy: documents::Snapshot,
+    matrix: documents::Matrix,
+    record: documents::Record,
+    record_digest: String,
+}
+
+fn check_capture(
+    files: &DistributionFiles<'_>,
+    capture: &TrustedCapture<'_>,
+    formats: &[&str],
+) -> Result<CheckedCapture, BindingError> {
     if files.record.len() > MAX_INPUT_BYTES {
         return Err(InputError::InputTooLarge {
             actual: files.record.len(),
@@ -231,18 +268,12 @@ pub fn bind_distribution<'a>(
     let subject = documents::verify_candidate(files, capture)?;
     let (policy, matrix) = policy::verify(files, capture)?;
     let (record, record_digest) = documents::decode::<documents::Record>(files.record)?;
-    observations::verify_collection(&record, &policy, capture)?;
-    let rows = observations::bind(files.record, &record, &policy, &matrix)?;
-    let missing_inventory = observations::compare_inventory(&record.reported, &subject)?;
-    Ok(DistributionBindings {
+    observations::verify_collection(&record, &policy, capture, formats)?;
+    Ok(CheckedCapture {
         subject,
-        candidate: files.candidate,
-        snapshot: files.snapshot,
-        expected_keys: files.expected_keys,
-        record: files.record,
+        policy,
+        matrix,
+        record,
         record_digest,
-        collector_attempt: record.attempt,
-        missing_inventory,
-        rows,
     })
 }
