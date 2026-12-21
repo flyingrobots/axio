@@ -515,7 +515,6 @@ fn separator_whitespace_preserves_repeated_observations() {
 
 // Fixture protocol §4 excludes separators from canonical observation bytes.
 #[test]
-#[ignore = "AX02 red until leading separators are excluded"]
 fn leading_separator_preserves_the_second_observation() {
     let original = std::str::from_utf8(MISSING).unwrap();
     let separated = original.replacen("},\n    {", "}\n    , {", 1);

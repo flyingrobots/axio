@@ -66,6 +66,8 @@ pub(super) fn bind(
     let mut lines = body
         .lines()
         .map(str::trim)
+        // A separator can end the previous line or start this one.
+        .map(|line| line.strip_prefix(',').unwrap_or(line).trim_start())
         .filter(|line| line.starts_with('{'));
     for (row, observation) in (1..).zip(&record.observations) {
         let line = lines
