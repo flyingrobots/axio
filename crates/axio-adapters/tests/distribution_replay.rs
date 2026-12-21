@@ -76,7 +76,6 @@ fn positive<'a>() -> ReplayBundle<'a> {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn complete_original_evidence_reproduces_both_positive_decisions() {
     let replay = replay_distribution(&positive(), &historical_capture()).unwrap();
     let receipt = replay.evaluation.receipt;
@@ -93,7 +92,6 @@ fn complete_original_evidence_reproduces_both_positive_decisions() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn missing_windows_report_replays_as_verified_but_ineligible() {
     let bundle = retained(MISSING, NEGATIVE_INPUT, NEGATIVE_RECEIPT);
     let replay = replay_distribution(&bundle, &negative_capture()).unwrap();
@@ -111,7 +109,6 @@ fn missing_windows_report_replays_as_verified_but_ineligible() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn removing_any_required_document_identifies_the_incomplete_replay() {
     let documents = positive().documents;
     assert_eq!(documents.len(), 12);
@@ -133,7 +130,6 @@ fn removing_any_required_document_identifies_the_incomplete_replay() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn a_negative_decision_still_needs_the_original_report() {
     let mut bundle = retained(MISSING, NEGATIVE_INPUT, NEGATIVE_RECEIPT);
     bundle.documents.remove("record.json").unwrap();
@@ -146,7 +142,6 @@ fn a_negative_decision_still_needs_the_original_report() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn missing_payload_prevents_replay_even_for_the_negative_report() {
     let mut bundle = retained(MISSING, NEGATIVE_INPUT, NEGATIVE_RECEIPT);
     bundle.artifacts.remove("windows").unwrap();
@@ -157,7 +152,6 @@ fn missing_payload_prevents_replay_even_for_the_negative_report() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn equal_length_payload_replacement_breaks_the_candidate_binding() {
     let mut bundle = positive();
     bundle.artifacts.insert("windows", b"Windows");
@@ -170,7 +164,6 @@ fn equal_length_payload_replacement_breaks_the_candidate_binding() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn mapping_bytes_must_match_the_historical_contract_pin() {
     const MAPPING: &str = "docs/rfc/portable-distribution/mapping.md";
     let mut bundle = positive();
@@ -182,7 +175,6 @@ fn mapping_bytes_must_match_the_historical_contract_pin() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn redacted_inline_evidence_cannot_be_recovered_from_the_projection() {
     let redacted = replace_once(
         COMPLETE,
@@ -199,7 +191,6 @@ fn redacted_inline_evidence_cannot_be_recovered_from_the_projection() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn equivalent_json_cannot_replace_the_original_observation_bytes() {
     let changed = [COMPLETE, b"\n"].concat();
     let bundle = retained(&changed, POSITIVE_INPUT, POSITIVE_RECEIPT);
@@ -212,7 +203,6 @@ fn equivalent_json_cannot_replace_the_original_observation_bytes() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn another_receipt_for_the_same_subject_cannot_replace_the_decision() {
     let bundle = retained(MISSING, NEGATIVE_INPUT, POSITIVE_RECEIPT);
     assert!(matches!(
@@ -222,7 +212,6 @@ fn another_receipt_for_the_same_subject_cannot_replace_the_decision() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn noncanonical_receipt_bytes_do_not_reproduce() {
     let padded = [POSITIVE_RECEIPT, b"\n"].concat();
     let bundle = retained(COMPLETE, POSITIVE_INPUT, &padded);
@@ -233,7 +222,6 @@ fn noncanonical_receipt_bytes_do_not_reproduce() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn changing_either_eligibility_field_invalidates_the_historical_receipt() {
     for field in ["ordinary_eligibility", "effective_eligibility"] {
         let changed = replace_once(
@@ -253,7 +241,6 @@ fn changing_either_eligibility_field_invalidates_the_historical_receipt() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn a_valid_release_pair_does_not_substitute_for_the_original_projection() {
     let bundle = retained(MISSING, POSITIVE_INPUT, POSITIVE_RECEIPT);
     let artifacts = bundle
@@ -273,7 +260,6 @@ fn a_valid_release_pair_does_not_substitute_for_the_original_projection() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn omitted_null_is_a_change_to_the_projected_fields() {
     let changed = replace_once(POSITIVE_INPUT, ",\n  \"grant\": null", "");
     let bundle = retained(COMPLETE, &changed, POSITIVE_RECEIPT);
@@ -284,7 +270,6 @@ fn omitted_null_is_a_change_to_the_projected_fields() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn duplicate_projected_fields_fail_strict_wire_validation() {
     let changed = replace_once(
         POSITIVE_INPUT,
@@ -299,7 +284,6 @@ fn duplicate_projected_fields_fail_strict_wire_validation() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn later_withdrawal_refuses_a_fresh_evaluation_without_changing_history() {
     let history = historical_capture();
     let mut later = historical_capture();
@@ -316,7 +300,6 @@ fn later_withdrawal_refuses_a_fresh_evaluation_without_changing_history() {
 }
 
 #[test]
-#[ignore = "AX04 red checkpoint pending offline replay"]
 fn a_different_trusted_cut_cannot_be_silently_replaced_by_the_bundle() {
     let mut pins = historical_capture();
     pins.cut = 19;

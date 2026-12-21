@@ -20,7 +20,7 @@ const COLUMNS: [&str; 9] = [
 
 // The file identities are assertions in the independently pinned snapshot.
 // The adapter neither reads a checkout nor derives authority from those files.
-const CONTRACTS: [&str; 6] = [
+pub(super) const CONTRACTS: [&str; 6] = [
     "contracts/v1/README.md",
     "contracts/v1/obligation-registry.json",
     "contracts/v1/release-input.schema.json",
