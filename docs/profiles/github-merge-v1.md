@@ -36,7 +36,7 @@ The `github-merge-v1` adapter operates strictly over captured or one-shot reconc
 
 _Table 1. GitHub provider operations and current preconditions for `github-merge-v1`._
 
-Malformed empty identity fields or negative attempt numbers fail closed with an explicit `AdapterError`, whereas any observation failing pagination or participant completeness maps to `incomplete` (`unknown`) rather than a positive outcome.
+Empty identity fields and negative attempts produce an adapter error. A zero page number, a zero page count or a page beyond the declared total returns `AdapterError::InvalidPagination`. Valid but incomplete pagination, truncated results and incomplete participant data produce `incomplete` (`unknown`).
 
 ## Supported events and reconciliation
 

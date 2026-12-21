@@ -833,6 +833,7 @@ fn strip_unexpanded_shell_segments(line: &str) -> String {
     let mut chars = line.chars();
     let mut in_single = false;
     let mut in_double = false;
+    let mut word_start = true;
     while let Some(ch) = chars.next() {
         if in_single {
             if ch == '\'' {
@@ -840,9 +841,12 @@ fn strip_unexpanded_shell_segments(line: &str) -> String {
             }
             continue;
         }
-        if ch == '#' && !in_double {
+        if ch == '#' && !in_double && word_start {
             break;
         }
+        // An escaped space and a quoted word do not start a shell comment.
+        word_start =
+            !in_double && matches!(ch, ' ' | '\t' | ';' | '&' | '|' | '(' | ')' | '<' | '>');
         if ch == '\\' {
             let _ = chars.next();
             continue;
@@ -1586,12 +1590,55 @@ fn collect_prose_link_targets(markdown: &str) -> BTreeSet<String> {
         for (_, _, target) in extract_markdown_links(&scrubbed) {
             let without_frag = target.split('#').next().unwrap_or("").trim();
             if !without_frag.is_empty() {
-                targets.insert(without_frag.to_owned());
+                targets.insert(normalize_spine_route(without_frag));
             }
         }
     }
     targets
 }
+
+fn normalize_spine_route(route: &str) -> String {
+    if route.starts_with('/') || route.contains("://") {
+        return route.to_owned();
+    }
+    let mut parts = Vec::new();
+    for part in route.split('/') {
+        match part {
+            "" | "." => {}
+            ".." if parts.last().is_some_and(|prev| *prev != "..") => {
+                parts.pop();
+            }
+            _ => parts.push(part),
+        }
+    }
+    parts.join("/")
+}
+
+// Keep the original agent-written set independent of mutable frontmatter.
+const AGENT_PAGES: &[&str] = &[
+    "README.md",
+    "ROADMAP.md",
+    "contracts/v1/README.md",
+    "docs/README.md",
+    "docs/adr/0001-m0-3-minimum-contract.md",
+    "docs/integration/taskalisk-shadow.md",
+    "docs/integration/wesley-cli-handoff.md",
+    "docs/profiles/github-merge-v1.md",
+    "docs/quickstart.md",
+    "docs/workflow/post-merge-findings.md",
+    "examples/release-acceptance/README.md",
+    "examples/taskalisk-standalone-demo/README.md",
+    "experiments/coderabbit/AMENDMENT-01.md",
+    "experiments/coderabbit/FEASIBILITY_REPORT.md",
+    "experiments/coderabbit/PROTOCOL.md",
+    "experiments/cross-arch/README.md",
+    "experiments/m0/README.md",
+    "experiments/m0/REPORT.md",
+    "experiments/m0/candidates/python-baseline/README.md",
+    "experiments/m0/candidates/regorus-rego/README.md",
+    "experiments/m0/candidates/regorus-rego/in-toto-assessment.md",
+    "experiments/m0/candidates/rust-dedicated/README.md",
+];
 
 fn validate_agent_credit(
     doc: &str,
@@ -1599,21 +1646,34 @@ fn validate_agent_credit(
     content: &str,
     errors: &mut Vec<String>,
 ) {
-    if fm
+    let known = AGENT_PAGES.contains(&doc);
+    let authors = fm
         .get("authors")
-        .is_some_and(|a| a.contains("Gemini") || a.contains("Antigravity"))
-    {
+        .map_or(String::new(), |s| s.to_ascii_lowercase());
+    let credited = ["gemini", "antigravity", "codex", "chatgpt", "claude"]
+        .iter()
+        .any(|name| authors.contains(name));
+    if known && !credited {
+        errors.push(format!("{doc}: authors must retain agent attribution"));
+    }
+    if known || credited {
         let lower = content.to_ascii_lowercase();
-        if !lower.contains("ready for human") && !lower.contains("not yet human-reviewed") {
+        if ![
+            "ready for human review",
+            "ready for human editorial review",
+            "not yet human-reviewed",
+        ]
+        .iter()
+        .any(|phrase| lower.contains(phrase))
+        {
             errors.push(format!(
-                            "{doc}: agent-authored page must disclose pending human review (`ready for human review` / `not yet human-reviewed`)"
-                        ));
+                "{doc}: agent-authored page must disclose pending human review"
+            ));
         }
     }
 }
 
 #[test]
-#[ignore = "issue #69 regression reproduced before correction"]
 fn shell_hash_inside_a_word_keeps_the_expansion_visible() {
     let mut errors = Vec::new();
     let lines = ["```bash", "printf '%s' prefix#$SCHEMA # $COMMENT", "```"].map(str::to_owned);
@@ -1623,7 +1683,6 @@ fn shell_hash_inside_a_word_keeps_the_expansion_visible() {
 }
 
 #[test]
-#[ignore = "issue #69 regression reproduced before correction"]
 fn spine_normalizes_relative_components_without_matching_sibling_routes() {
     let sibling = collect_prose_link_targets("[other](../experiments/m0/README.md)");
     assert!(!sibling.contains("m0/README.md"));
@@ -1636,7 +1695,6 @@ fn spine_normalizes_relative_components_without_matching_sibling_routes() {
 }
 
 #[test]
-#[ignore = "issue #69 regression reproduced before correction"]
 fn agent_credit_cannot_disappear_with_the_authors_field() {
     let mut errors = Vec::new();
     validate_agent_credit(
@@ -1649,7 +1707,6 @@ fn agent_credit_cannot_disappear_with_the_authors_field() {
 }
 
 #[test]
-#[ignore = "issue #69 regression reproduced before correction"]
 fn agent_disclosure_applies_to_codex() {
     let authors = BTreeMap::from([("authors".to_owned(), "[Codex]".to_owned())]);
     let mut errors = Vec::new();
