@@ -85,7 +85,6 @@ fn assert_fixture(record: &[u8], join: &[u8], bundle: &[u8], receipt: &[u8]) {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn unchanged_refusals_reproduce_the_complete_release_fixture() {
     assert_fixture(
         COMPLETE,
@@ -96,7 +95,6 @@ fn unchanged_refusals_reproduce_the_complete_release_fixture() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn repeated_linux_successes_preserve_the_missing_windows_fixture() {
     assert_fixture(
         MISSING,
@@ -107,7 +105,6 @@ fn repeated_linux_successes_preserve_the_missing_windows_fixture() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn excluded_vendor_approval_leaves_vendor_coverage_required() {
     let record = edited_record(|rows| rows[1]["evidence"]["vendors"] = json!(1));
     let result = evaluate(&record);
@@ -125,7 +122,6 @@ fn excluded_vendor_approval_leaves_vendor_coverage_required() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn matching_diagnostics_cannot_hide_a_protected_write() {
     // The three Linux controls are transition, capability and unavailable tool.
     for (observation, expected) in [(10, 18), (11, 12), (12, 15)] {
@@ -138,7 +134,6 @@ fn matching_diagnostics_cannot_hide_a_protected_write() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn unchanged_state_cannot_excuse_a_wrong_diagnostic() {
     let record = edited_record(|rows| rows[10]["evidence"]["diagnostic"] = json!("other"));
     let result = evaluate(&record);
@@ -147,7 +142,6 @@ fn unchanged_state_cannot_excuse_a_wrong_diagnostic() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn a_failed_operation_outweighs_successful_prerequisites() {
     let record = edited_record(|rows| {
         rows[7]["evidence"] = json!({"before":"empty","after":"empty","exit":1});
@@ -162,7 +156,6 @@ fn a_failed_operation_outweighs_successful_prerequisites() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn competing_refusal_observations_hold_in_either_order() {
     for reverse in [false, true] {
         let record = edited_record(|rows| {
@@ -192,7 +185,6 @@ fn competing_refusal_observations_hold_in_either_order() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn same_attempt_with_different_ticks_is_not_a_repeat() {
     let record = edited_record(|rows| {
         let mut other = rows[10].clone();
@@ -205,7 +197,6 @@ fn same_attempt_with_different_ticks_is_not_a_repeat() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn a_failure_in_another_key_preserves_the_disputed_key() {
     let record = edited_record(|rows| {
         rows.push(rows[10].clone());
@@ -221,7 +212,6 @@ fn a_failure_in_another_key_preserves_the_disputed_key() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn an_absent_family_stays_required_without_a_synthetic_observation() {
     let record = edited_record(|rows| rows.retain(|row| row["key"][0] != "runtime"));
     let result = evaluate(&record);
@@ -259,7 +249,6 @@ fn attempt_record(evidence: &Value, reverse: bool) -> Vec<u8> {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn a_newer_unestablished_attempt_prevents_fallback() {
     for (marker, disposition) in [
         (
@@ -287,7 +276,6 @@ fn a_newer_unestablished_attempt_prevents_fallback() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn a_later_success_supersedes_only_its_own_key() {
     let record = edited_record(|rows| {
         let mut newer = rows[10].clone();
@@ -305,7 +293,6 @@ fn a_later_success_supersedes_only_its_own_key() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn supersession_never_masks_an_invalid_older_observation() {
     let record = edited_record(|rows| {
         let mut newer = rows[10].clone();
@@ -322,7 +309,6 @@ fn supersession_never_masks_an_invalid_older_observation() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn marker_records_do_not_widen_the_original_binding_format() {
     let versioned = attempt_record(&json!({"collection":"incomplete"}), false);
     assert_eq!(
@@ -337,7 +323,6 @@ fn marker_records_do_not_widen_the_original_binding_format() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn a_marker_cannot_disguise_an_extra_field() {
     let record = attempt_record(&json!({"collection":"incomplete","after":"planned"}), false);
     assert!(matches!(
@@ -347,7 +332,6 @@ fn a_marker_cannot_disguise_an_extra_field() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn missing_payload_returns_an_operational_error_without_a_receipt() {
     let mut submitted = files(COMPLETE);
     submitted.artifacts.remove("windows");
@@ -358,7 +342,6 @@ fn missing_payload_returns_an_operational_error_without_a_receipt() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn projection_requires_an_exact_record_pin() {
     let record = replace_once(COMPLETE, "invalid-transition", "wrong-diagnostic");
     assert!(matches!(
@@ -368,7 +351,6 @@ fn projection_requires_an_exact_record_pin() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn a_rewritten_refusal_template_cannot_authorize_state_changes() {
     let mut policy: Value = serde_json::from_slice(fixture!("snapshot.json")).unwrap();
     policy["expected_evidence"]["transition"]["after"] = json!("planned");
@@ -391,7 +373,6 @@ fn a_rewritten_refusal_template_cannot_authorize_state_changes() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn the_collector_attempt_supplies_each_family_counter() {
     let record = replace_once(COMPLETE, r#""attempt": 1,"#, r#""attempt": 42,"#);
     let mut pins = capture(&record);
@@ -405,7 +386,6 @@ fn the_collector_attempt_supplies_each_family_counter() {
 }
 
 #[test]
-#[ignore = "AX03 red checkpoint pending distribution projection"]
 fn unsupported_report_revisions_produce_no_decision() {
     let record = replace_once(COMPLETE, "ax01-fixture/1", "ax03-record/2");
     assert!(matches!(
