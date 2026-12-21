@@ -512,3 +512,21 @@ fn separator_whitespace_preserves_repeated_observations() {
     assert!(matches!(&report.rows[6], KeyBinding::Bound(item)
         if item.row == 6 && item.repeats == [22]));
 }
+
+// Fixture protocol §4 excludes separators from canonical observation bytes.
+#[test]
+#[ignore = "AX02 red until leading separators are excluded"]
+fn leading_separator_preserves_the_second_observation() {
+    let original = std::str::from_utf8(MISSING).unwrap();
+    let separated = original.replacen("},\n    {", "}\n    , {", 1);
+    let record = separated.as_bytes();
+    assert_ne!(record, MISSING);
+    assert_eq!(
+        bind_distribution(&files(record), &capture(MISSING)).unwrap_err(),
+        BindingError::RecordMismatch
+    );
+    let report = bind_distribution(&files(record), &capture(record)).unwrap();
+    let join: Value = serde_json::from_slice(fixture!("missing-windows/join.json")).unwrap();
+    assert_eq!(report.record, record);
+    assert_eq!(report.record_digest, join["record_sha256"]);
+}
