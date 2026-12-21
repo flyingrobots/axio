@@ -10,10 +10,12 @@ mod documents;
 mod observations;
 mod policy;
 mod projection;
+mod replay;
 
 pub use projection::{
     DistributionError, DistributionEvaluation, KeyDisposition, KeyOutcome, evaluate_distribution,
 };
+pub use replay::{DistributionReplay, ReplayBundle, ReplayError, replay_distribution};
 
 use axio_core::{InputError, MAX_INPUT_BYTES, ReleaseSubject, sha256_hex};
 use serde_json::Value;
