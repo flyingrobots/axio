@@ -58,7 +58,6 @@ fn evaluated_receipt(input: &[u8], expected_exit: i32) -> Vec<u8> {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn standalone_files_reproduce_the_six_exact_payloads() {
     let receipt = evaluated_receipt(WIRE, 0);
     let (exit, report) = verify(Verifier::Axio, WIRE, &receipt);
@@ -79,7 +78,6 @@ fn standalone_files_reproduce_the_six_exact_payloads() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn standalone_verification_refuses_another_receipt_for_the_same_subject() {
     let receipt = evaluated_receipt(WIRE, 0);
     let (exit, report) = verify(Verifier::Axio, FIRST_PARTY, &receipt);
@@ -90,7 +88,6 @@ fn standalone_verification_refuses_another_receipt_for_the_same_subject() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn independent_consumer_replays_public_wire_bytes() {
     // contracts/v1/README.md §§1, 2 and 4. Both JSON Schema and an independent replay matter.
     let input_schema: Value =
@@ -118,7 +115,6 @@ fn independent_consumer_replays_public_wire_bytes() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn independent_consumer_rejects_noncanonical_bytes() {
     let mut receipt = evaluated_receipt(WIRE, 0);
     receipt.push(b'\n');
@@ -134,7 +130,6 @@ fn independent_consumer_rejects_noncanonical_bytes() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn independent_consumer_reproduces_an_ineligible_decision() {
     let mut input = wire();
     let fact = input["observations"]
@@ -156,7 +151,6 @@ fn independent_consumer_reproduces_an_ineligible_decision() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn substituting_ci_jobs_preserves_the_file_decision() {
     let jobs: Value = serde_json::from_slice(JOBS).unwrap();
     let imported = import_jobs(frozen_inputs(), &jobs).expect("equivalent job facts");
@@ -167,7 +161,6 @@ fn substituting_ci_jobs_preserves_the_file_decision() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn failed_ci_job_cannot_inherit_the_file_success() {
     let mut jobs: Value = serde_json::from_slice(JOBS).unwrap();
     let runtime = jobs["jobs"]
@@ -193,7 +186,6 @@ fn failed_ci_job_cannot_inherit_the_file_success() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn importer_refuses_another_candidate() {
     let mut jobs: Value = serde_json::from_slice(JOBS).unwrap();
     jobs["candidate"] = json!("another-build");
@@ -204,7 +196,6 @@ fn importer_refuses_another_candidate() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn importer_refuses_another_manifest_for_the_same_candidate() {
     let mut jobs: Value = serde_json::from_slice(JOBS).unwrap();
     jobs["manifest"] = json!("0".repeat(64));
@@ -215,7 +206,6 @@ fn importer_refuses_another_manifest_for_the_same_candidate() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn importer_refuses_unknown_conclusions() {
     let mut jobs: Value = serde_json::from_slice(JOBS).unwrap();
     let job = jobs["jobs"].as_array_mut().unwrap().first_mut().unwrap();
@@ -227,7 +217,6 @@ fn importer_refuses_unknown_conclusions() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn core_closure_contains_only_reviewed_implementation_dependencies() {
     // Ratified design §4.1 IV. Include transitive and build edges, exclude dev edges.
     let packages = dependencies("axio-core");
@@ -273,12 +262,15 @@ fn core_closure_contains_only_reviewed_implementation_dependencies() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn native_verifier_shares_the_decision_kernel() {
     // Calling verify-release in another process cannot establish independent conformance.
     assert!(
         dependencies("axio").contains("axio-core"),
         "missing shared kernel edge"
+    );
+    assert!(
+        dependencies("axio-adapters").contains("axio-core"),
+        "missing adapter-to-kernel edge"
     );
 }
 
@@ -298,15 +290,17 @@ fn reviewed_modules() -> BTreeSet<String> {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn independent_verifier_imports_only_reviewed_standard_modules() {
     assert_eq!(checker_imports(PYTHON), reviewed_modules());
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn checker_importing_the_kernel_under_an_alias_loses_independence() {
-    let contaminated = format!("{PYTHON}\nfrom axio_core import evaluate_release as confirm\n");
+    let contaminated = PYTHON.replacen(
+        "import argparse",
+        "import argparse\nfrom axio_core import evaluate_release as confirm",
+        1,
+    );
     let actual = checker_imports(&contaminated);
     let refused = &actual - &reviewed_modules();
     assert_eq!(
@@ -317,7 +311,6 @@ fn checker_importing_the_kernel_under_an_alias_loses_independence() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn compatible_producer_upgrade_preserves_v1_outcomes() {
     // v1 §2.1 permits attestation_uri. Its presence changes the evidence identity.
     let mut upgraded = wire();
@@ -328,7 +321,11 @@ fn compatible_producer_upgrade_preserves_v1_outcomes() {
         ));
     }
     let original: Value = serde_json::from_slice(&evaluated_receipt(WIRE, 0)).unwrap();
-    let bytes = evaluated_receipt(&serde_json::to_vec(&upgraded).unwrap(), 0);
+    let upgrade = serde_json::to_vec(&upgraded).unwrap();
+    let bytes = evaluated_receipt(&upgrade, 0);
+    let (exit, report) = verify(Verifier::Python, &upgrade, &bytes);
+    assert_eq!(exit, Some(0), "{report}");
+    assert_eq!(report["verified"], true);
     let updated: Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(original["obligations"], updated["obligations"]);
     assert_eq!(updated["evaluator_semantics"], "axio.release.eval/1");
@@ -343,7 +340,6 @@ fn compatible_producer_upgrade_preserves_v1_outcomes() {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn unsupported_wire_revision_yields_a_diagnostic_without_a_receipt() {
     let mut newer = wire();
     newer["schema"] = json!("axio.release.input/2");
@@ -356,10 +352,22 @@ fn unsupported_wire_revision_yields_a_diagnostic_without_a_receipt() {
     assert_eq!(error["reason"], "input.unsupported_schema");
 }
 
+fn facts(input: &Value) -> Vec<Value> {
+    let mut facts = input["observations"].as_array().unwrap().clone();
+    for fact in &mut facts {
+        let fields = fact.as_object_mut().unwrap();
+        fields.remove("producer").unwrap();
+        fields.remove("identity").unwrap();
+    }
+    facts.sort_by(|a, b| a["obligation"].as_str().cmp(&b["obligation"].as_str()));
+    facts
+}
+
 fn compare_origins(base: &Value, state: &str, reason: &str) {
     let mut local = base.clone();
     let saved: Value = serde_json::from_slice(FIRST_PARTY).unwrap();
     assert_eq!(saved["subject"], base["subject"]);
+    assert_eq!(facts(&saved), facts(base));
     local["observations"] = saved["observations"].clone();
     let first = pure_receipt(&local);
     let outside = pure_receipt(base);
@@ -413,13 +421,11 @@ fn compare_origins(base: &Value, state: &str, reason: &str) {
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn equal_trust_establishes_all_seven_families_for_both_origins() {
     compare_origins(&wire(), "met", "evidence.satisfied");
 }
 
 #[test]
-#[ignore = "AX05 RED, awaiting distribution fitness probes"]
 fn withdrawing_authority_leaves_both_origins_unestablished() {
     let mut withdrawn = wire();
     withdrawn["context"]["trusted_producers"] = json!({});
