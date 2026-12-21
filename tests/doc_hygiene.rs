@@ -369,7 +369,11 @@ fn is_caption_line(trimmed: &str) -> bool {
         .any(|prefix| inner.starts_with(prefix))
 }
 
-fn is_fence_closer(trimmed: &str, open_delim: &str) -> bool {
+fn is_fence_closer(line: &str, open_delim: &str) -> bool {
+    let trimmed = line.trim_start_matches(' ');
+    if line.len() - trimmed.len() > 3 {
+        return false;
+    }
     let Some(&fence_byte) = open_delim.as_bytes().first() else {
         return false;
     };
@@ -377,7 +381,7 @@ fn is_fence_closer(trimmed: &str, open_delim: &str) -> bool {
     count >= open_delim.len()
         && trimmed
             .get(count..)
-            .is_some_and(|rest| rest.trim().is_empty())
+            .is_some_and(|rest| rest.trim_matches([' ', '\t']).is_empty())
 }
 
 fn try_consume_delimited_block(
@@ -394,7 +398,7 @@ fn try_consume_delimited_block(
             let cur = lines.get(cur_idx).copied().unwrap_or("");
             buf.push(cur.to_owned());
             cur_idx = cur_idx.saturating_add(1);
-            if is_fence_closer(cur.trim(), delim) {
+            if is_fence_closer(cur, delim) {
                 break;
             }
         }
@@ -1203,7 +1207,7 @@ fn validate_links_dates_and_paths(
         }
         let trimmed = line.trim();
         if let Some(open_delim) = active_fence.as_deref() {
-            if is_fence_closer(trimmed, open_delim) {
+            if is_fence_closer(line, open_delim) {
                 active_fence = None;
             }
             continue;
@@ -1577,7 +1581,7 @@ fn collect_prose_link_targets(markdown: &str) -> BTreeSet<String> {
     for line in markdown.lines() {
         let trimmed = line.trim();
         if let Some(open_delim) = active_fence.as_deref() {
-            if is_fence_closer(trimmed, open_delim) {
+            if is_fence_closer(line, open_delim) {
                 active_fence = None;
             }
             continue;
@@ -1716,7 +1720,6 @@ fn agent_disclosure_applies_to_codex() {
 
 // CommonMark §4.5 limits closing fence indentation to three spaces.
 #[test]
-#[ignore = "reproduced before correcting closing indentation for #69"]
 fn indented_delimiter_inside_a_fence_stays_code_for_all_markdown_checks() {
     for marker in ["```", "~~~"] {
         let code = format!("    {marker}{marker}");

@@ -47,9 +47,11 @@ Pinning the exact Bookworm base image digest and `LC_ALL=C` / `TZ=UTC` reduces u
 
 ## Reproduction
 
-Run Listing 1 from the repository root to rebuild both offline containers, diff their emitted SHA-256 outputs for exact parity, and remove temporary images afterward.
+Run Listing 1 as a Bash script from the repository root. It stops on a failed build, run or digest comparison. After a successful comparison it removes both temporary images. Use a disposable environment where the listed tags and output filenames are unused.
 
 ```bash
+set -euo pipefail
+
 # Build and run offline linux/arm64 conformance
 docker build --platform linux/arm64 -f experiments/cross-arch/Dockerfile -t axio-cross-arch:arm64 .
 docker run --rm --network=none --platform linux/arm64 axio-cross-arch:arm64 --platform linux/arm64 > /tmp/axio-cross-arch-arm64.json

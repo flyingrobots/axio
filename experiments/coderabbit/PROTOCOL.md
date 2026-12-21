@@ -189,7 +189,7 @@ Every ledger entry validated against [the finding adjudication JSON Schema](adju
 
 _Table 4.2. Required fields for every entry in the finding adjudication ledger. Recording `underlying_defect_id` and `independent_detectors` enables deduplicated exclusive-catch accounting._
 
-Schema validation rejects any adjudication record omitting required `evidence`, `underlying_defect_id`, or `epistemic_label` fields (enforcing non-empty strings, pattern slugs, and closed enum memberships), while human adjudicators verify the substantive fidelity of each cited artifact.
+The schema requires non-empty strings for `evidence` and `underlying_defect_id`. It restricts `epistemic_label` to the listed values. Human adjudicators check that each artifact supports the claim and that related findings share a defect identifier.
 
 ### 4.3. Underlying-defect deduplication and blind attribution
 
