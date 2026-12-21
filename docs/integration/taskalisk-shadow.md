@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [Gemini 3.1 Pro]
 created: 2026-12-14T19:15:00Z
-updated: 2026-12-15T01:15:00-08:00
+updated: 2026-12-21T14:55:00Z
 related: [flyingrobots/axio#29, flyingrobots/axio#47, ../adr/axio-x-taskalisk/Axio-x-Taskalisk-ADR.md]
 ---
 
@@ -148,8 +148,10 @@ _Table 6. All eight shadow comparison classifications and their separate denomin
 
 `ShadowAuditSummary::from_records(&[ShadowComparisonRecord])` preserves all eight category counts, disagreement direction counts (`legacy_eligible_axio_ineligible` and `legacy_ineligible_axio_eligible`), and separate denominators (`total_records == comparable_denominator + non_comparable_count + operational_failure_count`) so non-comparable exclusions and operational failures never dilute or inflate comparable agreement rates.
 
-### Current Taskalisk base and integration SHA gap (stage c)
+### Commit coordinates in the shadow export
 
-As verified in Table 2, Taskalisk's `PullRequestGate` currently records `head` (`headRefOid`) and `base` (`baseRefName`), but does not yet capture the base commit SHA (`baseRefOid`) or integration candidate commit SHA (`mergeCommit` / merge-group SHA) on `taskalisk.merge_admission` outputs. Until Taskalisk emits those coordinates in Stage C, `LegacySubjectCoordinates` represents each coordinate explicitly as `Option<_>`, and any legacy outcome missing `base_sha` or `integration_sha` is classified fail-closed as `IncompleteOrIncomparable` rather than counted toward `ComparableAgreement`.
+[Taskalisk’s Stage C change](https://github.com/taskalisk/taskalisk/commit/5b84e382934151e172967ad85f3701475ef067a8) added optional commit coordinates to the gate snapshot described in Table 2. The opt-in shadow export uses the base branch name as the target, `baseRefOid` as the base commit and the available merge candidate as the integration commit. The legacy admission decision remains authoritative.
+
+Check the exported bundle for these coordinates. An open pull request prefers `potentialMergeCommit.oid` and a merged pull request prefers `mergeCommit.oid`. Either can fall back to the other when its preferred value is missing. In Axio’s M2a adapter, missing `base_sha` or `integration_sha` makes a legacy outcome `IncompleteOrIncomparable`. The presence of both values in a bundle alone cannot establish that a returned receipt covers that bundle.
 
 Because `normalize_taskalisk_snapshot` emits standard `axio_core::MergeInput` bundles with no Taskalisk-only extensions in `axio-core`, any independently constructed non-Taskalisk `MergeInput` carrying equivalent subject, policy, context, and observations produces byte-identical canonical receipt bytes (HEXAGON Laws III and VI; agent-written reference, ready for human review).

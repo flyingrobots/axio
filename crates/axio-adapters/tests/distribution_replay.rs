@@ -60,7 +60,11 @@ fn retained<'a>(record: &'a [u8], input: &'a [u8], receipt: &'a [u8]) -> ReplayB
             ("record.json", source.record),
             ("release-input.json", input),
             ("release-receipt.json", receipt),
-            contract!("contracts/v1/README.md"),
+            // AX01 snapshot.json pins the contract text from d2ecc276, including frontmatter.
+            (
+                "contracts/v1/README.md",
+                include_bytes!("distribution_fixtures/ax01-contract-readme.txt").as_slice(),
+            ),
             contract!("contracts/v1/obligation-registry.json"),
             contract!("contracts/v1/release-input.schema.json"),
             contract!("contracts/v1/release-receipt.schema.json"),
@@ -160,6 +164,19 @@ fn equal_length_payload_replacement_breaks_the_candidate_binding() {
         Err(ReplayError::Reconstruction(DistributionError::Binding(
             BindingError::PayloadMismatch
         )))
+    ));
+}
+
+#[test]
+fn revised_contract_readme_cannot_replace_the_historical_copy() {
+    let mut bundle = positive();
+    let (name, current) = contract!("contracts/v1/README.md");
+    bundle.documents.insert(name, current);
+    assert!(matches!(
+        replay_distribution(&bundle, &historical_capture()),
+        Err(ReplayError::ContractMismatch {
+            name: "contracts/v1/README.md"
+        })
     ));
 }
 

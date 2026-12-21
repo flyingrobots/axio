@@ -6,7 +6,7 @@ visibility: public
 version: "1"
 authors: [Gemini 3.1 Pro]
 created: 2026-12-14T18:35:00Z
-updated: 2026-12-15T01:15:00-08:00
+updated: 2026-12-21T14:53:00Z
 related: [flyingrobots/axio#25, ../../docs/adr/0001-m0-3-minimum-contract.md, ../../ROADMAP.md]
 ---
 
@@ -90,7 +90,7 @@ The [normative obligation registry](obligation-registry.json) publishes the lang
 | Override and extension precedence | Supplied `policy.obligation_specs` entries extend the registry for new IDs and replace the built-in entry for any colliding ID (subject to `MAX_OBLIGATIONS = 64`, non-empty `positive_outcomes`, and disjoint `positive_outcomes` / `adverse_outcomes`) |
 | Supersession identity and required participants | One obligation ID represents one logically comparable ordered sequence of attempts; `context.trusted_producers` lists *permitted* evidence authorities rather than mandatory participants. Policies requiring independent checks, mandatory reviewer rosters, or distinct release jobs declare per-member obligation IDs (`ci:<producer>/<name>`, `review:<participant>`) or supply an explicit expected member set to the provider adapter, leaving missing or ambiguous mappings unestablished (`unknown`) |
 | Supersession before completeness | Applicability checks exact obligation, exact subject binding, trusted producer, and freshness window `[window_start_tick, window_end_tick]` *before* collection completeness or outcome polarity. The evaluator computes `max_attempt` across all applicable observations (including `collection: "incomplete"` and unrecognized outcomes). If any applicable observation at `max_attempt` has `collection: "incomplete"`, the obligation MUST evaluate to `state: "unknown"`, `reason: "evidence.missing"`, `evidence: []` and MUST NEVER fall back to an older attempt or establish `met` |
-| Same-attempt opposing outcomes | When all applicable observations at `max_attempt` are `collection: "complete"` and include at least one positive outcome and at least one adverse outcome, the obligation MUST evaluate to `state: "unknown"`, `reason: "evidence.contradiction"`, with `evidence` listing all complete applicable observation IDs at `max_attempt` sorted in ascending UTF-16 code-unit order |
+| Same-attempt opposing outcomes | When all applicable observations at `max_attempt` are `collection: "complete"` and include at least one positive outcome and at least one adverse outcome, the obligation MUST evaluate to `state: "unknown"`, `reason: "evidence.contradiction"`, with `evidence` listing only the IDs of applicable observations with recognized positive or adverse outcomes at `max_attempt`, sorted in ascending UTF-16 code-unit order. Exclude IDs for unrecognized outcomes |
 | Unrecognized outcomes | Applicable observations with unrecognized outcome strings are retained when computing `max_attempt` for supersession; any complete observation with an unrecognized outcome at `max_attempt` (without an incomplete observation or contradiction) evaluates to `state: "unknown"`, `reason: "evidence.missing"`, `evidence: []` |
 | Unsupported obligations | A `policy.required` obligation absent from the merged registry fails closed with an `EvaluationError` (`error_category: "unsupported-semantics"`, `reason: "policy.unsupported_obligation"`) |
 | Versioning | Changing any built-in obligation or outcome vocabulary is a breaking semantic change requiring a major `evaluator_semantics` version increment |

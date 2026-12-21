@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [Gemini 3.1 Pro]
 created: 2026-12-14T19:55:00Z
-updated: 2026-12-15T01:20:00-08:00
+updated: 2026-12-21T14:53:00Z
 related: [flyingrobots/axio#44, ../../contracts/v1/README.md, ../../examples/release-acceptance/README.md]
 ---
 
@@ -59,7 +59,20 @@ docker build --platform linux/amd64 -f experiments/cross-arch/Dockerfile -t axio
 docker run --rm --network=none --platform linux/amd64 axio-cross-arch:amd64 --platform linux/amd64 > /tmp/axio-cross-arch-amd64.json
 
 # Compare canonical receipt and in-toto Statement SHA-256 maps across architectures
-python3 -c 'import json; a=json.load(open("/tmp/axio-cross-arch-arm64.json"))["digests"]; b=json.load(open("/tmp/axio-cross-arch-amd64.json"))["digests"]; assert a == b, (a, b)'
+python3 - <<'PYTHON'
+import json
+from pathlib import Path
+
+def digests(arch):
+    report = Path(f"/tmp/axio-cross-arch-{arch}.json")
+    inputs = json.loads(report.read_text(encoding="utf-8"))["inputs"]
+    if set(inputs) != {"merge_ci_for_ci", "merge_golden_valid", "release_acceptance"}:
+        raise SystemExit(f"Unexpected cases for {arch}")
+    return {name: (row["receipt_sha256"], row["in_toto_sha256"]) for name, row in inputs.items()}
+
+if digests("arm64") != digests("amd64"):
+    raise SystemExit("Canonical digests differ")
+PYTHON
 
 # Clean up temporary images when finished
 docker rmi axio-cross-arch:arm64 axio-cross-arch:amd64
