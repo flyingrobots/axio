@@ -25,7 +25,7 @@ _Table 1. The proposed projection keeps interoperability measurable through inde
 
 Choose the first option. Maintainers can require development and CI conformance tests while installed products remain useful independently. A shadow result cannot alter an authoritative status.
 
-## Amendments to RC-3 AX
+## Amendments to the distribution proposal
 
 RFC III separates the proposed profile revision from the closed v1 wire versions. Its [mapping fixture](../../rfc/portable-distribution/mapping.md) commits to a separate evidence record. A family summary has one collection attempt because unrelated platform attempts cannot supersede each other. Explicit inapplicability remains in the policy record because the current evaluator does not derive that state. Any native change requires separate version review.
 

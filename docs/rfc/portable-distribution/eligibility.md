@@ -4,7 +4,6 @@ summary: Evaluate exact distribution bytes against an independent policy and rep
 type: explanation
 visibility: public
 created: 2026-12-20T15:39:06-08:00
-status: draft
 ---
 
 # RFC III — Portable distribution eligibility under HEXAGON
