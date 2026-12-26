@@ -97,6 +97,9 @@ def check_rows(rows, run, jobs, subject):
             reasons.append("expected exactly one named job")
         else:
             job = matches[0]
+            if (type(job["id"]) is not int or job["id"] <= 0
+                    or sum(candidate["id"] == job["id"] for candidate in jobs) != 1):
+                reasons.append("invalid or reused job ID")
             steps = [s for s in job["steps"] if s["name"] == "Run named proof"]
             if (job["run_id"] != run["id"] or job["run_attempt"] != run["run_attempt"]
                     or job["head_sha"] != subject["head"] or job["status"] != "completed"

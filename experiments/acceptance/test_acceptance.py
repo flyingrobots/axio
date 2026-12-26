@@ -48,6 +48,13 @@ class Evidence(unittest.TestCase):
                                           self.run, [self.job])["verified"])
 
     def test_provenance(self):
+        body = self.body.split("## Proof")[0] + "- [x] Check input. <!-- axio: input -->"
+        body += "\n## Proof\n<!-- axio-plan: " + a.plan(body, self.pins, 90) + " -->"
+        for job_id, expected in [(401, True), (400, False)]:
+            with self.subTest(job_id=job_id):
+                jobs = [self.job, dict(self.job, name="proof / input", id=job_id)]
+                report = a.assess(self.subject, 90, body, self.pins, self.run, jobs)
+                self.assertIs(report["verified"], expected)
         for field, value in dict(head_sha="d"*40, run_id=301, run_attempt=2,
                                  status="queued", conclusion="failure", steps=[]).items():
             with self.subTest(field=field):
