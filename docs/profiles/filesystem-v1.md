@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [Codex]
 created: 2026-12-26T15:30:00Z
-updated: 2026-12-26T15:30:00Z
+updated: 2026-12-26T15:48:24Z
 related: [flyingrobots/axio#92, ../../contracts/v1/filesystem-input.schema.json, ../../contracts/v1/filesystem-receipt.schema.json]
 ---
 
@@ -51,3 +51,13 @@ Standard output holds one [receipt](../../contracts/v1/filesystem-receipt.schema
 _Table 1. CLI exit codes and evidence outcomes._
 
 This agent-written profile is ready for human review.
+
+## Negative controls
+
+Run `cargo test --locked --test filesystem mutations` to exercise the [mutation corpus](../../tests/filesystem/mutations.rs) beside its unmodified control. The tests compare complete, ordered findings. They reindex altered evidence and also retain a stale-digest control. Reordering index entries and opened objects preserves eligibility. Swapping recovery actions violates the ordered plan. A literal `ELIGIBLE` summary alongside a proven violation adds `false-success`. A missing observation alone still yields `INCOMPLETE`.
+
+The missing-sync case removes the supervisor's reached marker at [Keep boundary 037](https://github.com/flyingrobots/keep/blob/2f151787d57098dd59d52dc0a1e7ddcaca7f6147/docs/formats/store/retention-recovery.md), immediately after root stage synchronization. This tests evidence coverage. The packet supplies no syscall trace. The [replacement root](../../tests/filesystem/generation-two.hex) comes from a second generation. The test updates the artifact, reader, case and index together, leaving only the illegal generation and root pairing.
+
+The optional `environment.json` member field `admission_probe` records the underlying `filesystem` and whether Keep `admitted` it. When present, both fields are required. The observation can contradict the mount driver. Admission outside the plan yields `outside-profile-admitted` even under an ext4 driver. A refusal on another filesystem yields `outside-profile` for this positive ext4 campaign. With no probe the receipt covers only the original retention observations. It cannot qualify production admission.
+
+The [historical control](../../tests/filesystem/ext2.json) transcribes [Keep's recorded negative control](https://github.com/flyingrobots/keep/blob/e8a3a0b609db98bf78e18f0108c72f862c8e8aff/docs/testing-evidence/ext-filesystem-admission.md). Revision `a783487f` admitted ext2 and passed 12 of 12 catalog writer tests. The test reconstructs the ext4-driver variant with the historical revision and result, a synthetic all-zero binary identifier and the later retention packet as a test harness. The original historical binary and campaign packet were unavailable. The reconstruction proves the evaluator's refusal only.

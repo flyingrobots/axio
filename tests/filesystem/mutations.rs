@@ -205,3 +205,37 @@ fn ext2_admission_despite_twelve_green_tests() {
         &[("", "admission_probe.filesystem", "outside-profile-admitted")],
     );
 }
+
+#[test]
+fn distinguish_admission_from_filesystem_identity() {
+    for (fs, admitted, status, expected) in [
+        ("ext4", true, "ELIGIBLE", None),
+        (
+            "ext4",
+            false,
+            "VIOLATED",
+            Some(("", "admission_probe.admitted", "refused")),
+        ),
+        (
+            "ext2",
+            false,
+            "VIOLATED",
+            Some(("", "admission_probe.filesystem", "outside-profile")),
+        ),
+        (
+            "ext3",
+            true,
+            "VIOLATED",
+            Some(("", "admission_probe.filesystem", "outside-profile-admitted")),
+        ),
+    ] {
+        let mut p = packet();
+        p["files"][ENV]["admission_probe"] = json!({"filesystem":fs,"admitted":admitted});
+        refresh(&mut p, ENV);
+        reasons(&evaluate(&p, status), expected.as_slice());
+    }
+    let mut p = packet();
+    p["files"][ENV]["admission_probe"] = json!({"filesystem":"ext2","admitted":"true"});
+    refresh(&mut p, ENV);
+    super::error(&run(&canonical(&p), super::PLAN, super::PIN));
+}

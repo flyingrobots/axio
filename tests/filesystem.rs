@@ -106,8 +106,9 @@ fn incomplete_even_if_green_and_violation_wins() {
     p["files"][early]["retry"] = json!("unexpected");
     refresh(&mut p, early);
     let reasons = evaluate(&p, "VIOLATED")["reasons"].clone();
-    assert_eq!(reasons[0]["field"], "retry");
-    assert_eq!(reasons[1], missing);
+    assert_eq!(reasons[0]["code"], "false-success");
+    assert_eq!(reasons[1]["field"], "retry");
+    assert_eq!(reasons[2], missing);
 }
 fn error(output: &Output) {
     assert_eq!(output.status.code(), Some(2));

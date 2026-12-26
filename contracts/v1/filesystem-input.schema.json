@@ -463,7 +463,30 @@
             "plan.json",
             "environment.json"
           ],
-          "maxProperties": 2048
+          "maxProperties": 2048,
+          "properties": {
+            "environment.json": {
+              "type": "object",
+              "properties": {
+                "admission_probe": {
+                  "type": "object",
+                  "required": [
+                    "filesystem",
+                    "admitted"
+                  ],
+                  "properties": {
+                    "filesystem": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "admitted": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "additionalProperties": true

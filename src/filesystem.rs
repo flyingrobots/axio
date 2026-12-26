@@ -73,6 +73,10 @@ fn evaluate(plan: &OsString, pin: &OsString, bundle: &OsString) -> Check<(Vec<u8
     } else {
         "INCOMPLETE"
     };
+    // Only contradict an explicit success claim when we have positive evidence of a violation.
+    if status == "VIOLATED" && packet["summary"] == "ELIGIBLE" {
+        findings.add("", "summary", "false-success");
+    }
     let receipt = json!({
         "schema": "axio.filesystem.receipt/1",
         "evaluator": "axio.filesystem/1",
