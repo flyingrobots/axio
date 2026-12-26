@@ -26,6 +26,8 @@
     },
     "plan": {
       "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
       "pattern": "^[a-f0-9]{64}$"
     },
     "subject": {
@@ -37,10 +39,14 @@
       "properties": {
         "commit": {
           "type": "string",
+          "minLength": 40,
+          "maxLength": 40,
           "pattern": "^[a-f0-9]{40}$"
         },
         "binary": {
           "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
           "pattern": "^[a-f0-9]{64}$"
         }
       },
@@ -48,14 +54,20 @@
     },
     "index": {
       "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
       "pattern": "^[a-f0-9]{64}$"
     },
     "bundle": {
       "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
       "pattern": "^[a-f0-9]{64}$"
     },
     "run": {
       "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
       "pattern": "^[a-f0-9]{64}$"
     },
     "status": {

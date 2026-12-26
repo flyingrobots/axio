@@ -90,7 +90,7 @@ fn parameters(p: &Value) -> Check<()> {
         .all(|k| is_hex(&fixture[*k], 64))
         || !term["signal"].is_u64()
         || !term["code"].is_null()
-        || !term["ready"].is_string()
+        || term["ready"].as_str().is_none_or(str::is_empty)
         || !placement["image_bytes"].is_u64()
         || placement["loop"] != true
         || placement["tool"] != "mkfs.ext4"

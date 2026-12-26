@@ -19,7 +19,12 @@ pub(crate) fn run(args: &[OsString]) -> ExitCode {
     }
     match evaluate(plan, pin, bundle) {
         Ok((bytes, status)) => {
-            if std::io::stdout().lock().write_all(&bytes).is_ok() {
+            let mut output = std::io::stdout().lock();
+            if output
+                .write_all(&bytes)
+                .and_then(|()| output.flush())
+                .is_ok()
+            {
                 ExitCode::from(status)
             } else {
                 ExitCode::from(4)

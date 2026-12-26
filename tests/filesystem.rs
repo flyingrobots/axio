@@ -256,3 +256,70 @@ fn preservation_requires_observing_the_stage() {
         "final_effects.stage"
     );
 }
+
+#[test]
+fn broken_output_returns_four() {
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let status = Command::new(env!("CARGO_BIN_EXE_axio"))
+        .args([
+            "evaluate-filesystem",
+            "--plan",
+            "tests/filesystem/plan.json",
+            "--plan-blake3",
+            PIN,
+            "--bundle",
+            "tests/filesystem/ext4.json",
+        ])
+        .stdout(writer)
+        .status()
+        .unwrap();
+    assert_eq!(status.code(), Some(4));
+}
+
+#[test]
+fn empty_handshake_is_not_a_valid_plan() {
+    let mut plan: Value = serde_json::from_slice(PLAN).unwrap();
+    plan["termination"]["ready"] = json!("");
+    error(&run(GOLD, &canonical(&plan), &digest(&plan)));
+}
+
+#[test]
+fn wire_contract_accepts_incomplete_packet() {
+    let mut p = packet();
+    for field in ["launcher", "launcher_blake3", "index_blake3", "plan_blake3"] {
+        p.as_object_mut().unwrap().remove(field);
+    }
+    p["index"].as_object_mut().unwrap().remove("run");
+    let plan: Value = serde_json::from_slice(PLAN).unwrap();
+    let input = json!({"plan":plan,"plan_blake3":PIN,"bundle":p});
+    let schema: Value =
+        serde_json::from_str(include_str!("../contracts/v1/filesystem-input.schema.json")).unwrap();
+    assert!(jsonschema::is_valid(&schema, &input));
+    evaluate(&p, "INCOMPLETE");
+}
+
+#[test]
+fn exact_lengths_are_portable_across_pattern_engines() {
+    for raw in [
+        include_str!("../contracts/v1/filesystem-input.schema.json"),
+        include_str!("../contracts/v1/filesystem-receipt.schema.json"),
+    ] {
+        let schema: Value = serde_json::from_str(raw).unwrap();
+        for (field, width) in [
+            ("/properties/plan_blake3", 64),
+            ("/properties/subject/properties/commit", 40),
+            ("/properties/plan/properties/candidate_commit", 40),
+            ("/properties/index", 64),
+        ] {
+            if let Some(spec) = schema.pointer(field) {
+                assert_eq!(spec["minLength"], width);
+                assert_eq!(spec["maxLength"], width);
+                assert!(!jsonschema::is_valid(
+                    spec,
+                    &json!(format!("{}\n", "a".repeat(width)))
+                ));
+            }
+        }
+    }
+}
