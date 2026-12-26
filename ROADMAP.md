@@ -3,15 +3,15 @@ title: Axio — Roadmap
 summary: Staged delivery gates and four-state status separation for Axio from foundation through M3 release acceptance.
 type: reference
 visibility: public
-authors: [James Ross, Gemini 3.1 Pro]
+authors: [James Ross, Gemini 3.1 Pro, Codex]
 created: 2026-12-11T23:00:00-08:00
-updated: 2026-12-15T01:15:00-08:00
+updated: 2026-12-26T16:37:00Z
 related: [flyingrobots/axio#4, docs/README.md]
 ---
 
 # Axio — Roadmap
 
-**Date:** 2026-12-15
+**Date:** 2026-12-26
 
 **State:** Founding architecture accepted; M0–M3 offline capabilities implemented; **no production enforcement authorized**; **no live publication authorized**
 
@@ -23,14 +23,24 @@ This roadmap separates code that exists and passes offline tests from guarantees
 
 | Milestone | Implemented capabilities | Demonstrated guarantees | Outstanding evidence | Authorized deployment |
 | --- | --- | --- | --- | --- |
-| **M0** | Frozen 18-case corpus, three-candidate comparison harness (`python-baseline`, `regorus-rego`, `rust-dedicated`), normative v1 GraphQL SDL + JSON Schema 2020-12 contracts + `obligation-registry.json`, proposed [ADR 0001](docs/adr/0001-m0-3-minimum-contract.md) | 18/18 three-way byte-identical RFC 8785 receipts, 0 false positives, 4/4 exact and 4/4 mutated replay refusal, offline Docker `linux/arm64` + `linux/amd64` emulation parity (`experiments/cross-arch/results.json`), native GitHub Actions `ubuntu-latest` (`x86_64`) / `macos-latest` (`arm64`) workflow (`.github/workflows/cross-arch-conformance.yml`) | ADR 0001 final owner ratification; retained native dual-hardware CI run logs distinct from local Docker emulation | Offline evaluation only; **no production enforcement**; **no live publication** |
-| **M1** | Pure Rust `axio-core` evaluator, standalone CLI (`evaluate`, `verify`, `explain`, `diff-policy`), single and batch counterfactual policy diff, in-toto Statement v1 envelope, [standalone quickstart](docs/quickstart.md) | Deterministic offline evaluation, byte-for-byte replay verification, redacted/incomplete bundle refusal, clean-environment quickstart tests | D2 Stage A–C real-world Taskalisk shadow pilot; CodeRabbit counterfactual policy experiment | Offline evaluation and read-only shadow pilot only; **no production enforcement**; **no live publication** |
-| **M2a / M2b** | Read-only [Taskalisk shadow adapter and consumer](docs/integration/taskalisk-shadow.md), [`github-merge-v1` provider profile](docs/profiles/github-merge-v1.md), adversarial conformance tests, fail-closed `EnforcedGateGuard`, authorized rollback audit, [Wesley CLI upstream handoff](docs/integration/wesley-cli-handoff.md) | Offline shadow isolation (`authorizes_merge: false`), pagination/supersession/TOCTOU refusal, privilege-isolation and authorized rollback tests | D2 Stage A–C real-world Taskalisk shadow pilot; 30-day live shadow evidence; separate owner promotion ADR | Read-only shadow pilot only; **no production enforcement**; **no live publication** |
-| **M3** | Release acceptance evaluator (`evaluate-release`), exact-byte artifact verifier (`verify-release`), publication reconciliation (`reconcile-release`), in-toto release statements, real-binary release rehearsal (`scripts/release-rehearsal.sh`) | Offline exact-byte artifact digest verification, 1-byte tampering and path-escape refusal, real compiled-binary release rehearsal with zero publication, offline Docker `linux/arm64`/`linux/amd64` emulation parity + native GitHub Actions `ubuntu-latest`/`macos-latest` workflow | Retained native dual-hardware CI run logs; separate owner release authorization | Offline evaluation only; **no production enforcement**; **no live publication** |
+| **M0** | Frozen 18-case corpus, three evaluators and [v1 contracts](contracts/v1/README.md) | All 18 cases agreed across implementations. Four exact replays passed and four mutations were refused. [Native parity](experiments/cross-arch/README.md) covers three inputs. | Human ratification of [ADR 0001](docs/adr/0001-m0-3-minimum-contract.md) | Offline evaluation only |
+| **M1** | [Standalone CLI](docs/quickstart.md), reference adapter, policy comparisons and in-toto statements | [Stage A](examples/taskalisk-standalone-demo/README.md) retained two Taskalisk PRs. The [CodeRabbit feasibility study](experiments/coderabbit/FEASIBILITY_REPORT.md) replayed 240 receipts. | Independent adoption, prospective outcomes and a real policy decision informed by comparison | Offline evaluation and read-only shadow work |
+| **M2a / M2b** | [Shadow adapter](docs/integration/taskalisk-shadow.md), [GitHub profile](docs/profiles/github-merge-v1.md) and rollback controls | Stage B checks subject and policy identity. [Stage C](https://github.com/taskalisk/taskalisk/pull/676) binds the target and base in opt-in shadow comparisons. | Confirm the proposed 30-day window, measure errors and cost, adjudicate discrepancies and review promotion separately | Read-only shadow work |
+| **M3** | Evaluate, verify and reconcile exact release bytes | The [native release rehearsal](experiments/cross-arch/README.md) verified compiled artifacts on Linux x86_64 and macOS arm64 without publishing. | Separate authorization for a real release and evidence of the exact bytes consumers receive | Offline rehearsal only |
 
 _Table 1. Four-state status separation across M0–M3. Only offline evaluation and read-only shadow pilot are currently authorized; no production enforcement and no live publication are authorized._
 
 Nothing moves from **Outstanding evidence** to **Authorized deployment** without retained real-world artifacts and an explicit owner decision.
+
+## Delivery and next decisions
+
+[Milestone #32](https://github.com/flyingrobots/axio/issues/32) delivered its 12 implementation tasks. [Milestone #33](https://github.com/flyingrobots/axio/issues/33) delivered its ten. Those closures record shipped work. The [roadmap tracker](https://github.com/flyingrobots/axio/issues/4) remains open for the evidence and human decisions in Table 1.
+
+1. Review ADR 0001 against the three-way comparison. Axio now uses [Bunny's exact conversion policy](contracts/v1/README.md) under `bunny.binary64.finite/v1` for safe JSON integer tokens. Axio retains RFC 8785 receipt encoding.
+2. Review [the proposed pilot design](https://github.com/flyingrobots/axio/issues/101) before collecting observations. Taskalisk is the selected repository. The retrospective study covered 12 merged pull requests, 23 candidate heads and 34 adjudicated findings. Prospective evidence must account for missing observations, false eligibility, incorrect refusals, replay, cost and actual adoption. Keep the existing authority unchanged.
+3. Complete the [portable distribution comparison](https://github.com/flyingrobots/axio/issues/102). [AX06](docs/rfc/portable-distribution/fitness.md) demonstrated substitution on fixtures. [TA01](https://github.com/taskalisk/taskalisk/issues/628) exports a real candidate and [TA02](https://github.com/taskalisk/taskalisk/issues/629) compares decisions in shadow. Retain the frozen input and independently review discrepancies before closing [#79](https://github.com/flyingrobots/axio/issues/79) or [#80](https://github.com/flyingrobots/axio/issues/80). [TA03](https://github.com/taskalisk/taskalisk/issues/630) separately exercises rollback. The [project read scope](.taskalisk/scope.toml) lets Taskalisk follow TA02 across repositories.
+
+[Native run 51970651512](https://github.com/flyingrobots/axio/actions/runs/51970651512) covers the tree merged in [#99](https://github.com/flyingrobots/axio/pull/99). The [offline filesystem profile](docs/profiles/filesystem-v1.md) also shipped. It evaluates a retained Keep ext4 packet and diagnoses falsifications. Its historical ext2 control reconstructs a recorded admission defect. This evidence grants no runtime permission.
 
 ## Operating rule
 
@@ -54,7 +64,7 @@ flowchart TD
 
 _Figure 1. Staged milestone gates from foundation through shadow evaluation, separate promotion ratification, and release acceptance._
 
-M2a and M2b may progress concurrently once M1 exits, subject to their shared contracts and normal review. M3 follows demonstrated merge/provider hardening and its own authorization. It is not a general delivery-availability profile.
+The diagram describes decision gates. Offline implementations can precede ratification. Both M2 tracks supply evidence for promotion. The M3 rehearsal grants no permission to publish.
 
 ## Foundation — Publish the decision
 
@@ -113,7 +123,7 @@ Record each minimum-contract choice individually with retained comparative evide
 | CLI contracts | Machine-readable success, negative decision, failure, replay and compare behavior | Proposed in ADR 0001 (JSON Lines + `--human`, exit `0`–`4`); awaiting owner sign-off |
 | Exception model | Scope, nonwaivable integrity, negative fixtures and applicable authority | Core semantics proposed in ADR 0001; disabled in live pilot; issuance remains open |
 | Provider profile | Documented observations and enforcement limitations | Offline M2b adversarial conformance implemented; live enforcement unauthorized |
-| Pilot repository | Owner confirmation and preservation of existing enforcement | `flyingrobots/taskalisk` **selected** (settled decision); existing protections preserved |
+| Pilot repository | Owner confirmation and preservation of existing enforcement | `taskalisk/taskalisk` **selected** (settled decision); existing protections preserved |
 
 _Table 4. Eleven M0.3 minimum-contract decisions, required evidence, and ratification status._
 
@@ -142,7 +152,7 @@ Deliver normative subject, evidence, policy, context, trust/exception and receip
 
 _Table 5. M1 standalone merge acceptance deliverables and verification evidence._
 
-Taskalisk can supply fixture examples and be selected as the pilot repository. Early throwaway collection tooling is permitted, but M1 exit must not depend on a production Taskalisk adapter.
+Taskalisk is the pilot repository. The standalone evaluator remains usable without a Taskalisk installation.
 
 ### First public demo — CI for your CI policy
 
@@ -189,7 +199,7 @@ The proposed pilot observation period is thirty days, subject to owner confirmat
 
 Promotion is **not** authorized by this roadmap. Submit a separate ADR with the exact enforcement profile and policy authority, supported guarantees and known limitations, adversarial conformance evidence, resolved material discrepancies, evidence of no unresolved false-positive eligibility and successful re-demonstration after any remediation, concrete comparative value, provider enforcement, authorization boundary, fail-closed tests, operational recovery and rollback. If a required atomic guarantee cannot be established, refuse the profile or explicitly ratify a narrower one. If evidence does not support promotion, remain in shadow or narrow the product.
 
-## M3 — Verifiable release acceptance (future, separately authorized)
+## M3 — Verifiable release acceptance (offline rehearsal delivered)
 
 **Outcome:** A real release carries a reproducible acceptance receipt for the exact accepted artifact bytes, with separately observed publication outcome.
 
@@ -199,7 +209,7 @@ Scope: identified release and artifact subjects, standard provenance and attesta
 
 ## Parallel Taskalisk work — PR #449
 
-[PR #449 / proposed ADR 0018](https://github.com/flyingrobots/taskalisk/pull/449) is an independent Taskalisk initiative. Do not add it to the Axio critical path. Preserve its own ratification, issue-dag reader-before-writer migration, and dispatch rules. Taskalisk owns per-edge satisfaction, immutable delivery bindings, release nodes, graph/frontier, local holds and dispatch. Keep its pure evidence/policy predicate separate from the orchestration decision without committing to an unratified Axio API.
+[PR #449](https://github.com/taskalisk/taskalisk/pull/449) merged the delivery decision as [ADR 0019](https://github.com/taskalisk/taskalisk/blob/276a357175c4e1666a6aa3a032510c7564745954/docs/decisions/0019-release-availability.md). Taskalisk owns dispatch, per-edge satisfaction and verified delivery. This work remains independent of Axio promotion.
 
 A future optional Axio delivery profile may evaluate exact-target availability evidence, provided that the profile is independently useful, has ratified semantics and demonstrated provider guarantees. Release acceptance alone cannot satisfy a delivery edge. Require observed publication, applicable provenance/inclusion, target identity, freshness, withdrawal/revocation semantics and scope. Current dispatch remains Taskalisk's responsibility. Do not schedule this adapter until separate evidence warrants it; M3 does not automatically authorize it. Axio counterfactual policy evaluation and Taskalisk hypothetical frontier analysis may compose only as labeled non-authoritative simulations.
 
@@ -213,6 +223,6 @@ Taskalisk issue decomposition follows five rules so speculative work never outru
 - Record rejected alternatives and negative results; do not promote architecture claims to implementation facts.
 - Reassess the kill criteria at M0, M1 and before enforcement.
 
-The first actionable task is the M0 experiment charter, and everything else depends on earning the next decision (agent-updated milestone status sections in this roadmap are ready for human review).
+Review the outstanding evidence in Table 1 before opening another delivery gate. This agent-updated roadmap is ready for human review.
 
 **Nothing advances without evidence. That includes Axio itself.**
