@@ -3,9 +3,9 @@ title: Axio
 summary: Offline deterministic RFC 8785 (JCS) merge and release acceptance evaluator and byte-for-byte receipt verifier.
 type: reference
 visibility: public
-authors: [James Ross, Gemini 3.1 Pro]
+authors: [James Ross, Gemini 3.1 Pro, Codex]
 created: 2026-12-11T23:00:00-08:00
-updated: 2026-12-21T06:59:00-08:00
+updated: 2026-12-26T16:37:00Z
 related: [flyingrobots/axio#4, ROADMAP.md, docs/README.md]
 ---
 
@@ -19,10 +19,10 @@ Repository code now spans M0 through M3, but code existence and offline test pas
 
 | Milestone | Implemented capabilities | Demonstrated guarantees | Outstanding evidence | Authorized deployment |
 | --- | --- | --- | --- | --- |
-| **M0** | Frozen 18-case corpus (`axio check`), three-candidate harness (`python-baseline`, `regorus-rego`, `rust-dedicated`), v1 GraphQL SDL and JSON Schema 2020-12 contracts, proposed [ADR 0001](docs/adr/0001-m0-3-minimum-contract.md) | 18/18 three-way byte-identical RFC 8785 receipts, 0 false positives, offline replay (4/4 exact, 4/4 mutated refused), macOS `arm64` + offline Linux Docker parity | ADR 0001 final owner ratification; cross-arch `x86_64`/`arm64` native verification | Offline evaluation only; **no production enforcement**; **no live publication** |
-| **M1** | Pure Rust `axio-core` evaluator, standalone CLI (`evaluate`, `verify`, `explain`, `diff-policy`), single/batch counterfactual diffs, in-toto Statement v1 envelope, [quickstart](docs/quickstart.md) | Deterministic offline evaluation, byte-for-byte replay, incomplete/redacted refusal, clean-environment quickstart tests | D2 Stage A–C real-world Taskalisk shadow pilot; CodeRabbit counterfactual policy experiment | Offline evaluation and read-only shadow pilot only; **no production enforcement**; **no live publication** |
-| **M2a / M2b** | Read-only [Taskalisk shadow adapter and consumer](docs/integration/taskalisk-shadow.md), [`github-merge-v1` provider profile](docs/profiles/github-merge-v1.md), adversarial conformance suite, fail-closed `EnforcedGateGuard`, authorized rollback audit | Offline shadow isolation (`authorizes_merge: false`), pagination/supersession/TOCTOU refusal, privilege-isolation and rollback tests | D2 Stage A–C real-world Taskalisk shadow pilot; 30-day live shadow evidence; separate owner promotion ADR | Read-only shadow pilot only; **no production enforcement**; **no live publication** |
-| **M3** | Release acceptance evaluator (`evaluate-release`), exact-byte artifact verifier (`verify-release`), publication reconciliation (`reconcile-release`), in-toto release statements | Offline exact-byte digest verification, path-escape refusal, separation of eligibility, authorization, and observed publication | Real release rehearsal on an identified artifact set; cross-arch `x86_64`/`arm64` verification; separate owner release authorization | Offline evaluation only; **no production enforcement**; **no live publication** |
+| **M0** | Frozen 18-case corpus, three evaluators and [v1 contracts](contracts/v1/README.md) | All 18 cases agreed across implementations. Four exact replays passed and four mutations were refused. [Native parity](experiments/cross-arch/README.md) covers three inputs. | Human ratification of [ADR 0001](docs/adr/0001-m0-3-minimum-contract.md) | Offline evaluation only |
+| **M1** | [Standalone CLI](docs/quickstart.md), reference adapter, policy comparisons and in-toto statements | [Stage A](examples/taskalisk-standalone-demo/README.md) retained two Taskalisk PRs. The [CodeRabbit feasibility study](experiments/coderabbit/FEASIBILITY_REPORT.md) replayed 240 receipts. | Independent adoption, prospective outcomes and a real policy decision informed by comparison | Offline evaluation and read-only shadow work |
+| **M2a / M2b** | [Shadow adapter](docs/integration/taskalisk-shadow.md), [GitHub profile](docs/profiles/github-merge-v1.md) and rollback controls | Stage B checks subject and policy identity. [Stage C](https://github.com/taskalisk/taskalisk/pull/676) binds the target and base in opt-in shadow comparisons. | Confirm the proposed 30-day window, measure errors and cost, adjudicate discrepancies and review promotion separately | Read-only shadow work |
+| **M3** | Evaluate, verify and reconcile exact release bytes | The [native release rehearsal](experiments/cross-arch/README.md) verified compiled artifacts on Linux x86_64 and macOS arm64 without publishing. | Separate authorization for a real release and evidence of the exact bytes consumers receive | Offline rehearsal only |
 
 _Table 1. Honest status separation across M0–M3. Implementation and offline conformance never substitute for live evidence or explicit owner authorization._
 

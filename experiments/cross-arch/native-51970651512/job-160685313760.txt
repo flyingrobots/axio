@@ -1,0 +1,1 @@
+2026-12-26T15:51:13.2369108Z Cross-architecture canonical receipt parity PASSED (x86_64 == arm64).
