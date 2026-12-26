@@ -114,6 +114,8 @@ def canonicalize(value: object) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, int):
+        if not -(2**53 - 1) <= value <= 2**53 - 1:
+            raise ValueError("integer outside the Axio v1 safe integer range")
         return str(value)
     if isinstance(value, float):
         return _encode_float(value)

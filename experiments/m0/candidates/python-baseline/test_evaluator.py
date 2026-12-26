@@ -176,6 +176,21 @@ class TestJcsCanonicalization(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(jcs.canonicalize(value), expected)
 
+    def test_integer_admission_at_v1_safe_bounds(self) -> None:
+        # Axio v1 Table 2.1 excludes even exactly representable ±2**53.
+        for sign in (-1, 1):
+            limit = sign * (2**53 - 1)
+            with self.subTest(limit=limit):
+                self.assertEqual(jcs.canonicalize(limit), str(limit))
+                self.assertEqual(jcs.canonicalize(float(limit)), str(limit))
+            for magnitude in (2**53, 2**53 + 1, 2**60, 10**21):
+                value = sign * magnitude
+                with (
+                    self.subTest(value=value),
+                    self.assertRaisesRegex(ValueError, "safe integer range"),
+                ):
+                    jcs.canonicalize(value)
+
     def test_string_escaping_matches_rfc8785_control_and_utf8_rules(self) -> None:
         # Oracle: RFC 8785 section 3.2.2.2 (lowercase hex for 0x00..0x1f, raw UTF-8, unescaped '/').
         value = 'a/b"c\\d\x00\x08\x09\x0a\x0c\x0d\x1f\u20ac'

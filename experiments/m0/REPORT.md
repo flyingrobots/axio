@@ -5,7 +5,7 @@ type: explanation
 visibility: public
 authors: [Gemini 3.1 Pro]
 created: 2026-12-14T10:15:00-08:00
-updated: 2026-12-15T01:20:00-08:00
+updated: 2026-12-26T04:22:00-08:00
 related: [flyingrobots/axio#15, flyingrobots/axio#16, README.md, results/report.json, ../../docs/m0/README.md, ../../ROADMAP.md]
 ---
 
@@ -53,7 +53,7 @@ Honest comparative reporting requires recording every weakness and gap alongside
 | Canonical Go OPA witness | `regorus-rego` | No containerized canonical Go OPA compatibility witness was executed within the 3-hour spike box. Successful Regorus execution does not establish canonical Go OPA compatibility. |
 | Resource-limit enforcement | All candidates | None of the three candidates enforces an OS `rlimit` CPU or memory ceiling inside its process. `python-baseline` caps input size at `16 MiB` (`MAX_INPUT_BYTES`), while `regorus-rego` and `rust-dedicated` do not yet cap input byte length or engine step quotas. |
 | Maintenance timing metric | All candidates | `maintenance_trial.elapsed_seconds` measures automated isolated patching plus dev-profile build/test wall-clock turnaround, not human authoring time. |
-| Python JCS large-integer edge | `python-baseline` | `jcs.py` formats Python `int` values with `|n| >= 10^21` as plain decimal rather than RFC 8785 IEEE-754 scientific notation (outside M0.2 numeric inputs; `regorus-rego` and `rust-dedicated` reject integers outside `±(2^53 - 1)`). |
+| Python JCS large-integer edge | `python-baseline` | The original encoder printed every integer in full. Its first positive mismatch with ECMAScript was `2^53 + 1`. The [#94 correction](https://github.com/flyingrobots/axio/issues/94) rejects integers outside `±(2^53 - 1)`, matching the [v1 bounds](../../contracts/v1/README.md) and both Rust candidates. All 18 retained M0.2 cases stay within the bounds. |
 | Wesley CLI emitter parity | Public `axio` CLI | `wesley-cli-rust` currently rejects typed flags (other than `--human: Boolean! = false`), positional arguments, multi-word subcommand paths, and multi-command `ToolDeclaration` generation, which kept M0.2 isolated under `experiments/m0/`. |
 
 _Table 3.1. Retained limitations, methodological caveats, and unavailable measurements across M0.2._
