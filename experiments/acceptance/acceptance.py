@@ -27,7 +27,11 @@ def pins():
 
 
 def issue_number(body):
-    markers = re.findall(r"(?i)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+", body)
+    markers = re.findall(
+        r"(?i)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?\s+"
+        r"(?:(?:[\w.-]+/[\w.-]+)?#\d+|https?://github\.com/[^\s/]+/[^\s/]+/issues/\d+)",
+        body,
+    )
     refs = re.findall(r"(?im)^(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?) +#([1-9][0-9]*) *$",
                       body.replace("\r", ""))
     if len(markers) != 1 or len(refs) != 1:

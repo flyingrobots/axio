@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,6 +69,15 @@ class Evidence(unittest.TestCase):
         self.assertFalse(self.report()["verified"])
 
     def test_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "report.json").write_text("[" * 1500 + "0" + "]" * 1500)
+            result = subprocess.run(
+                [sys.executable, "-I", verify_sample.__file__, tmp, "--plan", "a" * 64],
+                capture_output=True, text=True, timeout=15, check=False,
+            )
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("No verified decision", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
         sources = a.pins()
         plan = a.plan(self.body, sources, 90)
         body = self.body.replace(a.plan(self.body, self.pins, 90), plan)
@@ -103,10 +113,13 @@ class Evidence(unittest.TestCase):
 
     def test_isolation(self):
         self.assertFalse(self.report()["authorizes_merge"])
-        for body in ["", "Refs #90", "Closes #90\nFixes #99", "Closes other/repo#90"]:
+        for body in ["", "Refs #90", "Closes #90\nFixes #99", "Closes other/repo#90",
+                     "Closes #90\nFixes other/repo#99",
+                     "Closes #90\nResolves https://github.com/other/repo/issues/99"]:
             with self.assertRaises(ValueError):
                 a.issue_number(body)
         self.assertEqual(a.issue_number("Closes #90\n"), 90)
+        self.assertEqual(a.issue_number("This fixes incorrect receipt rendering.\n\nCloses #90"), 90)
         workflow = Path(a.WORKFLOW).read_text()
         self.assertIn("pull-requests: read", workflow)
         self.assertNotIn(": write", workflow)
