@@ -12,6 +12,7 @@ pub(super) fn check(
 ) -> Check<()> {
     let mut expected = BTreeSet::new();
     let files = &p["files"];
+    let duplicates = duplicate_keys(files, index);
     for row in plan["cases"].as_array().ok_or("case table")? {
         let key = row["key"].as_str().ok_or("case key")?;
         let path = format!("cases/{key}.json");
@@ -20,6 +21,12 @@ pub(super) fn check(
             continue;
         };
         expected.insert(path);
+        if record["key"]
+            .as_str()
+            .is_some_and(|k| k != key && duplicates.contains(k))
+        {
+            f.add(key, "key", "duplicate-case");
+        }
         let mut case = Case {
             key,
             files,
@@ -198,4 +205,15 @@ impl<'a> Case<'a, '_> {
                 .collect(),
         ))
     }
+}
+
+// Determine multiplicity before walking the plan so the order of entries is immaterial.
+fn duplicate_keys<'a>(files: &'a Value, index: &Index<'_>) -> BTreeSet<&'a str> {
+    let mut seen = BTreeSet::new();
+    index
+        .keys()
+        .filter(|name| name.starts_with("cases/"))
+        .filter_map(|path| files.get(*path)?.get("key")?.as_str())
+        .filter(|key| !seen.insert(*key))
+        .collect()
 }

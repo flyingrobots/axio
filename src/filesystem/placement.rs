@@ -7,6 +7,7 @@ pub(super) fn check(p: &Value, plan: &Value, f: &mut Findings) -> Check<()> {
     let env = p["files"].get("environment.json").ok_or("environment")?;
     let l = &p["launcher"];
     let required = &plan["required_placement"];
+    admission(env, &required["kind"], f)?;
     for field in plan["required_environment"]
         .as_array()
         .ok_or("environment")?
@@ -190,6 +191,27 @@ pub(super) fn objects(
     }
     if expected.iter().any(|v| !seen.contains(&v.as_str())) {
         f.add(key, "opened", "missing");
+    }
+    Ok(())
+}
+
+// The underlying filesystem and the driver reporting the mount can differ.
+fn admission(env: &Value, required: &Value, f: &mut Findings) -> Check<()> {
+    let Some(probe) = env.get("admission_probe") else {
+        return Ok(());
+    };
+    let fs = probe["filesystem"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or("invalid filesystem observation")?;
+    let admitted = probe["admitted"]
+        .as_bool()
+        .ok_or("invalid admission observation")?;
+    match (required == fs, admitted) {
+        (false, true) => f.add("", "admission_probe.filesystem", "outside-profile-admitted"),
+        (false, false) => f.add("", "admission_probe.filesystem", "outside-profile"),
+        (true, false) => f.add("", "admission_probe.admitted", "refused"),
+        (true, true) => {}
     }
     Ok(())
 }
