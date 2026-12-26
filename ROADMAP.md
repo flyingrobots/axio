@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [James Ross, Gemini 3.1 Pro, Codex]
 created: 2026-12-11T23:00:00-08:00
-updated: 2026-12-26T16:37:00Z
+updated: 2026-12-26T21:36:00Z
 related: [flyingrobots/axio#4, docs/README.md]
 ---
 
@@ -38,7 +38,7 @@ Nothing moves from **Outstanding evidence** to **Authorized deployment** without
 
 1. Review ADR 0001 against the three-way comparison. Axio now uses [Bunny's exact conversion policy](contracts/v1/README.md) under `bunny.binary64.finite/v1` for safe JSON integer tokens. Axio retains RFC 8785 receipt encoding.
 2. Review [the proposed pilot design](https://github.com/flyingrobots/axio/issues/101) before collecting observations. Taskalisk is the selected repository. The retrospective study covered 12 merged pull requests, 23 candidate heads and 34 adjudicated findings. Prospective evidence must account for missing observations, false eligibility, incorrect refusals, replay, cost and actual adoption. Keep the existing authority unchanged.
-3. Complete the [portable distribution comparison](https://github.com/flyingrobots/axio/issues/102). [AX06](docs/rfc/portable-distribution/fitness.md) demonstrated substitution on fixtures. [TA01](https://github.com/taskalisk/taskalisk/issues/628) exports a real candidate and [TA02](https://github.com/taskalisk/taskalisk/issues/629) compares decisions in shadow. Retain the frozen input and independently review discrepancies before closing [#79](https://github.com/flyingrobots/axio/issues/79) or [#80](https://github.com/flyingrobots/axio/issues/80). [TA03](https://github.com/taskalisk/taskalisk/issues/630) separately exercises rollback. The [project read scope](.taskalisk/scope.toml) lets Taskalisk follow TA02 across repositories.
+3. Review the [frozen distribution comparison](experiments/distribution-shadow/README.md) for [#79](https://github.com/flyingrobots/axio/issues/79) and [#80](https://github.com/flyingrobots/axio/issues/80). [AX06](docs/rfc/portable-distribution/fitness.md) demonstrated substitution on fixtures. On the Linux candidate, Axio withheld eligibility because all seven obligations were unknown. The rehearsal preserved both simulated decisions. A matching authoritative distribution decision, full payload replay and [rollback evidence](https://github.com/taskalisk/taskalisk/issues/630) remain outstanding. The [project read scope](.taskalisk/scope.toml) lets Taskalisk follow the [comparison task](https://github.com/flyingrobots/axio/issues/102) across repositories. Keep promotion blocked.
 
 [Native run 51970651512](https://github.com/flyingrobots/axio/actions/runs/51970651512) covers the tree merged in [#99](https://github.com/flyingrobots/axio/pull/99). The [offline filesystem profile](docs/profiles/filesystem-v1.md) also shipped. It evaluates a retained Keep ext4 packet and diagnoses falsifications. Its historical ext2 control reconstructs a recorded admission defect. This evidence grants no runtime permission.
 
