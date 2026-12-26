@@ -3,6 +3,7 @@
 
 mod cli;
 mod corpus;
+mod filesystem;
 pub mod generated;
 mod inputs;
 
@@ -20,6 +21,7 @@ fn main() -> ExitCode {
         && matches!(
             subcommand,
             "evaluate"
+                | "evaluate-filesystem"
                 | "verify"
                 | "explain"
                 | "diff-policy"

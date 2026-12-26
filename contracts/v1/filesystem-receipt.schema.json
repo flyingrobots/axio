@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Axio filesystem receipt v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "evaluator",
+    "policy",
+    "plan",
+    "subject",
+    "index",
+    "bundle",
+    "run",
+    "status",
+    "reasons"
+  ],
+  "properties": {
+    "schema": {
+      "const": "axio.filesystem.receipt/1"
+    },
+    "evaluator": {
+      "const": "axio.filesystem/1"
+    },
+    "policy": {
+      "const": "keep.retention-process-death/1"
+    },
+    "plan": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "subject": {
+      "type": "object",
+      "required": [
+        "commit",
+        "binary"
+      ],
+      "properties": {
+        "commit": {
+          "type": "string",
+          "minLength": 40,
+          "maxLength": 40,
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "binary": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "index": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "bundle": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "run": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "status": {
+      "enum": [
+        "ELIGIBLE",
+        "INCOMPLETE",
+        "VIOLATED"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": [
+          "case",
+          "field",
+          "code",
+          "class"
+        ],
+        "properties": {
+          "case": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "class": {
+            "enum": [
+              "INCOMPLETE",
+              "VIOLATED"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

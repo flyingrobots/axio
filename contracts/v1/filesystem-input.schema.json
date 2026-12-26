@@ -1,0 +1,473 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Axio filesystem input v1",
+  "type": "object",
+  "required": [
+    "plan",
+    "plan_blake3",
+    "bundle"
+  ],
+  "properties": {
+    "plan": {
+      "type": "object",
+      "required": [
+        "schema",
+        "candidate_binary",
+        "candidate_commit",
+        "policy",
+        "profile",
+        "sequence",
+        "hash",
+        "repetitions",
+        "controls",
+        "cases",
+        "fixture",
+        "required_environment",
+        "required_placement",
+        "termination",
+        "harness",
+        "oracle",
+        "dependency_lock"
+      ],
+      "properties": {
+        "schema": {
+          "const": "keep.plan/1"
+        },
+        "candidate_binary": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "candidate_commit": {
+          "type": "string",
+          "minLength": 40,
+          "maxLength": 40,
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "policy": {
+          "const": "keep.retention-process-death/1"
+        },
+        "profile": {
+          "const": "linux-ext4"
+        },
+        "sequence": {
+          "const": "retention"
+        },
+        "hash": {
+          "const": "blake3"
+        },
+        "repetitions": {
+          "const": 1
+        },
+        "controls": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "preserve",
+              "first",
+              "recovered",
+              "final",
+              "recovery",
+              "retry"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "preserve": {
+                "type": "boolean"
+              },
+              "first": {
+                "type": "object",
+                "required": [
+                  "generation",
+                  "head",
+                  "root"
+                ],
+                "properties": {
+                  "generation": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "head": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64,
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "root": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64,
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "recovered": {
+                "type": "object",
+                "required": [
+                  "generation",
+                  "head",
+                  "root"
+                ],
+                "properties": {
+                  "generation": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "head": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64,
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "root": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64,
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "final": {
+                "type": "object",
+                "required": [
+                  "generation",
+                  "head",
+                  "root"
+                ],
+                "properties": {
+                  "generation": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "head": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64,
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "root": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64,
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "recovery": {
+                "type": "object"
+              },
+              "retry": {
+                "type": [
+                  "string",
+                  "object"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "fixture": {
+          "type": "object",
+          "required": [
+            "catalog",
+            "head",
+            "root",
+            "segment"
+          ],
+          "properties": {
+            "catalog": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "head": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "root": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "segment": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64,
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "required_environment": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "required_placement": {
+          "type": "object",
+          "required": [
+            "image_bytes",
+            "kind",
+            "loop",
+            "objects",
+            "tool"
+          ],
+          "properties": {
+            "image_bytes": {
+              "type": "integer"
+            },
+            "kind": {
+              "const": "ext4"
+            },
+            "loop": {
+              "type": "boolean"
+            },
+            "objects": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "tool": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "termination": {
+          "type": "object",
+          "required": [
+            "code",
+            "ready",
+            "signal"
+          ],
+          "properties": {
+            "code": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "ready": {
+              "type": "string",
+              "minLength": 1
+            },
+            "signal": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        "harness": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "oracle": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "dependency_lock": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "plan_blake3": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "bundle": {
+      "type": "object",
+      "required": [
+        "schema",
+        "run",
+        "index",
+        "files"
+      ],
+      "properties": {
+        "schema": {
+          "const": "keep.campaign/1"
+        },
+        "run": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "plan_blake3": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "index_blake3": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "launcher_blake3": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "launcher": {
+          "type": "object"
+        },
+        "index": {
+          "type": "object",
+          "required": [
+            "schema",
+            "artifacts",
+            "files"
+          ],
+          "properties": {
+            "schema": {
+              "const": "keep.index/1"
+            },
+            "artifacts": {
+              "const": "keep.artifact/1"
+            },
+            "run": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "files": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "path",
+                  "length",
+                  "blake3"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "length": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65536
+                  },
+                  "blake3": {
+                    "type": "string",
+                    "minLength": 64,
+                    "maxLength": 64,
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "maxItems": 2048
+            }
+          },
+          "additionalProperties": true
+        },
+        "files": {
+          "type": "object",
+          "required": [
+            "plan.json",
+            "environment.json"
+          ],
+          "maxProperties": 2048
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

@@ -80,6 +80,7 @@ pub(crate) fn run(args: &[OsString]) -> ExitCode {
     let subcommand = args.get(1).and_then(|arg| arg.to_str()).unwrap_or_default();
     let rest = args.get(2..).unwrap_or(&[]);
     match subcommand {
+        "evaluate-filesystem" => crate::filesystem::run(rest),
         "evaluate" => run_evaluate(rest),
         "verify" => run_verify(rest),
         "explain" => run_explain(rest),
