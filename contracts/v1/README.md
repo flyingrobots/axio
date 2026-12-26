@@ -6,8 +6,8 @@ visibility: public
 version: "1"
 authors: [Gemini 3.1 Pro]
 created: 2026-12-14T18:35:00Z
-updated: 2026-12-21T14:53:00Z
-related: [flyingrobots/axio#25, ../../docs/adr/0001-m0-3-minimum-contract.md, ../../ROADMAP.md]
+updated: 2026-12-26T12:21:00Z
+related: [flyingrobots/axio#95, flyingrobots/axio#25, ../../docs/adr/0001-m0-3-minimum-contract.md, ../../ROADMAP.md]
 ---
 
 # Axio v1 normative contracts
@@ -98,6 +98,16 @@ The [normative obligation registry](obligation-registry.json) publishes the lang
 _Table 2.3. Built-in obligation vocabularies, supersession ordering, and extension precedence bound to `axio.merge.eval/1` and `axio.release.eval/1`._
 
 Any independent implementer can reproduce Axio's obligation outcomes directly from `obligation-registry.json` and Table 2.3 without inspecting Rust source code.
+
+### 2.3 Numerical profile for evidence
+
+Axio v1 binds numerical exactness to `bunny.binary64.finite/v1` with the `exact` conversion policy. An admitted number must also be a JSON integer token within the safe range in Table 2.1. Bunny represents `9007199254740992` exactly, but it exceeds that range. Axio also refuses fractional and exponent spellings such as `1.0` and `1e0` even when the mathematical value is integral.
+
+Bunny supplies the numerical reference. Axio retains RFC 8785 receipt bytes. For the integer token `1`, Bunny's canonical text is `1.0` and Axio emits `1`. The integer tokens `-0` and `0` both produce `0` in Axio.
+
+The [offline corpus](../../tests/fixtures/bunny/binary64_finite_v1.jsonl) is an unmodified copy of [Bunny's Apache-2.0 vectors at revision `b95c4fbd7ffabe95e44bd60cde8021b780ba0879`](https://github.com/flyingrobots/bunny/blob/b95c4fbd7ffabe95e44bd60cde8021b780ba0879/crates/bunny-num/corpus/binary64_finite_v1.jsonl). The [conformance tests](../../tests/bunny_profile.rs) verify the file against its pinned SHA-256 before selecting the 48 exact-policy rows. A changed file fails with `Bunny corpus drift`. Review the upstream revision and its vectors together before updating the pin.
+
+From the repository root, run `cargo test --locked --test bunny_profile` with the locked dependencies available and Python 3 on the path. The tests compare the Rust parser and encoder and [both independent encoders](../../tests/bunny_verifiers.py) against the shared cases and four additional boundary cases. The checks run offline and add no runtime dependency.
 
 ## 3. Resource limits
 
