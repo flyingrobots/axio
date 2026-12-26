@@ -1,1 +1,2 @@
 docs/m0/*.csv text eol=lf
+tests/fixtures/bunny/binary64_finite_v1.jsonl text eol=lf
