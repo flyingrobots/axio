@@ -176,3 +176,83 @@ fn validate_wire_contracts() {
         assert!(!validator.is_valid(&json!({})));
     }
 }
+
+#[test]
+fn reject_directory_syntax_on_files() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("plan"), PLAN).unwrap();
+    fs::write(dir.path().join("bundle"), GOLD).unwrap();
+    for (plan, bundle) in [
+        ("plan", "bundle/"),
+        ("plan", "bundle/."),
+        ("plan/", "bundle"),
+        ("plan/.", "bundle"),
+    ] {
+        error(
+            &Command::new(env!("CARGO_BIN_EXE_axio"))
+                .current_dir(dir.path())
+                .env_clear()
+                .args([
+                    "evaluate-filesystem",
+                    "--plan",
+                    plan,
+                    "--plan-blake3",
+                    PIN,
+                    "--bundle",
+                    bundle,
+                ])
+                .output()
+                .unwrap(),
+        );
+    }
+}
+#[test]
+fn launcher_projection_is_checked_after_rehash() {
+    for (from, to) in [
+        ("@loop-0", "@loop-xyz"),
+        ("@scratch-5775-0", "@scratch-abc-1"),
+        ("released @scratch-5775-0\n", "released @scratch-5775-0"),
+    ] {
+        let mut p = packet();
+        let report = p["launcher"]["report"].as_str().unwrap().replace(from, to);
+        assert_ne!(report, p["launcher"]["report"]);
+        let raw = report
+            .replace("@scratch-", "/tmp/keep-fs-")
+            .replace("@loop-", "/dev/loop");
+        p["launcher"]["report"] = json!(report);
+        p["launcher_blake3"] = json!(blake3::hash(raw.as_bytes()).to_hex().as_str());
+        assert_eq!(
+            evaluate(&p, "VIOLATED")["reasons"],
+            json!([{"case":"","field":"launcher.report","code":"placement","class":"VIOLATED"}])
+        );
+    }
+}
+#[test]
+fn all_missing_launcher_inputs_are_reported() {
+    let mut p = packet();
+    p["launcher"].as_object_mut().unwrap().remove("report");
+    p.as_object_mut().unwrap().remove("launcher_blake3");
+    let receipt = evaluate(&p, "INCOMPLETE");
+    assert_eq!(receipt["reasons"][0]["field"], "launcher.report");
+    assert_eq!(receipt["reasons"][1]["field"], "launcher_blake3");
+}
+#[test]
+fn effect_paths_cannot_escape() {
+    let mut p = packet();
+    p["files"][CASE]["first_effects"][0]["name"] = json!("../outside");
+    refresh(&mut p, CASE);
+    error(&run(&canonical(&p), PLAN, PIN));
+}
+#[test]
+fn preservation_requires_observing_the_stage() {
+    let mut p = packet();
+    let path = "cases/KEEP-CRASH-036-during-0.json";
+    for phase in ["first", "recovered", "final"] {
+        p["files"][path][format!("{phase}_effects")][0]["name"] = json!("retention/unrelated");
+    }
+    refresh(&mut p, path);
+    assert_eq!(
+        evaluate(&p, "INCOMPLETE")["reasons"][0]["field"],
+        "final_effects.stage"
+    );
+}

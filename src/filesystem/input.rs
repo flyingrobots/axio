@@ -14,6 +14,11 @@ pub(super) fn read(path: &OsStr, limit: usize) -> Check<Value> {
         io::Read,
         path::{Component, Path},
     };
+    // Components normalizes trailing directory syntax, which would change the target.
+    let raw = path.as_encoded_bytes();
+    if raw.ends_with(b"/") || raw.ends_with(b"/.") {
+        return Err("expected file path");
+    }
     let mut parts = Path::new(path).components().peekable();
     let mut parent = None;
     while let Some(part) = parts.next() {
@@ -148,7 +153,7 @@ pub(super) fn validate_plan(p: &Value) -> Check<()> {
     }
     Ok(())
 }
-fn safe(name: &str) -> bool {
+pub(super) fn safe(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 255
         && !name.starts_with('.')

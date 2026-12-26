@@ -48,7 +48,7 @@ pub(super) fn check(
         for phase in ["first", "recovered", "final"] {
             case.reader(record.get(phase), phase, &row[phase])?;
             if row["preserve"] == true || record.get(format!("{phase}_effects")).is_some() {
-                let observed = case.effects(record, phase)?;
+                let observed = case.effects(record, phase, row)?;
                 if phase == "first" {
                     original = observed;
                 } else if row["preserve"] == true
@@ -149,6 +149,7 @@ impl<'a> Case<'a, '_> {
         &mut self,
         c: &'c Value,
         phase: &str,
+        row: &Value,
     ) -> Check<Option<BTreeMap<&'c str, &'c Value>>> {
         let field = format!("{phase}_effects");
         let Some(items) = c[&field].as_array() else {
@@ -160,6 +161,9 @@ impl<'a> Case<'a, '_> {
         for effect in items {
             let r = &effect["artifact"];
             let name = effect["name"].as_str().ok_or("effect name")?;
+            if !name.split('/').all(super::input::safe) {
+                return Err("invalid effect path");
+            }
             let path = r["path"].as_str().ok_or("effect path")?;
             let number = path
                 .strip_prefix(&format!("artifacts/{}-{phase}-stored-", self.key))
@@ -167,13 +171,31 @@ impl<'a> Case<'a, '_> {
                 .and_then(|s| s.parse::<u32>().ok())
                 .ok_or("effect coordinate")?;
             self.resolve(Some(r), &field, &format!("{phase}-stored-{number}.bin"))?;
-            if !seen.insert(number) || effects.insert(name, &r["blake3"]).is_some() {
+            if !seen.insert(number) || effects.insert(name, r).is_some() {
                 return Err("duplicate effect");
             }
         }
-        if items.is_empty() && phase != "first" {
+        if row["preserve"] == true {
+            let recovery = &row["recovery"];
+            let stage = format!(
+                "retention/{}",
+                recovery["stage"].as_str().ok_or("missing stage")?
+            );
+            let label = format!("{field}.stage");
+            if let Some(r) = effects.get(stage.as_str()) {
+                self.f
+                    .equal(self.key, &label, r.get("length"), &recovery["observed"]);
+            } else {
+                self.f.add(self.key, &label, "missing");
+            }
+        } else if items.is_empty() && phase != "first" {
             self.f.add(self.key, &field, "missing");
         }
-        Ok(Some(effects))
+        Ok(Some(
+            effects
+                .into_iter()
+                .map(|(name, r)| (name, &r["blake3"]))
+                .collect(),
+        ))
     }
 }

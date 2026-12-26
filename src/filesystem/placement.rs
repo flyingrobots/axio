@@ -45,10 +45,16 @@ pub(super) fn check(p: &Value, plan: &Value, f: &mut Findings) -> Check<()> {
     ] {
         f.equal("", &format!("launcher.{field}"), l.get(field), &expected);
     }
+    if p.get("launcher_blake3").is_none() {
+        f.add("", "launcher_blake3", "missing");
+    }
     let Some(report) = l["report"].as_str() else {
         f.add("", "launcher.report", "missing");
         return Ok(());
     };
+    if report.len() > 4096 {
+        return Err("oversized report");
+    }
     let raw = report
         .replace("@scratch-", "/tmp/keep-fs-")
         .replace("@loop-", "/dev/loop");
@@ -97,16 +103,62 @@ fn report_matches(size: &Value, l: &Value, report: &str, mount: &str) -> bool {
     else {
         return false;
     };
-    dirs.len()==2 && !scratch.is_empty() && mount.bytes().all(|b|b.is_ascii_digit())
-    && *made==format!("made ext4 with mkfs.ext4 in {size} bytes")
-    && *stable=="the mount table did not change during the campaign"
-    && *unused=="KEEP_TEST_SCRATCH_ROOT was not used" && *used=="TMPDIR was used"
-    && [("TMPDIR",tmp,tmp_id),("KEEP_TEST_SCRATCH_ROOT",root,root_id)].iter().all(|(var,observation,last)|{
-        dirs.iter().any(|d|d["variable"]==*var&&d["device"].is_u64()&&d["inode"].is_u64()&&
-         **last==format!("{var} is still mount-id={mount} device={} inode={}",d["device"],d["inode"]))
-        && observation.starts_with(&format!("observed {var}: type=ext4 mount-point=@scratch-{scratch}/m mount-id={mount} {source} image=@scratch-{scratch}/image "))
-    })
+    if source
+        .strip_prefix("source=@loop-")
+        .is_none_or(|s| s.parse::<u32>().is_err())
+        || !scratch
+            .split_once('-')
+            .is_some_and(|(a, b)| a.parse::<u32>().is_ok() && b.parse::<u16>().is_ok())
+        || !report.ends_with('\n')
+        || !report
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b" \n.=_-,:@/".contains(&b))
+        || dirs.len() != 2
+        || mount.is_empty()
+        || !mount.bytes().all(|b| b.is_ascii_digit())
+        || *made != format!("made ext4 with mkfs.ext4 in {size} bytes")
+        || *stable != "the mount table did not change during the campaign"
+        || *unused != "KEEP_TEST_SCRATCH_ROOT was not used"
+        || *used != "TMPDIR was used"
+    {
+        return false;
+    }
+    for (var, observation, last) in [
+        ("TMPDIR", tmp, tmp_id),
+        ("KEEP_TEST_SCRATCH_ROOT", root, root_id),
+    ] {
+        let prefix = format!(
+            "observed {var}: type=ext4 mount-point=@scratch-{scratch}/m mount-id={mount} {source} image=@scratch-{scratch}/image "
+        );
+        if !observation.strip_prefix(&prefix).is_some_and(options)
+            || !dirs.iter().any(|d| {
+                d["variable"] == var
+                    && d["device"].is_u64()
+                    && d["inode"].is_u64()
+                    && *last
+                        == format!(
+                            "{var} is still mount-id={mount} device={} inode={}",
+                            d["device"], d["inode"]
+                        )
+            })
+        {
+            return false;
+        }
+    }
+    true
 }
+
+fn options(text: &str) -> bool {
+    let Some((mount, fs)) = text.split_once(" filesystem-options=") else {
+        return false;
+    };
+    mount.starts_with("mount-options=")
+        && !fs.is_empty()
+        && !text.contains(['@', '/'])
+        && !mount.contains(' ')
+        && !fs.contains(' ')
+}
+
 pub(super) fn objects(
     c: &Value,
     plan: &Value,
