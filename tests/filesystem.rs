@@ -43,13 +43,16 @@ fn invoke(dir: &std::path::Path, pin: &str) -> Output {
 fn packet() -> Value {
     serde_json::from_slice(GOLD).unwrap()
 }
+fn canonical(value: &Value) -> Vec<u8> {
+    let mut sorted = value.clone();
+    sorted.sort_all_objects();
+    serde_json::to_vec(&sorted).unwrap()
+}
 fn digest(value: &Value) -> String {
-    blake3::hash(&serde_json::to_vec(value).unwrap())
-        .to_hex()
-        .to_string()
+    blake3::hash(&canonical(value)).to_hex().to_string()
 }
 fn refresh(p: &mut Value, path: &str) {
-    let content = serde_json::to_vec(&p["files"][path]).unwrap();
+    let content = canonical(&p["files"][path]);
     let entry = p["index"]["files"]
         .as_array_mut()
         .unwrap()
@@ -65,8 +68,7 @@ fn evaluate(p: &Value, status: &str) -> Value {
     assert_eq!(
         output.status.code(),
         Some(i32::from(status != "ELIGIBLE")),
-        "{:?}",
-        output
+        "{output:?}"
     );
     let receipt: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(receipt["status"], status, "{receipt}");
@@ -109,7 +111,7 @@ fn incomplete_even_if_green_and_violation_wins() {
 }
 fn error(output: &Output) {
     assert_eq!(output.status.code(), Some(2));
-    assert!(output.stdout.is_empty());
+    assert_eq!(output.stdout, b"");
 }
 #[test]
 fn refuses_invalid_inputs() {
@@ -151,4 +153,26 @@ fn refuses_unknown_plan_predicate() {
         &serde_json::to_vec(&plan).unwrap(),
         &digest(&plan),
     ));
+}
+
+#[test]
+fn validate_wire_contracts() {
+    let p = packet();
+    let plan: Value = serde_json::from_slice(PLAN).unwrap();
+    let input = json!({"plan":plan,"plan_blake3":PIN,"bundle":p});
+    let receipt = evaluate(&p, "ELIGIBLE");
+    for (schema, value) in [
+        (
+            include_str!("../contracts/v1/filesystem-input.schema.json"),
+            &input,
+        ),
+        (
+            include_str!("../contracts/v1/filesystem-receipt.schema.json"),
+            &receipt,
+        ),
+    ] {
+        let validator = jsonschema::validator_for(&serde_json::from_str(schema).unwrap()).unwrap();
+        validator.validate(value).unwrap();
+        assert!(!validator.is_valid(&json!({})));
+    }
 }

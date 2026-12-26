@@ -23,6 +23,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [Standalone quickstart](quickstart.md) | Offline walkthrough for merge evaluation, verification, explanation, policy diff, and M3 release commands |
 | [Normative v1 contracts](../contracts/v1/README.md) | GraphQL SDL, Draft 2020-12 JSON Schemas, RFC 8785 rules, default obligation registry, and Python 3 verifiers |
 | [ADR 0001 — M0.3 minimum contract](adr/0001-m0-3-minimum-contract.md) | Proposed eleven M0.3 contract decisions (awaiting owner sign-off) |
+| [Offline filesystem conformance](profiles/filesystem-v1.md) | Evaluate Keep retention evidence against a pinned plan |
 | [GitHub merge profile (`github-merge-v1`)](profiles/github-merge-v1.md) | M2b provider operations, non-atomic TOCTOU disclosures, fail-closed guard, rollback rules, and promotion gate |
 | [Taskalisk shadow integration](integration/taskalisk-shadow.md) | Read-only Taskalisk `gate`/`admit` inventory, M2a shadow adapter mapping, and 8-category comparison contract |
 | [Wesley CLI upstream handoff](integration/wesley-cli-handoff.md) | Six upstream `wesley-cli-rust` parity requirements before retiring handwritten CLI dispatch |
