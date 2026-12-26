@@ -1,0 +1,6 @@
+{
+  "source": "https://github.com/flyingrobots/keep/blob/e8a3a0b609db98bf78e18f0108c72f862c8e8aff/docs/testing-evidence/ext-filesystem-admission.md",
+  "revision": "a783487f9e7c51577bb673ee392ef81de64e8fb5",
+  "probe": {"filesystem": "ext2", "admitted": true},
+  "summary": {"suite": "catalog_writer", "passed": 12, "failed": 0}
+}
