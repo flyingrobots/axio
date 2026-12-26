@@ -16,6 +16,7 @@ serde_json = "1"
 sha2 = "0.11"
 
 [dev-dependencies]
+blake3 = "1"
 axio-adapters = { path = "crates/axio-adapters" }
 wesley-cli-rust = { git = "https://github.com/flyingrobots/wesley-cli.git", rev = "3898e32ec5e22706d6f576cc50a29fcc5be82fdb" }
 tempfile = "3"
