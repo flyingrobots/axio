@@ -185,8 +185,9 @@ class TestJcsCanonicalization(unittest.TestCase):
                 self.assertEqual(jcs.canonicalize(float(limit)), str(limit))
             for magnitude in (2**53, 2**53 + 1, 2**60, 10**21):
                 value = sign * magnitude
-                with self.subTest(value=value), self.assertRaisesRegex(
-                    ValueError, "safe integer range"
+                with (
+                    self.subTest(value=value),
+                    self.assertRaisesRegex(ValueError, "safe integer range"),
                 ):
                     jcs.canonicalize(value)
 
