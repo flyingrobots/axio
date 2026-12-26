@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 import acceptance as a
+import verify_sample
 
 
 class Evidence(unittest.TestCase):
@@ -29,6 +30,13 @@ class Evidence(unittest.TestCase):
 
     def test_coverage(self):
         self.assertTrue(self.report()["verified"])
+        for text in [" ", "Check output. <!-- axio: isolation -->"]:
+            with self.subTest(text=text):
+                body = f"## Acceptance\n- [x] {text} <!-- axio: coverage -->"
+                body += "\n## Proof\n<!-- axio-plan: " + a.plan(body, self.pins, 90) + " -->"
+                report = a.assess(self.subject, 90, body, self.pins, self.run, [self.job])
+                self.assertEqual(report["errors"], [])
+                self.assertFalse(report["verified"])
         self.assertFalse(self.report([])["verified"])
         self.assertFalse(self.report([self.job, self.job])["verified"])
         for changed in ["", "## Acceptance", self.body + "\n## Acceptance",
@@ -53,6 +61,22 @@ class Evidence(unittest.TestCase):
         self.assertFalse(self.report()["verified"])
 
     def test_replay(self):
+        sources = a.pins()
+        plan = a.plan(self.body, sources, 90)
+        body = self.body.replace(a.plan(self.body, self.pins, 90), plan)
+        for change in [{}, {"text": "Different requirement."}, {"checked": False}]:
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                report = a.assess(self.subject, 90, body, sources, self.run, [self.job])
+                report["rows"][0].update(change)
+                for name, data in [("report", report), ("bundle", a.bundle(report))]:
+                    (directory / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n")
+                (directory / "report.md").write_text(a.summary(report))
+                if change:
+                    with self.assertRaises(ValueError):
+                        verify_sample.check_report(directory, plan)
+                else:
+                    self.assertEqual(verify_sample.check_report(directory, plan)[0], report)
         for expected in [True, False]:
             report = self.report(None if expected else [])
             self.assertIn("Check output.", a.summary(report))

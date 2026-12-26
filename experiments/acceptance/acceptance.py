@@ -55,13 +55,17 @@ def criteria(body):
 
 def plan(body, sources, number):
     # Checkbox transitions attest completion without rewriting the proof specification.
-    return digest([REPO, number, sources, [[r["text"], r["proof"]] for r in criteria(body)]])
+    return row_plan(criteria(body), sources, number)
+
+
+def row_plan(rows, sources, number):
+    return digest([REPO, number, sources, [[r["text"], r["proof"]] for r in rows]])
 
 
 def assess(subject, number, body, sources, run, jobs):
     rows = criteria(body)
     errors = []
-    expected = plan(body, sources, number)
+    expected = row_plan(rows, sources, number)
     if not rows:
         errors.append("Missing, empty or ambiguous Acceptance section")
     if TAG.findall(body) != [expected]:
@@ -69,14 +73,24 @@ def assess(subject, number, body, sources, run, jobs):
     if (run["repository"]["full_name"] != REPO or run["event"] != "pull_request"
             or run["path"] != WORKFLOW or run["head_sha"] != subject["head"]):
         errors.append("Wrong run provenance")
+    check_rows(rows, run, jobs, subject)
+    return dict(subject=subject, issue=number, plan=expected, sources=sources, rows=rows,
+                run={k: run[k] for k in ("id", "run_attempt", "head_sha", "event", "path")},
+                verified=not errors and not any(r["reasons"] for r in rows), errors=errors,
+                authorizes_merge=False)
+
+
+def check_rows(rows, run, jobs, subject):
     for row in rows:
         reasons = []
         key = row["proof"]
-        if not row["checked"]:
+        if not row["text"].strip() or "<!--" in row["text"]:
+            reasons.append("empty criterion or extra annotation")
+        if row["checked"] is not True:
             reasons.append("unchecked")
         if not key or sum(r["proof"] == key for r in rows) != 1:
             reasons.append("missing or reused proof key")
-        if sum(r["text"] == row["text"] for r in rows) != 1:
+        if sum(r["text"].strip() == row["text"].strip() for r in rows) != 1:
             reasons.append("duplicate criterion")
         matches = [j for j in jobs if key and j["name"] == "proof / " + key]
         if len(matches) != 1:
@@ -94,10 +108,6 @@ def assess(subject, number, body, sources, run, jobs):
             row["steps"] = steps
             row["url"] = f"https://github.com/{REPO}/actions/runs/{run['id']}/job/{job['id']}"
         row["reasons"] = reasons
-    return dict(subject=subject, issue=number, plan=expected, sources=sources, rows=rows,
-                run={k: run[k] for k in ("id", "run_attempt", "head_sha", "event", "path")},
-                verified=not errors and not any(r["reasons"] for r in rows), errors=errors,
-                authorizes_merge=False)
 
 
 def summary(report):

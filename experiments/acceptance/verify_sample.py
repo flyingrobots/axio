@@ -40,8 +40,21 @@ def check_report(directory, plan):
     require(raw == (json.dumps(report, indent=2) + "\n").encode(), "unexpected report encoding")
     require(report["sources"] == a.pins(), "use the reviewed proof sources for this sample")
     require(re.fullmatch("[0-9a-f]{64}", plan) and plan == report["plan"], "unexpected plan")
+    rows = report["rows"]
+    require(plan == a.row_plan(rows, report["sources"], report["issue"]), "plan differs from criteria")
     require(report["authorizes_merge"] is False, "unexpected authority")
     require(type(report["verified"]) is bool, "invalid result")
+    require(report["verified"] == bool(rows and not report["errors"]
+                                      and all(not row["reasons"] for row in rows)), "inconsistent result")
+    if report["verified"]:
+        run, subject = report["run"], report["subject"]
+        require(subject["repository"] == a.REPO and run["path"] == a.WORKFLOW
+                and run["head_sha"] == subject["head"] and run["event"] == "pull_request",
+                "inconsistent provenance")
+        claims = [{k: row[k] for k in ("text", "checked", "proof")} for row in rows]
+        jobs = [dict(row["job"], name="proof / " + row["proof"], steps=row["steps"]) for row in rows]
+        a.check_rows(claims, run, jobs, subject)
+        require(claims == rows, "inconsistent proof evidence")
     require(read(directory, "report.md") == a.summary(report).encode(), "summary mismatch")
     expected = (json.dumps(a.bundle(report), indent=2) + "\n").encode()
     require(read(directory, "bundle.json") == expected, "report differs from Axio observation")
@@ -91,6 +104,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as error:
         print("No verified decision:", error, file=sys.stderr)
         sys.exit(2)
