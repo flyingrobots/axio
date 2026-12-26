@@ -4,6 +4,7 @@ summary: Evaluate exact distribution bytes against an independent policy and rep
 type: explanation
 visibility: public
 created: 2026-12-20T15:39:06-08:00
+updated: 2026-12-26T21:36:00Z
 ---
 
 # RFC III — Portable distribution eligibility under HEXAGON
@@ -79,7 +80,7 @@ Wesley owns first-party SDL compilation. Ship the generated artifacts and wire d
 
 ## 5. Compare in shadow
 
-The [roadmap](../../../ROADMAP.md) reports implemented M3 offline evaluation and exact-byte verification. Those demonstrated capabilities leave the proposed profile, independent controls and real comparison outstanding. Only offline evaluation and authorized read-only shadow activity are in scope. Maintainers may require development conformance tests. No change to production admission, required checks or live publication follows.
+The [roadmap](../../../ROADMAP.md) reports implemented M3 offline evaluation and exact-byte verification. The [frozen Linux comparison](../../../experiments/distribution-shadow/README.md) exercised the proposed profile in rehearsal. Axio withheld eligibility. An authoritative comparison remains outstanding because no matching controller decision accompanied the candidate. Only offline evaluation and authorized read-only shadow activity are in scope. Maintainers may require development conformance tests. No change to production admission, required checks or live publication follows.
 
 After fixtures, compare an explicitly selected frozen candidate with an existing controller record for the same subject, observations, policy and cut. A merge gate alone is incomparable. Record agreement, disagreement, incomparable inputs or unavailable evaluation. Keep the isolated job free of publisher credentials and authoritative status access. Demonstrate unchanged controller behavior on refusal, timeout, malformed output and disabling the job. Preserve both records for independent adjudication.
 

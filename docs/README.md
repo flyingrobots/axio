@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [James Ross, Gemini 3.1 Pro]
 created: 2026-12-11T23:00:00-08:00
-updated: 2026-12-26T08:37:47-08:00
+updated: 2026-12-26T21:36:00Z
 related: [flyingrobots/axio#4, ../README.md, ../ROADMAP.md]
 ---
 
@@ -44,6 +44,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [AX02 evidence binding](rfc/portable-distribution/binding.md) | Run the offline adapter checks and interpret bound observations, missing keys and refused inputs |
 | [AX03 outcome projection](rfc/portable-distribution/projection.md) | Trace each synthetic observation to a release decision and distinguish a hold from an operational error |
 | [AX05 HEXAGON experiments](rfc/portable-distribution/fitness.md) | Reproduce an independently authored release input and compare six offline fitness checks with their controls |
+| [Frozen distribution comparison](../experiments/distribution-shadow/README.md) | Replay the Taskalisk Linux decision, check unchanged rehearsal controls and review the missing evidence |
 | [AX delivery plan](rfc/portable-distribution/plan.md) | Proposed controls, dependencies and evidence for AX01–AX06 |
 | [ADR index](adr/README.md) | Index of architecture decision records |
 | [Delivery roadmap](../ROADMAP.md) | Staged delivery gates and four-state status separation from foundation through M3 |
