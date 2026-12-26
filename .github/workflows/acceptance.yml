@@ -1,0 +1,91 @@
+name: Acceptance evidence
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+  actions: read
+  issues: read
+  pull-requests: read
+
+# Shadow only. Never authorize a merge from PR-controlled workflow output.
+env:
+  AXIO_REV: 1897c00fcff20c6a11cd67773a605071e100749f
+
+jobs:
+  proof:
+    name: proof / ${{ matrix.proof }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        proof: [coverage, provenance, replay, isolation]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Fetch reference Axio
+        if: matrix.proof == 'replay'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ env.AXIO_REV }}
+          path: reference
+          persist-credentials: false
+      - name: Build reference evaluator
+        if: matrix.proof == 'replay'
+        working-directory: reference
+        run: |
+          cargo build --locked --bin axio
+          echo "AXIO_BIN=$PWD/target/debug/axio" >> "$GITHUB_ENV"
+      - name: Run named proof
+        env:
+          PROOF: ${{ matrix.proof }}
+        run: |
+          if [ "$PROOF" = replay ]; then test -x "$AXIO_BIN"; fi
+          python3 experiments/acceptance/test_acceptance.py -v "Evidence.test_$PROOF"
+
+  observe:
+    if: ${{ !cancelled() }}
+    needs: proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          path: proposal
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ env.AXIO_REV }}
+          path: reference
+          persist-credentials: false
+      - name: Build reference evaluator
+        working-directory: reference
+        run: cargo build --locked --bin axio
+      - name: Bind GitHub evidence and replay the receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AXIO_BIN: ${{ github.workspace }}/reference/target/debug/axio
+        working-directory: proposal
+        run: python3 -I experiments/acceptance/acceptance.py
+      - name: Retain a verified sample
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: acceptance-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            proposal/sample/report.json
+            proposal/sample/report.md
+            proposal/sample/bundle.json
+            proposal/sample/receipt.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Separate collection errors from negative decisions
+        if: failure()
+        run: echo 'No verified sample. Inspect the failed step.' >> "$GITHUB_STEP_SUMMARY"
