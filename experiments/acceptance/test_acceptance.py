@@ -29,6 +29,31 @@ class Evidence(unittest.TestCase):
         return a.assess(self.subject, 90, self.body, self.pins, self.run,
                         [self.job] if jobs is None else jobs)
 
+    def test_history(self):
+        """Require the named Rust controls, including both refusals from #108."""
+        expected = {
+            "only_exact_cut_replays",
+            "a_proposal_cannot_supply_even_an_identical_policy",
+            "policy_and_effective_interval_are_bound",
+            "a_different_attempt_cannot_reuse_the_snapshot",
+            "absence_requires_positive_coverage",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "history"
+            subprocess.run(
+                ["rustc", "--edition=2024", "--test", "tests/history_protocol.rs", "-o", str(binary)],
+                check=True, timeout=90,
+            )
+            result = subprocess.run(
+                [str(binary), "--format", "pretty", "--color", "never"],
+                stdout=subprocess.PIPE, text=True, timeout=30, check=False,
+            )
+        print(result.stdout, flush=True)
+        self.assertEqual(result.returncode, 0)
+        passed = {line.removeprefix("test ").removesuffix(" ... ok") for line in result.stdout.splitlines()
+                  if line.startswith("test ") and line.endswith(" ... ok")}
+        self.assertEqual(passed, expected)
+
     def test_coverage(self):
         self.assertTrue(self.report()["verified"])
         for text in [" ", "Check output. <!-- axio: isolation -->"]:
