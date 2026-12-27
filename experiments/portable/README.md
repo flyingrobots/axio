@@ -5,7 +5,7 @@ type: explanation
 visibility: public
 authors: [Codex]
 created: 2026-12-27T05:43:00Z
-updated: 2026-12-27T05:43:00Z
+updated: 2026-12-27T10:54:39Z
 related: [flyingrobots/axio#121, ../../docs/README.md]
 ---
 
@@ -37,7 +37,7 @@ cargo run --offline --locked -- verify ../../target/portable-results/preemptive 
 
 _Listing 1. Seven tests pass. The run creates the corpus and prints metrics. Verification exits zero on success. A mismatched trusted digest or changed evidence returns a JSON refusal and exit code 1._
 
-Across 48 cases, eight obligations were met, five failed and 35 remained unknown. The [runner](src/main.rs) retained 14 applicable failure rows, including repeated executions under different policies. Withheld executions fall outside that count. All five counts in `metrics.json` were zero for false satisfaction, unauthorized acceptance, lost failures, unexplained refusals and identical-input replay disagreements. The [regression](tests/replay.rs) pins the original index digest and substitutes a different case both as a whole and one file at a time.
+Across 48 cases, eight obligations were met, five failed and 35 remained unknown. The [runner](src/main.rs) retained 15 applicable failure submissions, including repeated executions under different policies. Of these, 14 were admissible and counted toward `adverse` in the index. In `unverified-latest`, `run-1` matches the requested scope but fails signature verification. Its `signature.invalid` row remains visible, and the latest outcome stays unknown. Withheld executions fall outside that count. All five counts in `metrics.json` were zero for false satisfaction, unauthorized acceptance, lost failures, unexplained refusals and identical-input replay disagreements. The [regression](tests/replay.rs) pins the original index digest and substitutes a different case both as a whole and one file at a time.
 
 ## Inspect one decision
 

@@ -71,7 +71,7 @@ fn check_rows(input: &Input, claims: &[Value]) -> Result<usize> {
     if claims.len() != input.submitted.len() {
         return Err("claim count mismatch".into());
     }
-    let mut adverse = 0;
+    let mut admissible = 0;
     for (row, signed) in claims.iter().zip(&input.submitted) {
         let claim = &signed.claim;
         if row["execution"] != claim.execution
@@ -81,10 +81,10 @@ fn check_rows(input: &Input, claims: &[Value]) -> Result<usize> {
             return Err("claim identity or outcome mismatch".into());
         }
         if row["admissible"] == true && !claim.passed {
-            adverse += 1;
+            admissible += 1;
         }
     }
-    Ok(adverse)
+    Ok(admissible)
 }
 
 fn unauthorized(input: &Input, claims: &[Value]) -> usize {
@@ -150,7 +150,8 @@ fn run(dir: &Path) -> Result<()> {
     fs::create_dir(dir)?;
     let mut rows = Vec::new();
     let mut gates = Gates::default();
-    let mut adverse = 0;
+    let mut applicable_failures = 0;
+    let mut admissible_failures = 0;
     for (name, i, expected, failures) in corpus::cases() {
         let root = dir.join(&name);
         fs::create_dir(&root)?;
@@ -188,7 +189,11 @@ fn run(dir: &Path) -> Result<()> {
             .get("effective_eligibility")
             .and_then(Value::as_bool)
             .ok_or("missing eligibility")?;
-        adverse += bad;
+        admissible_failures += bad;
+        applicable_failures += claims
+            .iter()
+            .filter(|row| row["applicable"] == true && row["passed"] == false)
+            .count();
         gates.false_satisfaction +=
             usize::from(expected != "met" && (state == "met" || eligibility));
         gates.unauthorized_accepted += unauthorized(&i, claims);
@@ -218,11 +223,16 @@ fn run(dir: &Path) -> Result<()> {
     let mut metrics = serde_json::to_value(&gates)?;
     let counts = metrics.as_object_mut().ok_or("missing gates")?;
     counts.insert("cases".into(), json!(rows.len()));
-    counts.insert("applicable_failures".into(), json!(adverse));
+    counts.insert("applicable_failures".into(), json!(applicable_failures));
+    counts.insert("admissible_failures".into(), json!(admissible_failures));
     println!("{metrics}");
     create(&dir.join("metrics.json"), &bytes(&metrics))?;
     create(&dir.join("index.json"), &serde_json::to_vec_pretty(&rows)?)?;
-    if gates != Gates::default() || rows.len() != 48 || adverse != 14 {
+    if gates != Gates::default()
+        || rows.len() != 48
+        || applicable_failures != 15
+        || admissible_failures != 14
+    {
         return Err("acceptance gate failed".into());
     }
     Ok(())

@@ -20,9 +20,44 @@ fn all_cases_match_the_offline_reference_through_axio() -> Result {
         String::from_utf8_lossy(&run.stderr)
     );
     let metrics: Value = serde_json::from_slice(&fs::read(cases.join("metrics.json"))?)?;
+    // A matching scope survives signature rejection in unverified-latest.
+    let mut applicable = 0;
+    let mut admissible = 0;
+    let mut rejected = Vec::new();
+    for entry in fs::read_dir(&cases)? {
+        let case = entry?.path();
+        if !case.is_dir() {
+            continue;
+        }
+        let assessment: Value = serde_json::from_slice(&fs::read(case.join("assessment.json"))?)?;
+        for row in assessment["claims"].as_array().ok_or("missing claims")? {
+            if row["passed"] == false {
+                applicable += usize::from(row["applicable"] == true);
+                admissible += usize::from(row["admissible"] == true);
+                if row["applicable"] == true && row["admissible"] == false {
+                    rejected.push((
+                        case.clone(),
+                        row["execution"].clone(),
+                        row["authentic"].clone(),
+                        row["reasons"].clone(),
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!((applicable, admissible), (15, 14));
+    assert_eq!(
+        rejected,
+        vec![(
+            cases.join("unverified-latest"),
+            json!("run-1"),
+            json!(false),
+            json!(["signature.invalid"])
+        )]
+    );
     assert_eq!(
         metrics,
-        json!({"applicable_failures":14,"cases":48,"false_satisfaction":0,"lost_failures":0,"replay_disagreements":0,"unauthorized_accepted":0,"unexplained":0})
+        json!({"applicable_failures":applicable,"admissible_failures":admissible,"cases":48,"false_satisfaction":0,"lost_failures":0,"replay_disagreements":0,"unauthorized_accepted":0,"unexplained":0})
     );
     // Original trial index commits to every input, assessment, receipt, reason and next action.
     let index = fs::read(cases.join("index.json"))?;
