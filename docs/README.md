@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [James Ross, Gemini 3.1 Pro]
 created: 2026-12-11T23:00:00-08:00
-updated: 2026-12-27T05:43:00Z
+updated: 2026-12-27T11:25:00Z
 related: [flyingrobots/axio#4, ../README.md, ../ROADMAP.md]
 ---
 
@@ -38,6 +38,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [CodeRabbit policy experiment protocol](../experiments/coderabbit/PROTOCOL.md) | Preregistered counterfactual research protocol, adjudication rubric, and causal boundaries |
 | [CodeRabbit initial feasibility report](../experiments/coderabbit/FEASIBILITY_REPORT.md) | Twelve-PR retrospective feasibility measurements, pre-/post-termination waiting split, and prospective hypotheses |
 | [Ordinary records at admission and day 30](../experiments/history/ordinary.md) | Offline comparison of original availability and later corroboration |
+| [Score historical reconstructions](../experiments/history/scoring.md) | Compare decisions, explanations and remediation independently at admission and track later recoveries |
 | [Thread checkpoint at admission](../experiments/history/checkpoint.md) | Offline Observer B replay, coverage gaps and metered witness access |
 | [Proposed read-only pilot](../experiments/coderabbit/PROSPECTIVE_PILOT.md) | Thirty-day cohort, adoption evidence, policy comparisons, costs and stop criteria |
 | [RFC index](rfc/README.md) | Founding design, Taskalisk integration and distribution proposals |
