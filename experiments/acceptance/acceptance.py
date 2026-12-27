@@ -23,6 +23,8 @@ def pins():
     return {key: hashlib.sha256(Path(path).read_bytes()).hexdigest()
             for key, path in [("workflow", WORKFLOW),
                               ("tests", "experiments/acceptance/test_acceptance.py"),
+                              ("history_tests", "tests/history_protocol.rs"),
+                              ("history_model", "experiments/history/protocol.rs"),
                               ("adapter", "experiments/acceptance/acceptance.py")]}
 
 
