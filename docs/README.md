@@ -36,6 +36,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [Cross-architecture canonical conformance](../experiments/cross-arch/README.md) | Offline Docker parity (`linux/arm64` plus locally emulated `linux/amd64`) paired with native `arm64`/`x86_64` GitHub Actions CI |
 | [CodeRabbit policy experiment protocol](../experiments/coderabbit/PROTOCOL.md) | Preregistered counterfactual research protocol, adjudication rubric, and causal boundaries |
 | [CodeRabbit initial feasibility report](../experiments/coderabbit/FEASIBILITY_REPORT.md) | Twelve-PR retrospective feasibility measurements, pre-/post-termination waiting split, and prospective hypotheses |
+| [Ordinary records at admission and day 30](../experiments/history/ordinary.md) | Offline comparison of original availability and later corroboration |
 | [Proposed read-only pilot](../experiments/coderabbit/PROSPECTIVE_PILOT.md) | Thirty-day cohort, adoption evidence, policy comparisons, costs and stop criteria |
 | [RFC index](rfc/README.md) | Founding design, Taskalisk integration and distribution proposals |
 | [RFC III — Portable distribution eligibility](rfc/portable-distribution/eligibility.md) | Proposed AX profile for offline release evidence and read-only comparison |
