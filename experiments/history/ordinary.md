@@ -11,6 +11,8 @@ related: [flyingrobots/axio#111, ../../docs/adr/historical-reconstruction.md]
 
 # Compare ordinary records at admission and day 30
 
+_This page is ready for human editorial review._
+
 A correction on day 30 can change the later score. It cannot establish what an auditor could retrieve at admission. Run the [synthetic controls](../../tests/history_ordinary.rs) from the repository root to check this distinction.
 
 ```sh
