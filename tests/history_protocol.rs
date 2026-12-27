@@ -81,7 +81,11 @@ fn policy_and_effective_interval_are_bound() {
             Err(Refusal::Policy)
         );
     }
-    for (start, end) in [(11, 13), (8, 10)] {
+    for (start, end, expected) in [
+        (10, 11, Ok(State::Open)),
+        (11, 13, Err(Refusal::Authority)),
+        (8, 10, Err(Refusal::Authority)),
+    ] {
         assert_eq!(
             reconstruct(
                 ATTEMPT,
@@ -93,7 +97,8 @@ fn policy_and_effective_interval_are_bound() {
                 },
                 SNAPSHOT
             ),
-            Err(Refusal::Authority)
+            expected,
+            "authority interval [{start}, {end})"
         );
     }
 }
