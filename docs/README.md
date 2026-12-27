@@ -37,6 +37,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [CodeRabbit policy experiment protocol](../experiments/coderabbit/PROTOCOL.md) | Preregistered counterfactual research protocol, adjudication rubric, and causal boundaries |
 | [CodeRabbit initial feasibility report](../experiments/coderabbit/FEASIBILITY_REPORT.md) | Twelve-PR retrospective feasibility measurements, pre-/post-termination waiting split, and prospective hypotheses |
 | [Ordinary records at admission and day 30](../experiments/history/ordinary.md) | Offline comparison of original availability and later corroboration |
+| [Thread checkpoint at admission](../experiments/history/checkpoint.md) | Offline Observer B replay, coverage gaps and metered witness access |
 | [Proposed read-only pilot](../experiments/coderabbit/PROSPECTIVE_PILOT.md) | Thirty-day cohort, adoption evidence, policy comparisons, costs and stop criteria |
 | [RFC index](rfc/README.md) | Founding design, Taskalisk integration and distribution proposals |
 | [RFC III — Portable distribution eligibility](rfc/portable-distribution/eligibility.md) | Proposed AX profile for offline release evidence and read-only comparison |
