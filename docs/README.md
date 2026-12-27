@@ -47,6 +47,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [Frozen distribution comparison](../experiments/distribution-shadow/README.md) | Replay the Taskalisk Linux decision, check unchanged rehearsal controls and review the missing evidence |
 | [AX delivery plan](rfc/portable-distribution/plan.md) | Proposed controls, dependencies and evidence for AX01–AX06 |
 | [ADR index](adr/README.md) | Index of architecture decision records |
+| [Historical reconstruction protocol](adr/historical-reconstruction.md) | Proposed independent authority, attempt boundaries and offline controls for thread state |
 | [Delivery roadmap](../ROADMAP.md) | Staged delivery gates and four-state status separation from foundation through M3 |
 
 _Table 1. Repository documentation spine. Start with the quickstart for hands-on use, the v1 contracts for wire conformance, and the RFC and ADR indexes for architectural boundaries._
