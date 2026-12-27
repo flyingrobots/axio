@@ -433,7 +433,7 @@ fn missing_and_conflicting_changes_leave_distinct_evidence_without_access() {
 }
 
 #[test]
-fn earliest_thread_defect_is_stable_across_delivery_order() {
+fn earliest_thread_defect_is_stable_across_change_order() {
     let mut rows = changes(None).to_vec();
     rows.push(row(4, Some(State::Resolved)));
     rows.push(row(2, Some(State::Indeterminate)));
@@ -462,4 +462,32 @@ fn retained_bytes_count_the_gap_reason() {
         missing.retained_bytes(&store()).expect("count"),
         (projection.len(), 68)
     );
+}
+
+#[test]
+fn earliest_timeline_conflict_is_stable_across_delivery_order() {
+    let mut log = history().to_vec();
+    log.push(Delivery {
+        id: 30,
+        ..delivery(3, Source::Runner, Fact::Check(Check::Failed))
+    });
+    log.push(Delivery {
+        id: 50,
+        ..delivery(5, Source::Queue, Fact::Queue(Queue::Left))
+    });
+    let replay = |deliveries: &[Delivery]| {
+        project(REQUEST, INVENTORY, deliveries, &changes(None))
+            .expect("conflicts are coverage gaps")
+            .replay(REQUEST, INVENTORY, &store())
+    };
+    // Source order puts the failed check before the queue exit in both logs.
+    let expected = (
+        Ok(Answer::Indeterminate(Reason::Coverage(Gap::Timeline(
+            timeline::Problem::Conflict(3),
+        )))),
+        Meter::default(),
+    );
+    assert_eq!(replay(&log), expected);
+    log.reverse();
+    assert_eq!(replay(&log), expected);
 }

@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [Codex]
 created: 2026-12-27T05:43:00Z
-updated: 2026-12-27T05:50:03Z
+updated: 2026-12-27T10:46:09Z
 related: [flyingrobots/axio#118, ../../docs/adr/historical-reconstruction.md]
 ---
 
@@ -19,7 +19,7 @@ Both [synthetic histories](../../tests/history_checkpoint.rs) show an open threa
 cargo test --locked --test history_checkpoint
 ```
 
-_Listing 1. Run the offline Observer B controls. Expect 23 passed and zero failed._
+_Listing 1. Run the offline Observer B controls. Expect 24 passed and zero failed._
 
 ## Implemented capabilities
 
