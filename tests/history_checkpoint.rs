@@ -14,7 +14,10 @@ mod protocol;
 )]
 mod timeline;
 
-use checkpoint::{Access, Change, Inventory, Meter, Projection, Refusal, Store, Witness, project};
+use checkpoint::{
+    Access, Answer, Change, Gap, Inventory, Meter, Projection, Reason, Refusal, Store, Witness,
+    project,
+};
 use protocol::{Attempt, Cut, Policy, State};
 use timeline::{Admission, Check, Delivery, Event, Fact, Queue, Request, Review, Source};
 
@@ -138,11 +141,11 @@ fn current_open_cannot_hide_resolution_before_reopen() {
     let second = emit(&changes(None));
     assert_eq!(
         first.replay(REQUEST, INVENTORY, &store()),
-        (Ok(State::Resolved), READ)
+        (Ok(Answer::Changed(4, State::Resolved)), READ)
     );
     assert_eq!(
         second.replay(REQUEST, INVENTORY, &store()),
-        (Ok(State::Open), READ)
+        (Ok(Answer::Initial(State::Open)), READ)
     );
 }
 
@@ -153,14 +156,17 @@ fn inclusive_cut_uses_source_order() {
     rows.reverse();
     assert_eq!(
         emit(&rows).replay(REQUEST, INVENTORY, &store()),
-        (Ok(State::Absent), READ)
+        (Ok(Answer::Changed(7, State::Absent)), READ)
     );
 }
 
-fn unknown_without_lookup(rows: &[Change]) {
+fn unknown_without_lookup(rows: &[Change], gap: Gap) {
     assert_eq!(
         emit(rows).replay(REQUEST, INVENTORY, &store()),
-        (Ok(State::Indeterminate), Meter::default())
+        (
+            Ok(Answer::Indeterminate(Reason::Coverage(gap))),
+            Meter::default()
+        )
     );
 }
 
@@ -168,19 +174,19 @@ fn unknown_without_lookup(rows: &[Change]) {
 fn late_observation_leaves_a_gap() {
     let mut rows = changes(Some(State::Resolved));
     rows[2].observed = 11;
-    unknown_without_lookup(&rows);
+    unknown_without_lookup(&rows, Gap::Missing(4));
 }
 
 #[test]
 fn missing_coverage_is_unknown() {
-    unknown_without_lookup(&changes(None)[1..]);
+    unknown_without_lookup(&changes(None)[1..], Gap::Missing(2));
 }
 
 #[test]
 fn ambiguous_position_is_unknown() {
     let mut rows = changes(None).to_vec();
     rows.push(row(4, Some(State::Resolved)));
-    unknown_without_lookup(&rows);
+    unknown_without_lookup(&rows, Gap::Conflict(4));
 }
 
 #[test]
@@ -188,7 +194,12 @@ fn missing_admission_is_unknown() {
     let p = project(REQUEST, INVENTORY, &history()[..6], &changes(None)).expect("gap");
     assert_eq!(
         p.replay(REQUEST, INVENTORY, &store()),
-        (Ok(State::Indeterminate), Meter::default())
+        (
+            Ok(Answer::Indeterminate(Reason::Coverage(Gap::Timeline(
+                timeline::Problem::Gap(7)
+            )))),
+            Meter::default()
+        )
     );
 }
 
@@ -201,7 +212,7 @@ fn missing_initial_witness_has_no_fallback() {
     assert_eq!(
         emit(&changes(Some(State::Resolved))).replay(REQUEST, INVENTORY, &empty),
         (
-            Ok(State::Indeterminate),
+            Ok(Answer::Indeterminate(Reason::MissingWitness)),
             Meter {
                 attempted: 1,
                 ..Meter::default()
@@ -219,7 +230,7 @@ fn denied_read_fetches_nothing() {
     assert_eq!(
         emit(&changes(None)).replay(REQUEST, INVENTORY, &denied),
         (
-            Ok(State::Indeterminate),
+            Ok(Answer::Indeterminate(Reason::Denied)),
             Meter {
                 attempted: 1,
                 denied: 1,
@@ -348,7 +359,7 @@ fn expired_inventory_denies_access() {
     assert_eq!(
         p.replay(REQUEST, inventory, &store()),
         (
-            Ok(State::Indeterminate),
+            Ok(Answer::Indeterminate(Reason::Expired)),
             Meter {
                 attempted: 1,
                 denied: 1,
@@ -369,7 +380,7 @@ fn late_initial_witness_cannot_repair_coverage() {
     };
     assert_eq!(
         emit(&changes(None)).replay(REQUEST, INVENTORY, &late),
-        (Ok(State::Indeterminate), READ)
+        (Ok(Answer::Indeterminate(Reason::LateWitness)), READ)
     );
 }
 
@@ -382,7 +393,12 @@ fn missing_boundary_cannot_synthesize_an_attempt() {
     let p = project(request, INVENTORY, &history(), &changes(None)).expect("unknown");
     assert_eq!(
         p.replay(request, INVENTORY, &store()),
-        (Ok(State::Indeterminate), Meter::default())
+        (
+            Ok(Answer::Indeterminate(Reason::Coverage(Gap::Timeline(
+                timeline::Problem::NoBoundary
+            )))),
+            Meter::default()
+        )
     );
 }
 
@@ -390,5 +406,60 @@ fn missing_boundary_cannot_synthesize_an_attempt() {
 fn incomplete_state_cannot_be_overwritten_by_a_later_change() {
     let mut rows = changes(Some(State::Resolved));
     rows[0].state = Some(State::Indeterminate);
-    unknown_without_lookup(&rows);
+    unknown_without_lookup(&rows, Gap::Unknown(2));
+}
+
+#[test]
+fn missing_and_conflicting_changes_leave_distinct_evidence_without_access() {
+    let missing = emit(&changes(None)[1..]);
+    let mut rows = changes(None).to_vec();
+    rows.push(row(4, Some(State::Resolved)));
+    let conflict = emit(&rows);
+    let (gap, gap_meter) = missing.replay(REQUEST, INVENTORY, &store());
+    let (dispute, dispute_meter) = conflict.replay(REQUEST, INVENTORY, &store());
+    assert_eq!(
+        (gap_meter, dispute_meter),
+        (Meter::default(), Meter::default())
+    );
+    assert_ne!(gap, dispute);
+    assert_eq!(
+        gap,
+        Ok(Answer::Indeterminate(Reason::Coverage(Gap::Missing(2))))
+    );
+    assert_eq!(
+        dispute,
+        Ok(Answer::Indeterminate(Reason::Coverage(Gap::Conflict(4))))
+    );
+}
+
+#[test]
+fn earliest_thread_defect_is_stable_across_delivery_order() {
+    let mut rows = changes(None).to_vec();
+    rows.push(row(4, Some(State::Resolved)));
+    rows.push(row(2, Some(State::Indeterminate)));
+    let forward = emit(&rows).replay(REQUEST, INVENTORY, &store());
+    rows.reverse();
+    let reverse = emit(&rows).replay(REQUEST, INVENTORY, &store());
+    assert_eq!(forward, reverse);
+    assert_eq!(
+        forward,
+        (
+            Ok(Answer::Indeterminate(Reason::Coverage(Gap::Conflict(2)))),
+            Meter::default()
+        )
+    );
+    assert_ne!(
+        forward,
+        emit(&changes(None)[1..]).replay(REQUEST, INVENTORY, &store())
+    );
+}
+
+#[test]
+fn retained_bytes_count_the_gap_reason() {
+    let missing = emit(&changes(None)[1..]);
+    let projection = br#"["axio-history/1/checkpoint/1",["sample/project",7,"t1","h","b","integration",1],[10,7],["v1","p1"],["r1","w1","audit",20,5],["change_gap",2]]"#;
+    assert_eq!(
+        missing.retained_bytes(&store()).expect("count"),
+        (projection.len(), 68)
+    );
 }

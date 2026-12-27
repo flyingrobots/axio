@@ -61,12 +61,55 @@ const VERSION: &str = "axio-history/1/checkpoint/1";
 pub(super) struct Projection {
     request: Request,
     inventory: Inventory,
-    covered: Option<Covered>,
+    covered: Result<Covered, Gap>,
 }
 
 struct Covered {
     initial_time: u64,
     deltas: Vec<(u64, State)>,
+}
+
+use timeline::Problem;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Gap {
+    Timeline(Problem),
+    Missing(u64),
+    Conflict(u64),
+    Unknown(u64),
+}
+
+impl Gap {
+    fn record(self) -> (&'static str, Option<u64>) {
+        match self {
+            Self::Timeline(Problem::NoBoundary) => ("no_boundary", None),
+            Self::Timeline(Problem::Gap(n)) => ("timeline_gap", Some(n)),
+            Self::Timeline(Problem::Order(n)) => ("timeline_order", Some(n)),
+            Self::Timeline(Problem::Conflict(n)) => ("timeline_conflict", Some(n)),
+            Self::Timeline(Problem::DeliveryConflict(id)) => ("delivery_conflict", Some(id)),
+            Self::Timeline(Problem::MissingWitness) => ("timeline_witness", None),
+            Self::Missing(n) => ("change_gap", Some(n)),
+            Self::Conflict(n) => ("change_conflict", Some(n)),
+            Self::Unknown(n) => ("change_unknown", Some(n)),
+        }
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Answer {
+    Initial(State),
+    Changed(u64, State),
+    Indeterminate(Reason),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Reason {
+    Coverage(Gap),
+    Denied,
+    Expired,
+    MissingWitness,
+    LateWitness,
+    UnknownWitness,
 }
 
 pub(super) fn project(
@@ -75,32 +118,42 @@ pub(super) fn project(
     log: &[Delivery],
     rows: &[Change],
 ) -> Result<Projection, Refusal> {
-    if rows.len() > 256 {
+    if rows.len() > 256 || log.len() > 256 {
         return Err(Refusal::Timeline(timeline::Refusal::Capacity));
     }
-    let timeline = timeline::replay(request, log).map_err(Refusal::Timeline)?;
-    let mut projection = Projection {
+    // Stabilize which timeline conflict is encountered first across permutations.
+    let mut ordered = log.to_vec();
+    ordered.sort_by_key(|delivery| (delivery.event.sequence, delivery.id));
+    let timeline = timeline::replay(request, &ordered).map_err(Refusal::Timeline)?;
+    let covered = match request.boundary {
+        None => Err(Gap::Timeline(Problem::NoBoundary)),
+        Some(cut) => coverage(request.subject, cut, timeline, &ordered, rows)?,
+    };
+    Ok(Projection {
         request,
         inventory,
-        covered: None,
-    };
-    let Some(cut) = request.boundary else {
-        return Ok(projection);
-    };
-    let mut changes = std::collections::BTreeMap::new();
-    let mut ambiguous = false;
-    for row in rows
+        covered,
+    })
+}
+
+fn coverage(
+    subject: Attempt,
+    cut: super::protocol::Cut,
+    timeline: timeline::Replay,
+    log: &[Delivery],
+    rows: &[Change],
+) -> Result<Result<Covered, Gap>, Refusal> {
+    let visible = rows
         .iter()
-        .filter(|row| row.observed <= cut.time && row.sequence <= cut.sequence)
+        .filter(|row| row.observed <= cut.time && row.sequence <= cut.sequence);
+    if visible
+        .clone()
+        .any(|row| row.subject != subject || row.sequence < 2)
     {
-        if row.subject != request.subject || row.sequence < 2 {
-            return Err(Refusal::Binding);
-        }
-        // An explicit unchanged row is required even at a non-review position.
-        if let Some(previous) = changes.insert(row.sequence, row.state) {
-            ambiguous |= previous != row.state;
-        }
-        ambiguous |= row.state == Some(State::Indeterminate);
+        return Err(Refusal::Binding);
+    }
+    let mut changes = std::collections::BTreeMap::new();
+    for row in visible {
         if log.iter().any(|entry| {
             entry.observed <= cut.time
                 && entry.event.sequence == row.sequence
@@ -108,25 +161,35 @@ pub(super) fn project(
         }) {
             return Err(Refusal::Timeline(timeline::Refusal::Clock));
         }
+        let value = changes.entry(row.sequence).or_insert(Ok(row.state));
+        if *value != Ok(row.state) {
+            *value = Err(Gap::Conflict(row.sequence));
+        }
     }
-    if ambiguous || matches!(timeline, timeline::Replay::Indeterminate(_)) {
-        return Ok(projection);
+    if let timeline::Replay::Indeterminate(problem) = timeline {
+        return Ok(Err(Gap::Timeline(problem)));
     }
-    // The timeline check bounds this range and guarantees an event at one.
-    if let Some(first) = log
+    // Only a complete timeline can reach this bounded sequence walk.
+    let Some(first) = log
         .iter()
         .find(|d| d.event.sequence == 1 && d.observed <= cut.time)
-        && changes.keys().copied().eq(2..=cut.sequence)
-    {
-        projection.covered = Some(Covered {
-            initial_time: first.event.time,
-            deltas: changes
-                .into_iter()
-                .filter_map(|(sequence, state)| Some((sequence, state?)))
-                .collect(),
-        });
+    else {
+        return Ok(Err(Gap::Timeline(Problem::Gap(1))));
+    };
+    let mut deltas = Vec::new();
+    for n in 2..=cut.sequence {
+        match changes.get(&n) {
+            None => return Ok(Err(Gap::Missing(n))),
+            Some(Err(gap)) => return Ok(Err(*gap)),
+            Some(Ok(Some(State::Indeterminate))) => return Ok(Err(Gap::Unknown(n))),
+            Some(Ok(Some(state))) => deltas.push((n, *state)),
+            Some(Ok(None)) => {}
+        }
     }
-    Ok(projection)
+    Ok(Ok(Covered {
+        initial_time: first.event.time,
+        deltas,
+    }))
 }
 
 impl Projection {
@@ -135,7 +198,7 @@ impl Projection {
         request: Request,
         inventory: Inventory,
         store: &Store,
-    ) -> (Result<State, Refusal>, Meter) {
+    ) -> (Result<Answer, Refusal>, Meter) {
         let mut meter = Meter::default();
         let result = self.evaluate(request, inventory, store, &mut meter);
         (result, meter)
@@ -147,7 +210,7 @@ impl Projection {
         inventory: Inventory,
         store: &Store,
         meter: &mut Meter,
-    ) -> Result<State, Refusal> {
+    ) -> Result<Answer, Refusal> {
         if request.subject != self.request.subject
             || request.boundary != self.request.boundary
             || request.governing != self.request.governing
@@ -158,16 +221,22 @@ impl Projection {
         if store.locator != inventory.locator {
             return Err(Refusal::Locator);
         }
-        let (Some(cut), Some(covered)) = (request.boundary, &self.covered) else {
-            return Ok(State::Indeterminate);
+        let covered = match &self.covered {
+            Err(gap) => return Ok(Answer::Indeterminate(Reason::Coverage(*gap))),
+            Ok(covered) => covered,
         };
+        let cut = request.boundary.ok_or(Refusal::Binding)?;
         meter.attempted = 1;
         if matches!(store.access, Access::Denied) || cut.time >= inventory.expires {
             meter.denied = 1;
-            return Ok(State::Indeterminate);
+            return Ok(Answer::Indeterminate(if cut.time >= inventory.expires {
+                Reason::Expired
+            } else {
+                Reason::Denied
+            }));
         }
         let Some(initial) = store.witness else {
-            return Ok(State::Indeterminate);
+            return Ok(Answer::Indeterminate(Reason::MissingWitness));
         };
         meter.fetched = 1;
         meter.cents = inventory.cents;
@@ -178,14 +247,16 @@ impl Projection {
         {
             return Err(Refusal::Witness);
         }
-        if initial.observed > cut.time || initial.state == State::Indeterminate {
-            return Ok(State::Indeterminate);
+        if initial.observed > cut.time {
+            return Ok(Answer::Indeterminate(Reason::LateWitness));
         }
-        // Each change gives the absolute new state, so the last one wins.
-        Ok(covered
-            .deltas
-            .last()
-            .map_or(initial.state, |(_, state)| *state))
+        if initial.state == State::Indeterminate {
+            return Ok(Answer::Indeterminate(Reason::UnknownWitness));
+        }
+        Ok(match covered.deltas.last() {
+            Some((n, state)) => Answer::Changed(*n, *state),
+            None => Answer::Initial(initial.state),
+        })
     }
 
     /// Custodian accounting outside replay, including even inaccessible bytes.
@@ -199,16 +270,17 @@ impl Projection {
             request.boundary.map(|c| (c.time, c.sequence)),
             (policy.version, policy.digest),
             (i.revision, i.locator, i.custodian, i.expires, i.cents),
-            self.covered.as_ref().map(|coverage| {
-                (
+            match &self.covered {
+                Err(gap) => serde_json::to_value(gap.record())?,
+                Ok(coverage) => serde_json::to_value((
                     coverage.initial_time,
                     coverage
                         .deltas
                         .iter()
                         .map(|(seq, s)| (*seq, label(*s)))
                         .collect::<Vec<_>>(),
-                )
-            }),
+                ))?,
+            },
         ))?;
         let witness = store
             .witness
