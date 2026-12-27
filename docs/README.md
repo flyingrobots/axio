@@ -31,6 +31,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [Real-world Taskalisk standalone demo](../examples/taskalisk-standalone-demo/README.md) | Eight-step offline evaluation and counterfactual replay over retained `flyingrobots/taskalisk` pull requests |
 | [Release acceptance walkthrough](../examples/release-acceptance/README.md) | Exact-byte M3 release evaluation, verification, and three-fact publication reconciliation example |
 | [Blinded resolution study](../experiments/history/blinding.md) | Synthetic selection, masked adjudication and bounds for unknown repair outcomes |
+| [Checkpoint amendments](../experiments/history/amendments.md) | Seven public controls for erasure, recovery and loss under a declared inventory |
 | [M0.2 experiment harness charter](../experiments/m0/README.md) | Blind input assembly, three-candidate isolation, and operational benchmark reproduction |
 | [M0.2 comparative evaluation report](../experiments/m0/REPORT.md) | Unweighted ten-criterion results across Python, Regorus/Rego, and constrained Rust candidates |
 | [Portable execution evidence](../experiments/portable/README.md) | Replay signed synthetic claims and compare four retry rules through the offline merge evaluator |
