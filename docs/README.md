@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [James Ross, Gemini 3.1 Pro]
 created: 2026-12-11T23:00:00-08:00
-updated: 2026-12-27T05:43:00Z
+updated: 2026-12-27T11:25:00Z
 related: [flyingrobots/axio#4, ../README.md, ../ROADMAP.md]
 ---
 
@@ -31,6 +31,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [Real-world Taskalisk standalone demo](../examples/taskalisk-standalone-demo/README.md) | Eight-step offline evaluation and counterfactual replay over retained `flyingrobots/taskalisk` pull requests |
 | [Release acceptance walkthrough](../examples/release-acceptance/README.md) | Exact-byte M3 release evaluation, verification, and three-fact publication reconciliation example |
 | [Blinded resolution study](../experiments/history/blinding.md) | Synthetic selection, masked adjudication and bounds for unknown repair outcomes |
+| [Checkpoint amendments](../experiments/history/amendments.md) | Seven public controls for erasure, recovery and loss under a declared inventory |
 | [M0.2 experiment harness charter](../experiments/m0/README.md) | Blind input assembly, three-candidate isolation, and operational benchmark reproduction |
 | [M0.2 comparative evaluation report](../experiments/m0/REPORT.md) | Unweighted ten-criterion results across Python, Regorus/Rego, and constrained Rust candidates |
 | [Portable execution evidence](../experiments/portable/README.md) | Replay signed synthetic claims and compare four retry rules through the offline merge evaluator |
@@ -38,6 +39,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [CodeRabbit policy experiment protocol](../experiments/coderabbit/PROTOCOL.md) | Preregistered counterfactual research protocol, adjudication rubric, and causal boundaries |
 | [CodeRabbit initial feasibility report](../experiments/coderabbit/FEASIBILITY_REPORT.md) | Twelve-PR retrospective feasibility measurements, pre-/post-termination waiting split, and prospective hypotheses |
 | [Ordinary records at admission and day 30](../experiments/history/ordinary.md) | Offline comparison of original availability and later corroboration |
+| [Score historical reconstructions](../experiments/history/scoring.md) | Compare decisions, explanations and remediation independently at admission and track later recoveries |
 | [Thread checkpoint at admission](../experiments/history/checkpoint.md) | Offline Observer B replay, coverage gaps and metered witness access |
 | [Proposed read-only pilot](../experiments/coderabbit/PROSPECTIVE_PILOT.md) | Thirty-day cohort, adoption evidence, policy comparisons, costs and stop criteria |
 | [RFC index](rfc/README.md) | Founding design, Taskalisk integration and distribution proposals |
@@ -53,6 +55,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [ADR index](adr/README.md) | Index of architecture decision records |
 | [Historical reconstruction protocol](adr/historical-reconstruction.md) | Proposed independent authority, attempt boundaries and offline controls for thread state |
 | [Offline admission timeline](../experiments/history/timeline.md) | Replay synthetic review changes and identify gaps at one admission attempt |
+| [Recovery after missing deliveries](../experiments/history/recovery.md) | Compare a frozen admission assessment with dated repairs and residual gaps |
 | [Observer A reference stream](../experiments/history/reference.md) | Replay every permitted synthetic observation and measure retained bytes |
 | [Delivery roadmap](../ROADMAP.md) | Staged delivery gates and four-state status separation from foundation through M3 |
 
