@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [James Ross, Gemini 3.1 Pro]
 created: 2026-12-11T23:00:00-08:00
-updated: 2026-12-27T05:43:00Z
+updated: 2026-12-27T11:25:00Z
 related: [flyingrobots/axio#4, ../README.md, ../ROADMAP.md]
 ---
 
@@ -53,6 +53,7 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [ADR index](adr/README.md) | Index of architecture decision records |
 | [Historical reconstruction protocol](adr/historical-reconstruction.md) | Proposed independent authority, attempt boundaries and offline controls for thread state |
 | [Offline admission timeline](../experiments/history/timeline.md) | Replay synthetic review changes and identify gaps at one admission attempt |
+| [Recovery after missing deliveries](../experiments/history/recovery.md) | Compare a frozen admission assessment with dated repairs and residual gaps |
 | [Observer A reference stream](../experiments/history/reference.md) | Replay every permitted synthetic observation and measure retained bytes |
 | [Delivery roadmap](../ROADMAP.md) | Staged delivery gates and four-state status separation from foundation through M3 |
 
