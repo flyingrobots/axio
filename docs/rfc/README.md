@@ -17,6 +17,7 @@ RFCs describe proposed or accepted behavior and how it would be built and verifi
 | II. Axio × Taskalisk | [axio-x-taskalisk/Axio-x-Taskalisk-RFC-II.md](axio-x-taskalisk/Axio-x-Taskalisk-RFC-II.md) | Accepted — architecture and staged adoption only | Integration behind HEXAGON; no production admission change |
 | III. Portable distribution eligibility | [RFC III](portable-distribution/eligibility.md) | Proposed | Offline mapping to release v1, independent replay and read-only comparison |
 | Causal evidence evaluation | [Causal evidence evaluation](causal-evidence/README.md) | Accepted (2026-12-30) — kernel boundary only; profile and benchmarks remain open | Pure Rust causal kernel boundary, scoped maxima, typed keys, adapter trust boundary and offline controls |
+| Interactive patch acceptance profile (`axio.patch.eval/1`) | [Interactive patch acceptance profile](causal-evidence/patch-acceptance.md) | Accepted (2026-12-30) — offline profile specification; wire schemas and evaluators remain downstream | Six mandatory patch obligations, three-polarity disposition table, grant authority, normative aggregation ladders, receipt semantics and Gate G3 reconciliation |
 
 _Table 1. The ratified founding design governs; RFC II applies it to Taskalisk without replacing it._
 
