@@ -19,6 +19,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs, clippy::print_stdout, clippy::print_stderr, clippy::exit)]
 
+pub mod causal;
 pub mod contract;
 pub mod diff;
 pub mod eval;

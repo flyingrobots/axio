@@ -1,0 +1,407 @@
+{
+  "schema": "axio.evidence.causal.vectors/1",
+  "input_vectors": [
+    {
+      "id": "valid-multi-graph-shuffled",
+      "description": "Multi-graph shuffled causal input covering hidden-comment transitive reduction (2+1) and challenge scope.",
+      "schema_file": "causal-input.schema.json",
+      "input_document": {
+        "schema": "axio.evidence.causal/1",
+        "admission": {
+          "admission_ref": "adm/1",
+          "source_law": "git.dag/1",
+          "source_schema": "desk.patch.history/1",
+          "subject_ref": "patch/42",
+          "frontier_ref": "frontier/f1",
+          "selected_tips": [
+            "tip-laptop-2",
+            "tip-laptop-1"
+          ],
+          "scope_inventory": [
+            "review",
+            "challenge"
+          ],
+          "coverage": "complete",
+          "adapter_id": "desk-adapter/1",
+          "projection_digest": "4136952b537efe06aaeaea0f81efc2aedec2c87f56cbf99faf015d347acdfe0a"
+        },
+        "graphs": [
+          {
+            "graph_key": {
+              "kind": "review",
+              "id": "reviewer:alice"
+            },
+            "subject_ref": "patch/42",
+            "frontier_ref": "frontier/f1",
+            "admission_ref": "adm/1",
+            "records": [
+              {
+                "event_id": "e3",
+                "producer": "alice",
+                "reviewed_basis": "commit/aaa",
+                "kind": "objection",
+                "payload_ref": "blob/p3",
+                "evidence_ref": "ev/3",
+                "parents": []
+              },
+              {
+                "event_id": "e2",
+                "producer": "alice",
+                "reviewed_basis": "commit/aaa",
+                "kind": "approval",
+                "payload_ref": "blob/p2",
+                "evidence_ref": "ev/2",
+                "parents": [
+                  "e0"
+                ]
+              },
+              {
+                "event_id": "e0",
+                "producer": "alice",
+                "reviewed_basis": "commit/aaa",
+                "kind": "objection",
+                "payload_ref": "blob/p0",
+                "evidence_ref": "ev/0",
+                "parents": []
+              }
+            ]
+          },
+          {
+            "graph_key": {
+              "kind": "challenge",
+              "id": "scope:security"
+            },
+            "subject_ref": "patch/42",
+            "frontier_ref": "frontier/f1",
+            "admission_ref": "adm/1",
+            "records": [
+              {
+                "event_id": "c1",
+                "producer": "bob",
+                "reviewed_basis": "commit/aaa",
+                "kind": "dismissal",
+                "payload_ref": "blob/c1",
+                "evidence_ref": "ev/c1",
+                "parents": [
+                  "c0"
+                ]
+              },
+              {
+                "event_id": "c0",
+                "producer": "carol",
+                "reviewed_basis": "commit/aaa",
+                "kind": "objection",
+                "payload_ref": "blob/c0",
+                "evidence_ref": "ev/c0",
+                "parents": []
+              }
+            ]
+          }
+        ]
+      },
+      "normalized_document": {
+        "schema": "axio.evidence.causal/1",
+        "admission": {
+          "admission_ref": "adm/1",
+          "source_law": "git.dag/1",
+          "source_schema": "desk.patch.history/1",
+          "subject_ref": "patch/42",
+          "frontier_ref": "frontier/f1",
+          "selected_tips": [
+            "tip-laptop-1",
+            "tip-laptop-2"
+          ],
+          "scope_inventory": [
+            "challenge",
+            "review"
+          ],
+          "coverage": "complete",
+          "adapter_id": "desk-adapter/1",
+          "projection_digest": "4136952b537efe06aaeaea0f81efc2aedec2c87f56cbf99faf015d347acdfe0a"
+        },
+        "graphs": [
+          {
+            "graph_key": {
+              "kind": "challenge",
+              "id": "scope:security"
+            },
+            "subject_ref": "patch/42",
+            "frontier_ref": "frontier/f1",
+            "admission_ref": "adm/1",
+            "records": [
+              {
+                "event_id": "c0",
+                "producer": "carol",
+                "reviewed_basis": "commit/aaa",
+                "kind": "objection",
+                "payload_ref": "blob/c0",
+                "evidence_ref": "ev/c0",
+                "parents": []
+              },
+              {
+                "event_id": "c1",
+                "producer": "bob",
+                "reviewed_basis": "commit/aaa",
+                "kind": "dismissal",
+                "payload_ref": "blob/c1",
+                "evidence_ref": "ev/c1",
+                "parents": [
+                  "c0"
+                ]
+              }
+            ]
+          },
+          {
+            "graph_key": {
+              "kind": "review",
+              "id": "reviewer:alice"
+            },
+            "subject_ref": "patch/42",
+            "frontier_ref": "frontier/f1",
+            "admission_ref": "adm/1",
+            "records": [
+              {
+                "event_id": "e0",
+                "producer": "alice",
+                "reviewed_basis": "commit/aaa",
+                "kind": "objection",
+                "payload_ref": "blob/p0",
+                "evidence_ref": "ev/0",
+                "parents": []
+              },
+              {
+                "event_id": "e2",
+                "producer": "alice",
+                "reviewed_basis": "commit/aaa",
+                "kind": "approval",
+                "payload_ref": "blob/p2",
+                "evidence_ref": "ev/2",
+                "parents": [
+                  "e0"
+                ]
+              },
+              {
+                "event_id": "e3",
+                "producer": "alice",
+                "reviewed_basis": "commit/aaa",
+                "kind": "objection",
+                "payload_ref": "blob/p3",
+                "evidence_ref": "ev/3",
+                "parents": []
+              }
+            ]
+          }
+        ]
+      },
+      "canonical_json": "{\"admission\":{\"adapter_id\":\"desk-adapter/1\",\"admission_ref\":\"adm/1\",\"coverage\":\"complete\",\"frontier_ref\":\"frontier/f1\",\"projection_digest\":\"4136952b537efe06aaeaea0f81efc2aedec2c87f56cbf99faf015d347acdfe0a\",\"scope_inventory\":[\"challenge\",\"review\"],\"selected_tips\":[\"tip-laptop-1\",\"tip-laptop-2\"],\"source_law\":\"git.dag/1\",\"source_schema\":\"desk.patch.history/1\",\"subject_ref\":\"patch/42\"},\"graphs\":[{\"admission_ref\":\"adm/1\",\"frontier_ref\":\"frontier/f1\",\"graph_key\":{\"id\":\"scope:security\",\"kind\":\"challenge\"},\"records\":[{\"event_id\":\"c0\",\"evidence_ref\":\"ev/c0\",\"kind\":\"objection\",\"parents\":[],\"payload_ref\":\"blob/c0\",\"producer\":\"carol\",\"reviewed_basis\":\"commit/aaa\"},{\"event_id\":\"c1\",\"evidence_ref\":\"ev/c1\",\"kind\":\"dismissal\",\"parents\":[\"c0\"],\"payload_ref\":\"blob/c1\",\"producer\":\"bob\",\"reviewed_basis\":\"commit/aaa\"}],\"subject_ref\":\"patch/42\"},{\"admission_ref\":\"adm/1\",\"frontier_ref\":\"frontier/f1\",\"graph_key\":{\"id\":\"reviewer:alice\",\"kind\":\"review\"},\"records\":[{\"event_id\":\"e0\",\"evidence_ref\":\"ev/0\",\"kind\":\"objection\",\"parents\":[],\"payload_ref\":\"blob/p0\",\"producer\":\"alice\",\"reviewed_basis\":\"commit/aaa\"},{\"event_id\":\"e2\",\"evidence_ref\":\"ev/2\",\"kind\":\"approval\",\"parents\":[\"e0\"],\"payload_ref\":\"blob/p2\",\"producer\":\"alice\",\"reviewed_basis\":\"commit/aaa\"},{\"event_id\":\"e3\",\"evidence_ref\":\"ev/3\",\"kind\":\"objection\",\"parents\":[],\"payload_ref\":\"blob/p3\",\"producer\":\"alice\",\"reviewed_basis\":\"commit/aaa\"}],\"subject_ref\":\"patch/42\"}],\"schema\":\"axio.evidence.causal/1\"}",
+      "projection_digest": "4136952b537efe06aaeaea0f81efc2aedec2c87f56cbf99faf015d347acdfe0a",
+      "input_digest": "f92d4a172882e95baf9a357f3729813bc7d7906c2f63013f52a5acc9eca8fe21"
+    },
+    {
+      "id": "utf8-vs-utf16-ordering",
+      "description": "Verifies unsigned UTF-8 byte order (U+E000 < U+10000) across normalized graphs, records, parents, tips, and scopes.",
+      "schema_file": "causal-input.schema.json",
+      "input_document": {
+        "schema": "axio.evidence.causal/1",
+        "admission": {
+          "admission_ref": "adm/u1",
+          "source_law": "git.dag/1",
+          "source_schema": "desk.patch.history/1",
+          "subject_ref": "patch/unicode",
+          "frontier_ref": "frontier/u1",
+          "selected_tips": [
+            "tip-𐀀",
+            "tip-"
+          ],
+          "scope_inventory": [
+            "scope-𐀀",
+            "scope-"
+          ],
+          "coverage": "complete",
+          "adapter_id": "desk-adapter/1",
+          "projection_digest": "df098f2d5125501f83ebb0c92dde5ecb3ec7e5e61631ebba121eb80062dc9ee6"
+        },
+        "graphs": [
+          {
+            "graph_key": {
+              "kind": "review",
+              "id": "key-𐀀"
+            },
+            "subject_ref": "patch/unicode",
+            "frontier_ref": "frontier/u1",
+            "admission_ref": "adm/u1",
+            "records": [
+              {
+                "event_id": "join",
+                "producer": "alice",
+                "reviewed_basis": "commit/u",
+                "kind": "approval",
+                "payload_ref": "blob/j",
+                "evidence_ref": "ev/j",
+                "parents": [
+                  "ev-𐀀",
+                  "ev-"
+                ]
+              },
+              {
+                "event_id": "ev-𐀀",
+                "producer": "alice",
+                "reviewed_basis": "commit/u",
+                "kind": "objection",
+                "payload_ref": "blob/sup",
+                "evidence_ref": "ev/sup",
+                "parents": []
+              },
+              {
+                "event_id": "ev-",
+                "producer": "alice",
+                "reviewed_basis": "commit/u",
+                "kind": "objection",
+                "payload_ref": "blob/bmp",
+                "evidence_ref": "ev/bmp",
+                "parents": []
+              }
+            ]
+          },
+          {
+            "graph_key": {
+              "kind": "review",
+              "id": "key-"
+            },
+            "subject_ref": "patch/unicode",
+            "frontier_ref": "frontier/u1",
+            "admission_ref": "adm/u1",
+            "records": []
+          }
+        ]
+      },
+      "normalized_document": {
+        "schema": "axio.evidence.causal/1",
+        "admission": {
+          "admission_ref": "adm/u1",
+          "source_law": "git.dag/1",
+          "source_schema": "desk.patch.history/1",
+          "subject_ref": "patch/unicode",
+          "frontier_ref": "frontier/u1",
+          "selected_tips": [
+            "tip-",
+            "tip-𐀀"
+          ],
+          "scope_inventory": [
+            "scope-",
+            "scope-𐀀"
+          ],
+          "coverage": "complete",
+          "adapter_id": "desk-adapter/1",
+          "projection_digest": "df098f2d5125501f83ebb0c92dde5ecb3ec7e5e61631ebba121eb80062dc9ee6"
+        },
+        "graphs": [
+          {
+            "graph_key": {
+              "kind": "review",
+              "id": "key-"
+            },
+            "subject_ref": "patch/unicode",
+            "frontier_ref": "frontier/u1",
+            "admission_ref": "adm/u1",
+            "records": []
+          },
+          {
+            "graph_key": {
+              "kind": "review",
+              "id": "key-𐀀"
+            },
+            "subject_ref": "patch/unicode",
+            "frontier_ref": "frontier/u1",
+            "admission_ref": "adm/u1",
+            "records": [
+              {
+                "event_id": "ev-",
+                "producer": "alice",
+                "reviewed_basis": "commit/u",
+                "kind": "objection",
+                "payload_ref": "blob/bmp",
+                "evidence_ref": "ev/bmp",
+                "parents": []
+              },
+              {
+                "event_id": "ev-𐀀",
+                "producer": "alice",
+                "reviewed_basis": "commit/u",
+                "kind": "objection",
+                "payload_ref": "blob/sup",
+                "evidence_ref": "ev/sup",
+                "parents": []
+              },
+              {
+                "event_id": "join",
+                "producer": "alice",
+                "reviewed_basis": "commit/u",
+                "kind": "approval",
+                "payload_ref": "blob/j",
+                "evidence_ref": "ev/j",
+                "parents": [
+                  "ev-",
+                  "ev-𐀀"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "canonical_json": "{\"admission\":{\"adapter_id\":\"desk-adapter/1\",\"admission_ref\":\"adm/u1\",\"coverage\":\"complete\",\"frontier_ref\":\"frontier/u1\",\"projection_digest\":\"df098f2d5125501f83ebb0c92dde5ecb3ec7e5e61631ebba121eb80062dc9ee6\",\"scope_inventory\":[\"scope-\",\"scope-𐀀\"],\"selected_tips\":[\"tip-\",\"tip-𐀀\"],\"source_law\":\"git.dag/1\",\"source_schema\":\"desk.patch.history/1\",\"subject_ref\":\"patch/unicode\"},\"graphs\":[{\"admission_ref\":\"adm/u1\",\"frontier_ref\":\"frontier/u1\",\"graph_key\":{\"id\":\"key-\",\"kind\":\"review\"},\"records\":[],\"subject_ref\":\"patch/unicode\"},{\"admission_ref\":\"adm/u1\",\"frontier_ref\":\"frontier/u1\",\"graph_key\":{\"id\":\"key-𐀀\",\"kind\":\"review\"},\"records\":[{\"event_id\":\"ev-\",\"evidence_ref\":\"ev/bmp\",\"kind\":\"objection\",\"parents\":[],\"payload_ref\":\"blob/bmp\",\"producer\":\"alice\",\"reviewed_basis\":\"commit/u\"},{\"event_id\":\"ev-𐀀\",\"evidence_ref\":\"ev/sup\",\"kind\":\"objection\",\"parents\":[],\"payload_ref\":\"blob/sup\",\"producer\":\"alice\",\"reviewed_basis\":\"commit/u\"},{\"event_id\":\"join\",\"evidence_ref\":\"ev/j\",\"kind\":\"approval\",\"parents\":[\"ev-\",\"ev-𐀀\"],\"payload_ref\":\"blob/j\",\"producer\":\"alice\",\"reviewed_basis\":\"commit/u\"}],\"subject_ref\":\"patch/unicode\"}],\"schema\":\"axio.evidence.causal/1\"}",
+      "projection_digest": "df098f2d5125501f83ebb0c92dde5ecb3ec7e5e61631ebba121eb80062dc9ee6",
+      "input_digest": "fff35921ef9937e0f62e547202fc3936f006a4b5fe1bbf2fe051c3a410cac68d"
+    }
+  ],
+  "error_vectors": [
+    {
+      "id": "canonical-multi-error-ordering",
+      "description": "Stage 5 canonical multi-error diagnostics ordered by (stage, code, graph_key, id, related_id) in unsigned UTF-8 byte order.",
+      "schema_file": "causal-validation-error.schema.json",
+      "document": {
+        "schema": "axio.evidence.causal.error/1",
+        "evaluator_semantics": "axio.evidence.eval/1",
+        "result_kind": "validation_error",
+        "diagnostics": [
+          {
+            "stage": 2,
+            "code": "admission.missing_selected_tip",
+            "graph_key": null,
+            "id": "tip-",
+            "related_id": null
+          },
+          {
+            "stage": 2,
+            "code": "admission.missing_selected_tip",
+            "graph_key": null,
+            "id": "tip-𐀀",
+            "related_id": null
+          },
+          {
+            "stage": 3,
+            "code": "graph.redundant_transitive_edge",
+            "graph_key": {
+              "kind": "review",
+              "id": "reviewer:alice"
+            },
+            "id": "e2",
+            "related_id": "e0"
+          },
+          {
+            "stage": 4,
+            "code": "profile.invalid_membership",
+            "graph_key": {
+              "kind": "review",
+              "id": "reviewer:alice"
+            },
+            "id": "c0",
+            "related_id": null
+          }
+        ]
+      },
+      "canonical_json": "{\"diagnostics\":[{\"code\":\"admission.missing_selected_tip\",\"graph_key\":null,\"id\":\"tip-\",\"related_id\":null,\"stage\":2},{\"code\":\"admission.missing_selected_tip\",\"graph_key\":null,\"id\":\"tip-𐀀\",\"related_id\":null,\"stage\":2},{\"code\":\"graph.redundant_transitive_edge\",\"graph_key\":{\"id\":\"reviewer:alice\",\"kind\":\"review\"},\"id\":\"e2\",\"related_id\":\"e0\",\"stage\":3},{\"code\":\"profile.invalid_membership\",\"graph_key\":{\"id\":\"reviewer:alice\",\"kind\":\"review\"},\"id\":\"c0\",\"related_id\":null,\"stage\":4}],\"evaluator_semantics\":\"axio.evidence.eval/1\",\"result_kind\":\"validation_error\",\"schema\":\"axio.evidence.causal.error/1\"}",
+      "sha256": "ca1d30d3468c9f8b5bc66ead0d8316a59be51fedae6aabbef523345aeeb228c7"
+    }
+  ]
+}
