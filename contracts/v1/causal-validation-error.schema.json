@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axio.flyingrobots.dev/schemas/v1/causal-validation-error.schema.json",
+  "title": "Axio Causal Evidence Validation Error v1",
+  "description": "Closed wire schema for axio.evidence.causal.error/1 canonical Stage 5 multi-error diagnostics.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "evaluator_semantics",
+    "result_kind",
+    "diagnostics"
+  ],
+  "properties": {
+    "schema": {
+      "const": "axio.evidence.causal.error/1"
+    },
+    "evaluator_semantics": {
+      "const": "axio.evidence.eval/1"
+    },
+    "result_kind": {
+      "const": "validation_error"
+    },
+    "diagnostics": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/causal_diagnostic"
+      }
+    }
+  },
+  "$defs": {
+    "non_empty_string": {
+      "type": "string",
+      "minLength": 1
+    },
+    "typed_graph_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "id": {
+          "$ref": "#/$defs/non_empty_string"
+        }
+      }
+    },
+    "causal_diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "code",
+        "graph_key",
+        "id",
+        "related_id"
+      ],
+      "properties": {
+        "stage": {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "admission.duplicate_scope",
+            "admission.duplicate_selected_tip",
+            "admission.frontier_mismatch",
+            "admission.invalid_anchors",
+            "admission.manifest_ref_mismatch",
+            "admission.missing_scope",
+            "admission.missing_selected_tip",
+            "admission.partial_coverage",
+            "admission.projection_digest_mismatch",
+            "admission.subject_mismatch",
+            "admission.untrusted_adapter",
+            "graph.cross_key_parent",
+            "graph.cycle_detected",
+            "graph.dangling_parent",
+            "graph.duplicate_event_id",
+            "graph.duplicate_graph_key",
+            "graph.duplicate_parent",
+            "graph.redundant_transitive_edge",
+            "graph.self_reference",
+            "input.duplicate_key",
+            "input.invalid_json",
+            "input.invalid_utf8",
+            "input.malformed_value",
+            "input.missing_field",
+            "input.non_integer_float",
+            "input.reserved_key",
+            "input.unknown_field",
+            "input.unsafe_integer",
+            "input.unsupported_version",
+            "limit.edge_count_exceeded",
+            "limit.event_count_exceeded",
+            "limit.graph_count_exceeded",
+            "limit.input_bytes_exceeded",
+            "limit.json_nesting_exceeded",
+            "limit.output_bytes_exceeded",
+            "profile.invalid_evidence_binding",
+            "profile.invalid_membership"
+          ]
+        },
+        "graph_key": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/typed_graph_key"
+            }
+          ]
+        },
+        "id": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/non_empty_string"
+            }
+          ]
+        },
+        "related_id": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/non_empty_string"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

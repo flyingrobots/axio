@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axio.flyingrobots.dev/schemas/v1/causal-input.schema.json",
+  "title": "Axio Causal Evidence Input v1",
+  "description": "Closed wire schema for axio.evidence.causal/1 finite causal evidence graphs and Stage 2 admission manifest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "admission",
+    "graphs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "axio.evidence.causal/1"
+    },
+    "admission": {
+      "$ref": "#/$defs/admission_manifest"
+    },
+    "graphs": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/$defs/causal_graph"
+      }
+    }
+  },
+  "$defs": {
+    "non_empty_string": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256_hex": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "typed_graph_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "id": {
+          "$ref": "#/$defs/non_empty_string"
+        }
+      }
+    },
+    "admission_manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "admission_ref",
+        "source_law",
+        "source_schema",
+        "subject_ref",
+        "frontier_ref",
+        "selected_tips",
+        "scope_inventory",
+        "coverage",
+        "projection_digest",
+        "adapter_id"
+      ],
+      "properties": {
+        "admission_ref": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "source_law": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "source_schema": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "subject_ref": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "frontier_ref": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "selected_tips": {
+          "type": "array",
+          "maxItems": 4096,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/non_empty_string"
+          }
+        },
+        "scope_inventory": {
+          "type": "array",
+          "maxItems": 1024,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/non_empty_string"
+          }
+        },
+        "coverage": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "projection_digest": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "adapter_id": {
+          "$ref": "#/$defs/non_empty_string"
+        }
+      }
+    },
+    "causal_graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "graph_key",
+        "subject_ref",
+        "frontier_ref",
+        "admission_ref",
+        "records"
+      ],
+      "properties": {
+        "graph_key": {
+          "$ref": "#/$defs/typed_graph_key"
+        },
+        "subject_ref": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "frontier_ref": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "admission_ref": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "records": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/causal_record"
+          }
+        }
+      }
+    },
+    "causal_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "producer",
+        "reviewed_basis",
+        "kind",
+        "payload_ref",
+        "evidence_ref",
+        "parents"
+      ],
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "producer": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "reviewed_basis": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "kind": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "payload_ref": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "evidence_ref": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "parents": {
+          "type": "array",
+          "maxItems": 16384,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/non_empty_string"
+          }
+        }
+      }
+    }
+  }
+}
