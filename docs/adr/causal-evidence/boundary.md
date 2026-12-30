@@ -5,7 +5,7 @@ type: decision
 visibility: public
 status: accepted
 created: 2026-12-30T16:15:00Z
-updated: 2026-12-30T16:55:00Z
+updated: 2026-12-30T18:40:00Z
 related: [flyingrobots/axio#134, flyingrobots/axio#135, flyingrobots/axio#136, ../../rfc/causal-evidence/README.md, ../../../ROADMAP.md]
 ---
 
@@ -56,12 +56,12 @@ Raw causal input starts at `8 MiB` (`8,388,608` bytes) rather than Axio v1's `16
 
 | Limit | Approved initial default | Enforcement boundary | Approval status |
 | --- | --- | --- | --- |
-| Raw input bytes (UTF-8) | `8 MiB` (`8,388,608` bytes) | Stage 1 pre-decode byte bound | Approved initial offline default (2026-12-30); benchmarked in `flyingrobots/axio#135` |
-| JSON nesting depth | `32` levels | Stage 1 decode bound | Approved initial offline default (2026-12-30); benchmarked in `flyingrobots/axio#135` |
-| Graphs per input | `1,024` | Stage 1 pre-index bound | Approved initial offline default (2026-12-30); benchmarked in `flyingrobots/axio#135` |
-| Total events | `4,096` | Stage 1 pre-index bound | Approved initial offline default (2026-12-30); benchmarked in `flyingrobots/axio#135` |
-| Total edges | `16,384` | Stage 1 pre-index bound | Approved initial offline default (2026-12-30); benchmarked in `flyingrobots/axio#135` |
-| Canonical output bytes (UTF-8) | `16 MiB` (`16,777,216` bytes) | Deterministic output overflow refusal | Approved initial offline default (2026-12-30); benchmarked in `flyingrobots/axio#135` |
+| Raw input bytes (UTF-8) | `8 MiB` (`8,388,608` bytes) | Stage 1 pre-decode byte bound | Approved initial offline default (2026-12-30); pending benchmark in `flyingrobots/axio#135` |
+| JSON nesting depth | `32` levels | Stage 1 decode bound | Approved initial offline default (2026-12-30); pending benchmark in `flyingrobots/axio#135` |
+| Graphs per input | `1,024` | Stage 1 pre-index bound | Approved initial offline default (2026-12-30); pending benchmark in `flyingrobots/axio#135` |
+| Total events | `4,096` | Stage 1 pre-index bound | Approved initial offline default (2026-12-30); pending benchmark in `flyingrobots/axio#135` |
+| Total edges | `16,384` | Stage 1 pre-index bound | Approved initial offline default (2026-12-30); pending benchmark in `flyingrobots/axio#135` |
+| Canonical output bytes (UTF-8) | `16 MiB` (`16,777,216` bytes) | Deterministic output overflow refusal | Approved initial offline default (2026-12-30); pending benchmark in `flyingrobots/axio#135` |
 
 _Table 2. Approved initial offline engineering limit defaults (ratified 2026-12-30), with empirical benchmarking tracked in `flyingrobots/axio#135`._
 

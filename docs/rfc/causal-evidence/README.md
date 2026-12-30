@@ -4,7 +4,7 @@ summary: Pure Rust causal kernel boundary for finite histories of statements, sc
 type: explanation
 visibility: public
 created: 2026-12-30T16:15:00Z
-updated: 2026-12-30T16:55:00Z
+updated: 2026-12-30T18:40:00Z
 related: [flyingrobots/axio#134, flyingrobots/axio#135, flyingrobots/axio#136, ../../adr/causal-evidence/boundary.md, ../../README.md]
 ---
 
@@ -59,7 +59,7 @@ For example, when Alice objects (`e0`), Bob comments (`e1` with parent `e0`), an
 
 Admission runs in five deterministic stages so invalid or incomplete inputs fail before evaluation rather than producing misleading negative decisions.
 
-1. Bound raw bytes before decoding, reject duplicate object members, invalid UTF-8, unsupported versions, unknown fields, and malformed values, and apply the pinned limit set before building indexes. The approved initial offline limit set (ratified `2026-12-30`) is `8 MiB` input, `32` JSON nesting levels, `1,024` graphs, `4,096` events total, `16,384` edges total, and `16 MiB` output, counting bytes after UTF-8 encoding and rejecting overages without truncation; empirical benchmarking across deep chains, broad antichains, and dense joins remains a required implementation gate in `flyingrobots/axio#135` (`A03`).
+1. Bound raw bytes before decoding, reject duplicate object members, invalid UTF-8, unsupported versions, unknown fields, and malformed values, and apply the pinned input limits before building indexes. The approved initial offline input limits (ratified `2026-12-30`) are `8 MiB` raw input bytes (UTF-8), `32` JSON nesting levels, `1,024` graphs, `4,096` events total, and `16,384` edges total, rejecting overages without truncation. Separately, the approved initial `16 MiB` canonical output-byte limit (UTF-8) is enforced during serialization after evaluation—not before building indexes, because output size is unknown until evaluation produces a result: if canonical serialization exceeds `16 MiB`, deterministic output overflow refusal takes precedence over emitting the evaluation receipt, while Stage 1–4 admission and validation failures still take precedence because evaluation does not run on rejected inputs. Empirical benchmarking of all six defaults across deep chains, broad antichains, and dense joins remains a required implementation gate in `flyingrobots/axio#135` (`A03`).
 2. Check recipient anchors and the complete admission manifest binding the source law, schema, subject, selected tips, scope inventory, coverage status, projection digest, and adapter identity. Require a trusted independently checked adapter result; any omitted recipient-selected tip or `Partial` coverage status blocks complete evaluation of the affected scope and fails admission as a complete evaluation with a typed error rather than yielding a positive decision receipt, and an invalid, mismatched-subject, or substituted manifest is an error.
 3. Index typed keys and IDs before traversing, and reject duplicates, repeated parent entries, self references, dangling or cross-key edges, cycles, and redundant transitive edges. An iterative topological walk MUST consume every vertex, reject any parent that is already an ancestor of another parent, and never repair input.
 4. Validate profile membership and evidence bindings before computing results. A structurally valid graph can still omit an entire writer lane; only source reconciliation against recipient-selected tips can rule that out, and unknown coverage cannot yield a positive decision.
