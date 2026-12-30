@@ -5,7 +5,7 @@ type: reference
 visibility: public
 authors: [James Ross, Gemini 3.1 Pro]
 created: 2026-12-11T23:00:00-08:00
-updated: 2026-12-27T11:25:00Z
+updated: 2026-12-30T16:55:00Z
 related: [flyingrobots/axio#4, ../README.md, ../ROADMAP.md]
 ---
 
@@ -43,6 +43,8 @@ Table 1 routes to every durable guide, contract reference, provider profile, int
 | [Thread checkpoint at admission](../experiments/history/checkpoint.md) | Offline Observer B replay, coverage gaps and metered witness access |
 | [Proposed read-only pilot](../experiments/coderabbit/PROSPECTIVE_PILOT.md) | Thirty-day cohort, adoption evidence, policy comparisons, costs and stop criteria |
 | [RFC index](rfc/README.md) | Founding design, Taskalisk integration and distribution proposals |
+| [Causal evidence evaluation RFC](rfc/causal-evidence/README.md) | Accepted (2026-12-30) pure Rust causal kernel boundary for scoped maxima, typed keys, adapter trust boundaries and offline controls |
+| [Causal kernel boundary decision](adr/causal-evidence/boundary.md) | Accepted (2026-12-30) internal kernel scope, writer completeness boundary, approved initial offline limit defaults and baseline freeze |
 | [RFC III — Portable distribution eligibility](rfc/portable-distribution/eligibility.md) | Proposed AX profile for offline release evidence and read-only comparison |
 | [Distribution eligibility decision](adr/portable-distribution/eligibility.md) | Proposed adoption boundary and amendments to RC-3 |
 | [AX01 mapping fixture](rfc/portable-distribution/mapping.md) | Illustrative projection of a missing platform onto release v1 for review |
