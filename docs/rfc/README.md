@@ -16,6 +16,7 @@ RFCs describe proposed or accepted behavior and how it would be built and verifi
 | Founding design, revision 0.2 (pre-ratification text) | [founding/Axio.md](founding/Axio.md) | Superseded for status by the ratified edition | Historical proposal copy |
 | II. Axio × Taskalisk | [axio-x-taskalisk/Axio-x-Taskalisk-RFC-II.md](axio-x-taskalisk/Axio-x-Taskalisk-RFC-II.md) | Accepted — architecture and staged adoption only | Integration behind HEXAGON; no production admission change |
 | III. Portable distribution eligibility | [RFC III](portable-distribution/eligibility.md) | Proposed | Offline mapping to release v1, independent replay and read-only comparison |
+| Causal evidence evaluation | [Causal evidence evaluation](causal-evidence/README.md) | Proposed | Pure Rust causal kernel boundary, scoped maxima, typed keys, adapter trust boundary and offline controls |
 
 _Table 1. The ratified founding design governs; RFC II applies it to Taskalisk without replacing it._
 
