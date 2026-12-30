@@ -1,16 +1,16 @@
 ---
 title: Causal evidence evaluation
-summary: Proposed pure Rust causal kernel boundary for finite histories of statements, scoped maxima, typed keys, adapter trust boundaries, and offline ratification controls.
+summary: Pure Rust causal kernel boundary for finite histories of statements, scoped maxima, typed keys, adapter trust boundaries, approved initial offline limit defaults, and offline ratification controls.
 type: explanation
 visibility: public
 created: 2026-12-30T16:15:00Z
-updated: 2026-12-30T16:15:00Z
-related: [flyingrobots/axio#134, flyingrobots/axio#136, ../../adr/causal-evidence/boundary.md, ../../README.md]
+updated: 2026-12-30T16:55:00Z
+related: [flyingrobots/axio#134, flyingrobots/axio#135, flyingrobots/axio#136, ../../adr/causal-evidence/boundary.md, ../../README.md]
 ---
 
 # Causal evidence evaluation
 
-**Proposed for `flyingrobots/axio#134`, ready for human review.** This RFC defines a pure Rust causal kernel boundary for evaluating finite histories of statements over partial orders without changing existing merge or release decisions. Review this specification alongside the [causal kernel boundary ADR](../../adr/causal-evidence/boundary.md) and the sibling [interactive patch profile proposal](https://github.com/flyingrobots/axio/issues/136).
+**Accepted (2026-12-30) for `flyingrobots/axio#134` — kernel boundary and initial offline limit defaults ratified.** This RFC defines a pure Rust causal kernel boundary for evaluating finite histories of statements over partial orders without changing existing merge or release decisions. Empirical benchmarking of the approved initial limit defaults remains an implementation gate in `flyingrobots/axio#135` (`A03`), and production enforcement and live publication remain unauthorized. Review this specification alongside the [causal kernel boundary ADR](../../adr/causal-evidence/boundary.md) and the sibling [interactive patch profile proposal](https://github.com/flyingrobots/axio/issues/136).
 
 ## Decision
 
@@ -49,7 +49,7 @@ One input contains a set of graphs, where each graph has a unique typed key, a s
 
 _Table 2. Required fields on each projected record inside a causal evidence graph._
 
-Use nonempty canonical strings for references with type and encoding pinned by the caller schema. Bind the original event identity to the authenticated source envelope. Projected parents, evaluation time, and selected frontier belong to the input commitment, never to a recomputed source identity. Multiple projections must use distinct typed references to the same source fact. Within this version each projected event occurs once across the graph set, and policy and graph schema MUST prescribe its unique key.
+Use nonempty canonical strings for references with type and encoding pinned by the caller schema. Bind the original `event_id` to the authenticated source envelope and never recompute it per projection. Projected parents, evaluation time, and selected frontier belong to the input commitment rather than to `event_id`. Within `axio.evidence.causal/1`, policy and graph schema MUST map each admitted source statement to one prescribed typed graph key inside a single evaluation input, so each immutable `event_id` occurs at most once across that input's graph set (avoiding duplicate-ID rejection at Stage 3). When the same underlying source statement is projected across separate evaluation inputs, frontiers, or profiles, each projection binds a distinct typed projection reference (`graph_key`, `frontier_ref`, `admission_ref`) to that same immutable `event_id`.
 
 For a source history `H` at frontier `F` and a key `K`, retain every admitted relevant event in `V(K)`. Define `x < y` exactly when `x` is a strict ancestor of `y` in `H`, and emit `x` as a parent of `y` if and only if `x < y` and no `z` in `V(K)` lies strictly between. An intervening comment or a statement on another key must not sever ancestry. A newly visible branch must not gain invented edges to existing events. Never compare opaque coordinates lexically.
 
@@ -59,8 +59,8 @@ For example, when Alice objects (`e0`), Bob comments (`e1` with parent `e0`), an
 
 Admission runs in five deterministic stages so invalid or incomplete inputs fail before evaluation rather than producing misleading negative decisions.
 
-1. Bound raw bytes before decoding, reject duplicate object members, invalid UTF-8, unsupported versions, unknown fields, and malformed values, and apply the pinned limit set before building indexes. The proposed reference offline limit set is `8 MiB` input, `32` JSON nesting levels, `1,024` graphs, `4,096` events total, `16,384` edges total, and `16 MiB` output, counting bytes after UTF-8 encoding and rejecting overages without truncation; these remain proposed engineering budgets pending measurement.
-2. Check recipient anchors and the complete admission manifest binding the source law, schema, subject, selected tips, scope inventory, coverage status, projection digest, and adapter identity. Require a trusted independently checked adapter result; a manifest asserting partial coverage blocks evaluation of the affected scope as complete, and an invalid or substituted manifest is an error.
+1. Bound raw bytes before decoding, reject duplicate object members, invalid UTF-8, unsupported versions, unknown fields, and malformed values, and apply the pinned limit set before building indexes. The approved initial offline limit set (ratified `2026-12-30`) is `8 MiB` input, `32` JSON nesting levels, `1,024` graphs, `4,096` events total, `16,384` edges total, and `16 MiB` output, counting bytes after UTF-8 encoding and rejecting overages without truncation; empirical benchmarking across deep chains, broad antichains, and dense joins remains a required implementation gate in `flyingrobots/axio#135` (`A03`).
+2. Check recipient anchors and the complete admission manifest binding the source law, schema, subject, selected tips, scope inventory, coverage status, projection digest, and adapter identity. Require a trusted independently checked adapter result; any omitted recipient-selected tip or `Partial` coverage status blocks complete evaluation of the affected scope and fails admission as a complete evaluation with a typed error rather than yielding a positive decision receipt, and an invalid, mismatched-subject, or substituted manifest is an error.
 3. Index typed keys and IDs before traversing, and reject duplicates, repeated parent entries, self references, dangling or cross-key edges, cycles, and redundant transitive edges. An iterative topological walk MUST consume every vertex, reject any parent that is already an ancestor of another parent, and never repair input.
 4. Validate profile membership and evidence bindings before computing results. A structurally valid graph can still omit an entire writer lane; only source reconciliation against recipient-selected tips can rule that out, and unknown coverage cannot yield a positive decision.
 5. For multiple errors use the stage order above, then stable code, typed key, and ID in unsigned UTF-8 byte order. Never expose parser offsets or input array positions in canonical diagnostics, and emit typed errors rather than negative decision receipts for invalid inputs.
@@ -87,7 +87,7 @@ An implementation may build ancestor bitsets in topological order and use revers
 
 ## Determinism and verification
 
-Validate sets before normalization, then sort graph keys, IDs, parents, scopes, grants, observation sets, and witness sets by schema-defined tuple order using unsigned UTF-8 bytes per string while preserving ordered sequences. Apply RFC 8785 JCS after set normalization because JCS alone never sorts arrays. Use the existing Axio digest convention with distinct versioned domains for normalized input, policy, snapshot, and receipt payload, never hash an object containing its own digest, and pin algorithm, domain bytes, and golden preimages before freezing the wire schema.
+Validate sets before normalization, then sort graph keys, IDs, parents, scopes, grants, observation sets, and witness sets by schema-defined tuple order using unsigned UTF-8 bytes per string while preserving ordered sequences. Apply RFC 8785 JCS after set normalization because JCS alone never sorts arrays. Note the explicit ordering split: RFC 8785 JCS sorts JSON object keys by UTF-16 code units, whereas `axio.evidence.causal/1` normalized arrays, sets, and Stage 5 diagnostics intentionally use unsigned UTF-8 byte order. That array-sorting rule intentionally departs from Axio v1 merge/release array ordering (`cmp_utf16` in [normative v1 contracts](../../../contracts/v1/README.md), which differs when comparing supplementary-plane Unicode `U+10000..=U+10FFFF` against `U+E000..=U+FFFF`) and applies strictly to the new causal profile without changing `crates/axio-core/src/eval.rs` or `crates/axio-core/src/release.rs`. Use the existing Axio digest convention with distinct versioned domains for normalized input, policy, snapshot, and receipt payload, never hash an object containing its own digest, and pin algorithm, domain bytes, and golden preimages before freezing the wire schema.
 
 Equivalent permutations yield identical normalized inputs, diagnostics, and receipt bytes under fixed anchors. A later frontier may restore an objection or clear it, so keep both decisions addressable. Replaying a receipt verifies its computation against supplied inputs; producer authentication and current applicability require separate checks.
 
@@ -105,15 +105,18 @@ These ratification checks keep the kernel boundary verifiable independently of a
 
 ## Offline boundary controls
 
-Run the synthetic offline boundary controls from the repository root to verify the hidden-comment projection, scalar `(2+1)` counterexample, omitted writer-lane refusal, limit boundary checks, baseline freeze, and all 24 single-key semantic cases across 946 serialization permutations.
+Run these offline commands from the repository root to verify hidden-comment projection, the bounded `0..8` check and witnesses for the `(2+1)` scalar counterexample, Stage 2 omitted writer-lane, subject, and projection-digest refusals, Stage 3-before-Stage-4 deterministic error ordering, synthetic `InputMetrics` limit comparisons, baseline freeze (`eval.rs`, `release.rs`, and `docs/m0/`), documentation hygiene, and all 24 single-key illustrative profile cases across 946 serialization checks (`821` distinct event/parent orderings plus `125` no-op parent-list reversals on single-parent or root cases, asserting `Disposition`).
 
 ```sh
 cargo test --locked --test causal_kernel_boundary
+cargo test --locked --test doc_hygiene
+cargo test --locked --test m0_manifest
+cargo run --locked -- check --human
 ```
 
-_Listing 2. Run the offline causal kernel boundary verification suite._
+_Listing 2. Run the offline causal kernel boundary verification suite and frozen baseline checks._
 
-The [synthetic boundary control](../../../experiments/causal-evidence/control.rs) and [boundary integration tests](../../../tests/causal_kernel_boundary.rs) use symbolic identifiers and in-memory inputs with zero network, Git, or filesystem writes. They demonstrate the boundary invariants documented here without testing wire encoding, aggregate quorum, producer authentication, or a production evaluator.
+The [synthetic boundary control](../../../experiments/causal-evidence/control.rs) separates Layer 1 kernel primitives from Layer 2, an explicitly non-normative illustrative single-key caller profile (`Review` vs `Challenge` scopes, `dismissal_grants`, and `Disposition`, where objection-free `Challenge` histories evaluate to `Met` and superseded-approval `Review` histories such as `aP aN0` evaluate to `Neutral`). Those illustrative rules exist solely so every case in [the boundary integration tests](../../../tests/causal_kernel_boundary.rs) is verifiable from checked-in repository documentation; they do not ratify `flyingrobots/axio#136` profile semantics, and these in-memory controls do not test wire encoding, RFC 8785 JCS serialization, multi-graph cross-key refusal, aggregate quorum, producer authentication, or a production evaluator.
 
 ## Alternatives and rollout
 

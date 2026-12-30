@@ -4,9 +4,10 @@
 //! 1. Golden path: hidden-comment projection and scalar `(2+1)` counterexample with exact witnesses.
 //! 2. Edge and failure control: structurally valid graph with omitted writer lane cannot prove
 //!    writer completeness without admission-manifest reconciliation against recipient-selected tips.
-//! 3. Regression: engineering limit defaults (pending measurement) and byte-for-byte freeze of
-//!    `crates/axio-core/src/eval.rs` and `crates/axio-core/src/release.rs`, plus all 24 single-key
-//!    semantic oracle cases across 946 serialization orders.
+//! 3. Regression: approved initial engineering limit defaults (2026-12-30; benchmarked in
+//!    `flyingrobots/axio#135`) and byte-for-byte freeze of `crates/axio-core/src/eval.rs` and
+//!    `crates/axio-core/src/release.rs`, plus all 24 single-key illustrative profile cases across
+//!    946 serialization checks (821 distinct event/parent orderings + 125 parent-list reversals).
 #![forbid(unsafe_code)]
 #![allow(
     clippy::unwrap_used,
@@ -19,9 +20,10 @@ mod control;
 
 use control::{
     AdmissionManifest, AdverseWitness, CoverageStatus, Disposition, EventKind, InputMetrics,
-    KernelError, REFERENCE_LIMITS, ScopeKind, SourceEvent, evaluate_single_key,
-    evaluate_with_manifest, exists_scalar_embedding_for_two_plus_one, project_transitive_reduction,
-    validate_admission_manifest, validate_graph_structure, validate_limits,
+    KernelError, REFERENCE_LIMITS, ScopeKind, SourceEvent, canonical_projection_digest,
+    evaluate_single_key, evaluate_with_manifest, exists_scalar_embedding_for_two_plus_one,
+    project_transitive_reduction, validate_admission_manifest, validate_graph_structure,
+    validate_limits,
 };
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
@@ -37,6 +39,20 @@ const EXPECTED_RELEASE_RS_GIT_BLOB: &str = "0531bf165508a80b1b7df05060639cab7f35
 
 fn set(items: &[&'static str]) -> BTreeSet<&'static str> {
     items.iter().copied().collect()
+}
+
+fn event(
+    id: &'static str,
+    producer: &'static str,
+    kind: EventKind,
+    parents: &[&'static str],
+) -> SourceEvent {
+    SourceEvent {
+        id,
+        producer,
+        kind,
+        parents: parents.to_vec(),
+    }
 }
 
 fn sha256_hex(path: &str) -> String {
@@ -266,17 +282,25 @@ fn structurally_valid_graph_cannot_prove_writer_completeness_without_tip_reconci
             .expect("structurally valid partial graph evaluates if unguarded");
     assert_eq!(naive_report.disposition, Disposition::Met);
 
-    // Recipient-selected tips require both writer lanes.
+    // Recipient-selected tips and expected subject require both writer lanes.
+    let expected_subject = "patch/42";
     let recipient_tips = set(&["tip-laptop-1", "tip-laptop-2"]);
+    let omitted_digest = canonical_projection_digest(&omitted_lane_graph);
 
     // Case A: manifest omits tip-laptop-2 despite claiming Complete coverage.
     let missing_tip_manifest = AdmissionManifest {
-        subject: "patch/42",
+        subject: expected_subject,
         covered_tips: set(&["tip-laptop-1"]),
         coverage: CoverageStatus::Complete,
+        projection_digest: omitted_digest.clone(),
     };
     assert_eq!(
-        validate_admission_manifest(&missing_tip_manifest, &recipient_tips),
+        validate_admission_manifest(
+            &missing_tip_manifest,
+            expected_subject,
+            &recipient_tips,
+            &omitted_lane_graph,
+        ),
         Err(KernelError::MissingSelectedTip {
             tip: "tip-laptop-2"
         })
@@ -284,6 +308,7 @@ fn structurally_valid_graph_cannot_prove_writer_completeness_without_tip_reconci
     assert_eq!(
         evaluate_with_manifest(
             &missing_tip_manifest,
+            expected_subject,
             &recipient_tips,
             &omitted_lane_graph,
             ScopeKind::Review,
@@ -296,45 +321,46 @@ fn structurally_valid_graph_cannot_prove_writer_completeness_without_tip_reconci
 
     // Case B: manifest honestly declares Partial coverage; unknown coverage cannot yield Met.
     let partial_manifest = AdmissionManifest {
-        subject: "patch/42",
+        subject: expected_subject,
         covered_tips: recipient_tips.clone(),
         coverage: CoverageStatus::Partial,
+        projection_digest: omitted_digest.clone(),
     };
     assert_eq!(
         evaluate_with_manifest(
             &partial_manifest,
+            expected_subject,
             &recipient_tips,
             &omitted_lane_graph,
             ScopeKind::Review,
             &set(&["b", "d"]),
         ),
         Err(KernelError::PartialCoverage {
-            subject: "patch/42"
+            subject: expected_subject
         })
     );
 
     // Case C: once both writer lanes are reconciled into the graph, the offline objection surfaces.
     let reconciled_graph = vec![
-        SourceEvent {
-            id: "a0",
-            producer: "a",
-            kind: EventKind::Approval,
-            parents: vec![],
-        },
-        SourceEvent {
-            id: "a1",
-            producer: "a",
-            kind: EventKind::Objection,
-            parents: vec![],
-        },
+        event("a0", "a", EventKind::Approval, &[]),
+        event("a1", "a", EventKind::Objection, &[]),
     ];
+    let reconciled_digest = canonical_projection_digest(&reconciled_graph);
+    assert_eq!(
+        reconciled_digest,
+        canonical_projection_digest(&[reconciled_graph[1].clone(), reconciled_graph[0].clone()]),
+        "symbolic projection digest must be invariant under event-order permutations"
+    );
+
     let complete_manifest = AdmissionManifest {
-        subject: "patch/42",
+        subject: expected_subject,
         covered_tips: recipient_tips.clone(),
         coverage: CoverageStatus::Complete,
+        projection_digest: reconciled_digest,
     };
     let reconciled = evaluate_with_manifest(
         &complete_manifest,
+        expected_subject,
         &recipient_tips,
         &reconciled_graph,
         ScopeKind::Review,
@@ -349,6 +375,79 @@ fn structurally_valid_graph_cannot_prove_writer_completeness_without_tip_reconci
             .get("a1")
             .map(|w| w.unseen.clone()),
         Some(set(&["a0"]))
+    );
+}
+
+#[test]
+fn admission_manifest_rejects_subject_and_projection_digest_mismatches() {
+    // Oracle: docs/rfc/causal-evidence/README.md ("Admission and validation" stage 2):
+    // a substituted manifest for a different subject or a different projected event set
+    // MUST fail Stage 2 admission rather than evaluating the graph.
+    let expected_subject = "patch/42";
+    let recipient_tips = set(&["tip-laptop-1", "tip-laptop-2"]);
+    let omitted_lane_graph = vec![SourceEvent {
+        id: "a0",
+        producer: "a",
+        kind: EventKind::Approval,
+        parents: vec![],
+    }];
+    let reconciled_graph = vec![
+        SourceEvent {
+            id: "a0",
+            producer: "a",
+            kind: EventKind::Approval,
+            parents: vec![],
+        },
+        SourceEvent {
+            id: "a1",
+            producer: "a",
+            kind: EventKind::Objection,
+            parents: vec![],
+        },
+    ];
+    let omitted_digest = canonical_projection_digest(&omitted_lane_graph);
+    let reconciled_digest = canonical_projection_digest(&reconciled_graph);
+
+    let wrong_subject_manifest = AdmissionManifest {
+        subject: "patch/99",
+        covered_tips: recipient_tips.clone(),
+        coverage: CoverageStatus::Complete,
+        projection_digest: omitted_digest.clone(),
+    };
+    assert_eq!(
+        evaluate_with_manifest(
+            &wrong_subject_manifest,
+            expected_subject,
+            &recipient_tips,
+            &omitted_lane_graph,
+            ScopeKind::Review,
+            &set(&["b", "d"]),
+        ),
+        Err(KernelError::SubjectMismatch {
+            expected: expected_subject,
+            observed: "patch/99"
+        })
+    );
+
+    let reconciled_manifest = AdmissionManifest {
+        subject: expected_subject,
+        covered_tips: recipient_tips.clone(),
+        coverage: CoverageStatus::Complete,
+        projection_digest: reconciled_digest.clone(),
+    };
+    assert_eq!(
+        evaluate_with_manifest(
+            &reconciled_manifest,
+            expected_subject,
+            &recipient_tips,
+            &omitted_lane_graph,
+            ScopeKind::Review,
+            &set(&["b", "d"]),
+        ),
+        Err(KernelError::ProjectionDigestMismatch {
+            expected: reconciled_digest,
+            observed: omitted_digest,
+        })
     );
 }
 
@@ -486,6 +585,209 @@ fn structural_validation_rejects_cycles_redundant_edges_and_comments() {
 }
 
 #[test]
+fn review_scope_keeps_contested_only_objection_in_unresolved_adverse() {
+    // Oracle: docs/rfc/causal-evidence/README.md ("Kernel operations" Listing 1):
+    // an adverse event whose approving candidate(s) are all contested by a concurrent
+    // withdrawal has clean = {} and MUST remain in unresolved_adverse.
+    // History: a0 = aA, a1 = aP(parents: [a0]), a2 = aN(parents: [a0]).
+    let contested_only = vec![
+        SourceEvent {
+            id: "a0",
+            producer: "a",
+            kind: EventKind::Objection,
+            parents: vec![],
+        },
+        SourceEvent {
+            id: "a1",
+            producer: "a",
+            kind: EventKind::Approval,
+            parents: vec!["a0"],
+        },
+        SourceEvent {
+            id: "a2",
+            producer: "a",
+            kind: EventKind::Withdrawal,
+            parents: vec!["a0"],
+        },
+    ];
+    let report = evaluate_single_key(&contested_only, ScopeKind::Review, &set(&["b", "d"]))
+        .expect("contested-only review history evaluates");
+    assert_eq!(report.disposition, Disposition::Conflict);
+    assert_eq!(report.active_maximal, set(&["a1", "a2"]));
+    assert_eq!(
+        report.unresolved_adverse,
+        set(&["a0"]),
+        "objection with zero clean witnesses must remain unresolved_adverse"
+    );
+    assert_eq!(
+        report.adverse_witnesses.get("a0"),
+        Some(&AdverseWitness {
+            candidates: set(&["a1"]),
+            clean: set(&[]),
+            contested: set(&["a1"]),
+            unseen: set(&[]),
+        })
+    );
+}
+
+#[test]
+fn stage_three_precedes_stage_four_and_non_decision_errors_are_canonical() {
+    // Oracle: docs/rfc/causal-evidence/README.md ("Admission and validation" stages 3-5):
+    // Stage 3 structural defects precede Stage 4 profile membership checks, and Stage 4
+    // non-decision errors report the lexicographically smallest ID in unsigned UTF-8 order.
+    let grants = set(&["b", "d"]);
+
+    let comments_za = vec![
+        SourceEvent {
+            id: "c_z",
+            producer: "b",
+            kind: EventKind::Comment,
+            parents: vec![],
+        },
+        SourceEvent {
+            id: "c_a",
+            producer: "b",
+            kind: EventKind::Comment,
+            parents: vec![],
+        },
+    ];
+    let comments_az = vec![comments_za[1].clone(), comments_za[0].clone()];
+    assert_eq!(
+        evaluate_single_key(&comments_za, ScopeKind::Review, &grants),
+        Err(KernelError::NonDecisionEventInProjection { id: "c_a" })
+    );
+    assert_eq!(
+        evaluate_single_key(&comments_az, ScopeKind::Review, &grants),
+        Err(KernelError::NonDecisionEventInProjection { id: "c_a" })
+    );
+
+    let cycle_with_comment_first = vec![
+        SourceEvent {
+            id: "c0",
+            producer: "b",
+            kind: EventKind::Comment,
+            parents: vec![],
+        },
+        SourceEvent {
+            id: "e0",
+            producer: "a",
+            kind: EventKind::Objection,
+            parents: vec!["e1"],
+        },
+        SourceEvent {
+            id: "e1",
+            producer: "a",
+            kind: EventKind::Approval,
+            parents: vec!["e0"],
+        },
+    ];
+    let cycle_with_comment_last = vec![
+        cycle_with_comment_first[1].clone(),
+        cycle_with_comment_first[2].clone(),
+        cycle_with_comment_first[0].clone(),
+    ];
+    assert_eq!(
+        evaluate_single_key(&cycle_with_comment_first, ScopeKind::Review, &grants),
+        Err(KernelError::CycleDetected)
+    );
+    assert_eq!(
+        evaluate_single_key(&cycle_with_comment_last, ScopeKind::Review, &grants),
+        Err(KernelError::CycleDetected)
+    );
+}
+
+#[test]
+fn stage_three_structural_errors_are_permutation_invariant() {
+    // Oracle: docs/rfc/causal-evidence/README.md ("Admission and validation" stage 5
+    // and "Determinism and verification"): Stage 3 diagnostics are ordered deterministically
+    // by (stage, stable_code, typed_key, id) in unsigned UTF-8 byte order independent of
+    // raw input slice or parent array positions.
+    let dup_za = [
+        event("e_z", "a", EventKind::Objection, &[]),
+        event("e_z", "a", EventKind::Approval, &[]),
+        event("e_a", "a", EventKind::Objection, &[]),
+        event("e_a", "a", EventKind::Approval, &[]),
+    ];
+    let dup_az = [
+        dup_za[2].clone(),
+        dup_za[3].clone(),
+        dup_za[0].clone(),
+        dup_za[1].clone(),
+    ];
+    assert_eq!(
+        validate_graph_structure(&dup_za),
+        Err(KernelError::DuplicateEventId { id: "e_a" })
+    );
+    assert_eq!(
+        validate_graph_structure(&dup_az),
+        Err(KernelError::DuplicateEventId { id: "e_a" })
+    );
+
+    let self_and_dangling_a = [event("e1", "a", EventKind::Approval, &["missing", "e1"])];
+    let self_and_dangling_b = [event("e1", "a", EventKind::Approval, &["e1", "missing"])];
+    assert_eq!(
+        validate_graph_structure(&self_and_dangling_a),
+        Err(KernelError::SelfReference { id: "e1" })
+    );
+    assert_eq!(
+        validate_graph_structure(&self_and_dangling_b),
+        Err(KernelError::SelfReference { id: "e1" })
+    );
+
+    let dangling_za = [event(
+        "e1",
+        "a",
+        EventKind::Approval,
+        &["missing_z", "missing_a"],
+    )];
+    let dangling_az = [event(
+        "e1",
+        "a",
+        EventKind::Approval,
+        &["missing_a", "missing_z"],
+    )];
+    assert_eq!(
+        validate_graph_structure(&dangling_za),
+        Err(KernelError::DanglingParent {
+            id: "e1",
+            parent: "missing_a"
+        })
+    );
+    assert_eq!(
+        validate_graph_structure(&dangling_az),
+        Err(KernelError::DanglingParent {
+            id: "e1",
+            parent: "missing_a"
+        })
+    );
+
+    let dup_parent_za = [
+        event("e0", "a", EventKind::Objection, &[]),
+        event("e1", "a", EventKind::Objection, &[]),
+        event("e2", "a", EventKind::Approval, &["e1", "e0", "e1", "e0"]),
+    ];
+    let dup_parent_az = [
+        dup_parent_za[0].clone(),
+        dup_parent_za[1].clone(),
+        event("e2", "a", EventKind::Approval, &["e0", "e1", "e0", "e1"]),
+    ];
+    assert_eq!(
+        validate_graph_structure(&dup_parent_za),
+        Err(KernelError::DuplicateParent {
+            id: "e2",
+            parent: "e0"
+        })
+    );
+    assert_eq!(
+        validate_graph_structure(&dup_parent_az),
+        Err(KernelError::DuplicateParent {
+            id: "e2",
+            parent: "e0"
+        })
+    );
+}
+
+#[test]
 fn proposed_engineering_limits_reject_overages_at_every_boundary() {
     // Oracle: docs/rfc/causal-evidence/README.md ("Admission and validation" stage 1).
     assert_eq!(REFERENCE_LIMITS.input_bytes, 8 * 1024 * 1024);
@@ -583,7 +885,8 @@ fn proposed_engineering_limits_reject_overages_at_every_boundary() {
 
 #[test]
 fn existing_merge_release_baselines_and_boundary_docs_remain_frozen() {
-    // Oracle: packet baseline table and flyingrobots/axio#134 acceptance criterion 3.
+    // Oracle: docs/adr/causal-evidence/boundary.md Table 3 (frozen file SHA-256 and Git blob IDs)
+    // and flyingrobots/axio#134 acceptance criterion 3.
     assert_eq!(
         sha256_hex("crates/axio-core/src/eval.rs"),
         EXPECTED_EVAL_RS_SHA256,
@@ -682,7 +985,10 @@ fn parse_case(spec: &str) -> Vec<SourceEvent> {
 
 #[test]
 fn twenty_four_single_key_cases_pass_all_946_serialization_checks() {
-    // Oracle: packet `examples.py` (24 single-key cases, 946 permutations x parent directions).
+    // Oracle: docs/rfc/causal-evidence/README.md ("Kernel operations" and "Offline boundary
+    // controls") and the illustrative single-key caller profile rules documented in
+    // experiments/causal-evidence/control.rs (24 single-key cases, 946 serialization checks:
+    // 821 distinct event/parent orderings plus 125 no-op parent-list reversals on indegree <= 1).
     let cases: &[(ScopeKind, &str, Disposition)] = &[
         (ScopeKind::Review, "aA aP0 aN1", Disposition::Fail),
         (ScopeKind::Review, "aP aN0", Disposition::Neutral),

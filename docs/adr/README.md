@@ -16,7 +16,7 @@ Architecture decision records capture accepted choices that bind later work. The
 | Consume Axio eligibility through replaceable adapters | [axio-x-taskalisk/Axio-x-Taskalisk-ADR.md](axio-x-taskalisk/Axio-x-Taskalisk-ADR.md) | Accepted — architecture and staged adoption only | Taskalisk as consumer; shadow-first; number assigned at publication |
 | Evaluate portable distributions offline | [Distribution eligibility](portable-distribution/eligibility.md) | Proposed | RFC III and AX01–AX06, with separate promotion and publication decisions |
 | Reconstruct thread state at admission | [Historical protocol](historical-reconstruction.md) | Proposed | Independent policy authority, attempt boundaries and offline controls |
-| Ratify the causal kernel boundary | [Causal kernel boundary](causal-evidence/boundary.md) | Proposed | Internal causal kernel scope, adapter trust boundary, proposed limit defaults and baseline freeze for #134 |
+| Ratify the causal kernel boundary | [Causal kernel boundary](causal-evidence/boundary.md) | Accepted (2026-12-30) — kernel boundary and initial offline defaults | Internal causal kernel scope, adapter trust boundary, approved initial offline limit defaults (benchmarked in #135) and baseline freeze for #134 |
 
 _Table 1. Consumer decisions live here; contract semantics stay in Axio RFCs._
 
